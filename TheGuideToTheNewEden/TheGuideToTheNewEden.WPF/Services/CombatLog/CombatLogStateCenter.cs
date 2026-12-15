@@ -13,7 +13,7 @@ public sealed class CombatLogLineSnapshot
     /// <summary>该行的数量文本（如 <c>45</c>、<c>100</c>）——界面用大字号显示。</summary>
     public string AmountText { get; init; } = string.Empty;
 
-    /// <summary>数量后面的部分（单位 / 每秒 / 遥修类型，如 <c>GJ 22.5 GJ/s</c>、<c>HP 20 HP/s 护盾</c>）——界面用小字号。</summary>
+    /// <summary>数量后面的部分（单位 / 每秒 / 远程维修类型，如 <c>GJ 22.5 GJ/s</c>、<c>HP 20 HP/s 护盾</c>）——界面用小字号。</summary>
     public string RestText { get; init; } = string.Empty;
 
     /// <summary>整行文本（数量 + 空格 + 其余部分），叠加层与探针用。</summary>
@@ -131,7 +131,7 @@ public sealed class DamageCardSnapshot
 ///     停止监控（<see cref="Detach"/>）。
 ///   </item>
 ///   <item>
-///     反跳 / ECM 没有周期性日志，只保留"承受"侧、不参与过期判断（保持阶段 358 的"常驻"语义）。
+///     电子战状态没有周期性日志，只按「状态变灰」时间变灰（保持阶段 358 的"常驻"语义）。
 ///   </item>
 ///   <item>由日志监控的"战斗日志"开关驱动 <see cref="Attach"/> / <see cref="Detach"/>；
 ///         多开叠加层与日志监控小窗都只读这里。</item>
@@ -348,12 +348,12 @@ public sealed class CombatLogStateCenter
     /// <summary>
     /// 过期时间（秒，默认 60，可在日志监控页「战斗日志」里手输任意秒数）：
     /// 某一侧超过该秒数没有新日志就标记过期；卡片两侧都过期时置灰并提示「已过期」——**行不会消失**，
-    /// 只有手动清除/停止监控才清。反跳 / ECM 没有周期日志，不参与过期判断。
+    /// 只有手动清除/停止监控才清。电子战状态没有周期日志，不参与过期判断。
     /// </summary>
     public int ExpireSeconds { get; set; } = 60;
 
     /// <summary>
-    /// 状态类（电子战 / 反跳…）多久没有新日志就**变灰**（阶段 377，默认 300 秒 = 5 分钟）；
+    /// 状态类（电子战）多久没有新日志就**变灰**（阶段 377，默认 300 秒 = 5 分钟）；
     /// 灰了也仍然显示，只由「清除所有日志」收掉。
     /// </summary>
     public int StatusGreySeconds { get; set; } = 300;
@@ -486,7 +486,7 @@ public sealed class CombatLogStateCenter
 
         var definition = CombatCategories.Find(ev.CategoryKey);
         var outgoing = ev.Direction == CombatEventDirection.Outgoing;
-        // 阶段 374：反跳 / ECM 两种方向都收：进向显示「被反跳 / 被干扰」，出向显示「反跳对方 / 干扰对方」。
+        // 阶段 374：电子战两种方向都收；阶段 390 起统一使用 SDE 分组全名（跃迁扰频器 / ECM …）。
 
         // 日志时间是 UTC（EVE 日志口径）；缺省时退回当前 UTC，保证间隔计算的口径一致
         var when = ev.Time == default ? DateTime.UtcNow : ev.Time;
@@ -561,7 +561,7 @@ public sealed class CombatLogStateCenter
         RaiseChanged(listener);
     }
 
-    /// <summary>手动清除某角色的所有战斗行（反跳 / ECM 没有"停止"日志，只能这样收掉）。</summary>
+    /// <summary>手动清除某角色的所有战斗行（电子战状态没有"停止"日志，只能这样收掉）。</summary>
     public void Clear(string listener)
     {
         if (string.IsNullOrWhiteSpace(listener))
@@ -843,7 +843,7 @@ public sealed class CombatLogStateCenter
         var used = side;
         if (used is null || !used.HasData)
         {
-            // 遥修同一类型没有"被修"日志时，退回"我修别人"（方向随之变输出，颜色按中性）。
+            // 远程维修器同一类型没有"被修"日志时，退回"我修别人"（方向随之变输出，颜色按中性）。
             used = fallbackSide;
             usedDirection = direction == CombatEventDirection.Incoming
                 ? CombatEventDirection.Outgoing

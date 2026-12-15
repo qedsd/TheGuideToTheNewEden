@@ -197,7 +197,9 @@ public sealed class GameLogMonitorViewModel : INotifyPropertyChanged
     private void RebuildItemConfigs()
     {
         ItemConfigs.Clear();
-        // 阶段 357：固定第一个页签为「战斗日志」（不落盘、不可删除），其余是普通关键词监控
+        // 阶段 392：固定第一个页签为「一般设置」（对战斗日志与关键词日志共同生效），
+        // 阶段 357 的「战斗日志」固定页签紧随其后，其余是普通关键词监控。
+        ItemConfigs.Add(CreateGeneralConfig());
         ItemConfigs.Add(CreateCombatConfig());
         if (Setting is not null)
         {
@@ -207,9 +209,13 @@ public sealed class GameLogMonitorViewModel : INotifyPropertyChanged
             }
         }
 
-        // 默认仍停在普通关键词配置上（避免"打开页面点开始"意外启动战斗日志）；没有普通配置时才落在战斗日志页签
-        SelectedItemConfig = ItemConfigs.FirstOrDefault(p => p.LogType != 2) ?? ItemConfigs.FirstOrDefault();
+        // 默认停在「一般设置」上：打开页面先看到窗口外观，而不是某个关键词配置
+        SelectedItemConfig = ItemConfigs.FirstOrDefault(p => p.LogType == 3) ?? ItemConfigs.FirstOrDefault();
     }
+
+    /// <summary>「一般设置」固定页签的占位配置（LogType=3，只用于页签模板切换，不写进配置列表）。</summary>
+    private static GameLogItemConfig CreateGeneralConfig()
+        => new GameLogItemConfig(3) { ConfigName = FindString("GameLogMonitorPage_GeneralTab") };
 
     /// <summary>「战斗日志」固定页签的占位配置（LogType=2，只用于页签模板切换，不写进配置列表）。</summary>
     private static GameLogItemConfig CreateCombatConfig()
@@ -234,12 +240,12 @@ public sealed class GameLogMonitorViewModel : INotifyPropertyChanged
 
     // ---------- 战斗日志（阶段 357） ----------
 
-    /// <summary>分类开关（反跳/毁电/…，与日志监控页「战斗日志」页签绑定）。</summary>
+    /// <summary>分类开关（跃迁扰频器/毁电/…，与日志监控页「战斗日志」页签绑定）。</summary>
     public ObservableCollection<CombatCategoryOption> CombatCategoryOptions { get; } = [];
 
     /// <summary>
     /// 过期时间（秒，默认 60，可手输任意秒数）：某类日志超过该时间没有更新，卡片置灰并提示「已过期」；
-    /// 行不会消失（只有手动清除 / 停止监控才清），反跳 / 干扰不参与过期判断。
+    /// 行不会消失（只有手动清除 / 停止监控才清），电子战状态不参与过期判断。
     /// </summary>
     public double CombatExpireSeconds
     {
@@ -262,7 +268,7 @@ public sealed class GameLogMonitorViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>状态类（电子战 / 反跳）多久没有新日志就变灰（秒，默认 300 = 5 分钟）。</summary>
+    /// <summary>状态类（电子战）多久没有新日志就变灰（秒，默认 300 = 5 分钟）。</summary>
     public double CombatStatusGreySeconds
     {
         get => GameLogsSettingService.CombatLogStatusGreySeconds;
@@ -340,6 +346,37 @@ public sealed class GameLogMonitorViewModel : INotifyPropertyChanged
             }
 
             ScheduleOpacitySave();
+        }
+    }
+
+    /// <summary>
+    /// 阶段 392「一般设置」：日志监控小窗是否置顶（默认开）。
+    /// 与不透明度、标题舰船一样存在角色的 <see cref="GameLogSetting"/> 里，
+    /// 对战斗日志窗与关键词日志窗共同生效，切换后立即作用到已打开的窗口。
+    /// </summary>
+    public bool LogWindowTopmost
+    {
+        get => Setting?.WindowTopmost ?? true;
+        set
+        {
+            if (Setting is null || Setting.WindowTopmost == value)
+            {
+                return;
+            }
+
+            Setting.WindowTopmost = value;
+            SaveSetting();
+            OnPropertyChanged();
+
+            if (SelectedGameLogInfo is { } info)
+            {
+                if (_sessions.TryGetValue(info.ListenerID, out var session))
+                {
+                    session.SetWindowTopmost(value);
+                }
+
+                CombatLogFeedService.Current.SetWindowTopmost(info.ListenerID, value);
+            }
         }
     }
 
@@ -586,6 +623,7 @@ public sealed class GameLogMonitorViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(CombatStatusText));
         OnPropertyChanged(nameof(ShowShipInTitle));
         OnPropertyChanged(nameof(WindowOpacity));
+        OnPropertyChanged(nameof(LogWindowTopmost));
     }
 
     // ---------- 默认配置 ----------
@@ -703,7 +741,8 @@ public sealed class GameLogMonitorViewModel : INotifyPropertyChanged
                 info.FilePath,
                 setting.ShowShipInTitle,
                 setting.WindowOpacity,
-                setting.CombatEnabled);
+                setting.CombatEnabled,
+                setting.WindowTopmost);
             if (!session.Start())
             {
                 session.Stop();

@@ -28,14 +28,14 @@ public static class GameLogsSettingService
 
     /// <summary>
     /// 战斗日志的「过期时间」（秒，默认 60）：某分类超过该秒数没有新日志，卡片置灰并提示「已过期」；
-    /// 行不会消失（只有手动清除 / 停止监控才清）。反跳 / ECM 不参与过期判断。
+    /// 行不会消失（只有手动清除 / 停止监控才清）。电子战状态不参与过期判断。
     /// </summary>
     public static int CombatLogExpireSeconds { get; set; } = 60;
 
     /// <summary>被用户关掉的分类（阶段 377：存"关闭列表"，空 = 全部开启，新分类自动开启）。</summary>
     public static string CombatLogDisabledCategories { get; set; } = string.Empty;
 
-    /// <summary>状态类（电子战 / 反跳…）多久没有新日志就变灰（秒，默认 300 = 5 分钟）。</summary>
+    /// <summary>状态类（电子战）多久没有新日志就变灰（秒，默认 300 = 5 分钟）。</summary>
     public static int CombatLogStatusGreySeconds { get; set; } = 300;
 
     /// <summary>状态变灰时间的合法范围。</summary>

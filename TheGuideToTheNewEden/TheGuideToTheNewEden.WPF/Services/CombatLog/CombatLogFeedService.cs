@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using TheGuideToTheNewEden.Core.Models;
 using TheGuideToTheNewEden.Core.Services.CombatLog;
 using TheGuideToTheNewEden.WPF.Services.ChannelIntel;
@@ -51,6 +51,18 @@ public sealed class CombatLogFeedService
             foreach (var feed in _feeds.Values.Where(p => p.Info.ListenerID == listenerId))
             {
                 feed.Window?.SetWindowOpacity(opacity);
+            }
+        }
+    }
+
+    /// <summary>切换置顶（阶段 392「一般设置」，对已打开的战斗日志窗口即时生效）。</summary>
+    public void SetWindowTopmost(long listenerId, bool topmost)
+    {
+        lock (_locker)
+        {
+            foreach (var feed in _feeds.Values.Where(p => p.Info.ListenerID == listenerId))
+            {
+                feed.Window?.SetTopmost(topmost);
             }
         }
     }
@@ -198,6 +210,7 @@ public sealed class CombatLogFeedService
                     var setting = GameLogInfoSettingService.GetValue(feed.Info.ListenerID);
                     var showShip = setting?.ShowShipInTitle ?? true;
                     var opacity = setting?.WindowOpacity ?? 100;
+                    var topmost = setting?.WindowTopmost ?? true;
                     Func<string> titleProvider = () => feed.Info.ListenerName;
                     feed.Window = GameLogWindowRegistry.Acquire(
                         feed.Info.ListenerName,
@@ -209,7 +222,8 @@ public sealed class CombatLogFeedService
                             showShip: showShip,
                             titleProvider: titleProvider,
                             windowOpacity: opacity,
-                            settingListenerId: feed.Info.ListenerID));
+                            settingListenerId: feed.Info.ListenerID,
+                            topmost: topmost));
                     feed.Window.SetShowShip(showShip);
                 }
 

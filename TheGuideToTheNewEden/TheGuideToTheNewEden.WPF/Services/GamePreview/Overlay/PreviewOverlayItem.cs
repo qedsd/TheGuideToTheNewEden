@@ -1,4 +1,4 @@
-using TheGuideToTheNewEden.Core.Models.GamePreviews;
+﻿using TheGuideToTheNewEden.Core.Models.GamePreviews;
 
 namespace TheGuideToTheNewEden.WPF.Services.GamePreview.Overlay;
 
@@ -30,10 +30,10 @@ public enum PreviewOverlayChipKind
     /// <summary>频道预警：标签（最近/最新）+ 跳数 + 分钟，配色取用户设置。</summary>
     Intel,
 
-    /// <summary>一次性战斗状态（反跳 / 干扰 / 网子…）：只有名字，没有数值。</summary>
+    /// <summary>一次性战斗状态（跃迁扰频器 / ECM / 停滞缠绕光束…）：只有名字，没有数值。</summary>
     State,
 
-    /// <summary>普通数值（毁电 / 吸电 / 传电）。</summary>
+    /// <summary>普通数值（能量中和器 / 掠能器 / 远程电容传输装置）。</summary>
     Value,
 
     /// <summary>伤害：比普通数值更醒目（主值更大 + 左侧红脊）。</summary>

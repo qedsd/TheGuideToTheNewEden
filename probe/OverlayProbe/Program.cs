@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -177,7 +177,7 @@ internal static class Program
         ReportCombat(center, listener, CombatEventKind.CapacitorNeutralize, CombatCategories.Neut, 45,
             "Medium Energy Neutralizer II", "Guardian", now.AddSeconds(-2));
         var neutRow = RowOf(center, listener, CombatCategories.Neut);
-        Check("毁电=45GJ 22.5GJ/s", neutRow?.Text == "毁电 45 GJ 22.5 GJ/s", $"实际 {neutRow?.Text}");
+        Check("能量中和器=45GJ 22.5GJ/s", neutRow?.Text == "能量中和器 45 GJ 22.5 GJ/s", $"实际 {neutRow?.Text}");
 
         // 遥修：123HP 每 3 秒一轮 → 41HP/s
         ReportCombat(center, listener, CombatEventKind.RemoteRepair, CombatCategories.Rep, 123,
@@ -185,7 +185,7 @@ internal static class Program
         ReportCombat(center, listener, CombatEventKind.RemoteRepair, CombatCategories.Rep, 123,
             "Remote Armor Repairer II", "Guardian", now.AddSeconds(-1));
         var repRow = RowOf(center, listener, CombatCategories.Rep);
-        Check("遥修=123HP 41HP/s", repRow?.Text == "遥修 123 HP 41 HP/s", $"实际 {repRow?.Text}");
+        Check("远程维修器=123HP 41HP/s", repRow?.Text == "远程维修器 123 HP 41 HP/s", $"实际 {repRow?.Text}");
 
         // 阶段 363：吸电的输出侧单独记（我吸别人）——与"被吸"分开，叠加层仍只显示承受侧
         ReportCombat(center, listener, CombatEventKind.CapacitorDrain, CombatCategories.Nos, 30,
@@ -195,7 +195,7 @@ internal static class Program
         var nosOutOnly = RowOf(center, listener, CombatCategories.Nos);
         Check("吸电：只有输出时没有承受侧", nosOutOnly is { Lines.Count: 1 } && nosOutOnly.Lines[0].Direction == CombatEventDirection.Outgoing,
             $"lines={nosOutOnly?.Lines.Count}: {string.Join(" | ", nosOutOnly?.Lines.Select(l => l.Text) ?? [])}");
-        Check("吸电：输出侧 30GJ 15GJ/s", nosOutOnly?.Text == "吸电 30 GJ 15 GJ/s",
+        Check("掠能器：输出侧 30GJ 15GJ/s", nosOutOnly?.Text == "掠能器 30 GJ 15 GJ/s",
             $"实际 {nosOutOnly?.Text}");
         Check("纯输出行没有输入侧（叠加层不显示）", nosOutOnly is { Lines.Count: 1 } && nosOutOnly.Lines[0].Direction == CombatEventDirection.Outgoing, $"实际 {nosOutOnly?.Text}");
 
@@ -206,15 +206,15 @@ internal static class Program
         var nosBoth = RowOf(center, listener, CombatCategories.Nos);
         Check("吸电：承受 / 输出两侧都在", nosBoth is { Lines.Count: 2 },
             $"lines={nosBoth?.Lines.Count}: {string.Join(" | ", nosBoth?.Lines.Select(l => l.Text) ?? [])}");
-        Check("吸电：承受侧 15GJ 7.5GJ/s", nosBoth?.Text.Contains("吸电 15 GJ 7.5 GJ/s") == true,
+        Check("掠能器：承受侧 15GJ 7.5GJ/s", nosBoth?.Text.Contains("掠能器 15 GJ 7.5 GJ/s") == true,
             $"实际 {nosBoth?.Text}");
 
-        // 反跳：只在作用上时有一条日志，两分钟前那条也要一直留着（过期只影响数值卡片）
+        // 跃迁扰频器：只在作用上时有一条日志，两分钟前那条也要一直留着（过期只影响数值卡片）
         ReportCombat(center, listener, CombatEventKind.WarpScramble, CombatCategories.Scram, null,
             "Warp Scrambler II", "Guardian", now.AddSeconds(-120));
         var scramRow = RowOf(center, listener, CombatCategories.Scram);
-        Check("反跳不按秒数消失（显示分组名 跃迁扰频器）", scramRow?.Text == "跃迁扰频器", $"实际 {scramRow?.Text}");
-        Check("反跳不参与过期判断", scramRow?.Expired == false, $"实际 Expired={scramRow?.Expired}");
+        Check("跃迁扰频器不按秒数消失", scramRow?.Text == "跃迁扰频器", $"实际 {scramRow?.Text}");
+        Check("跃迁扰频器不参与过期判断", scramRow?.Expired == false, $"实际 Expired={scramRow?.Expired}");
 
         center.SetCategoryEnabled(CombatCategories.Damage, false);
         Check("分类裁剪：承伤隐藏", center.GetRows(listener).All(p => p.Category != CombatCategories.Damage),
@@ -235,7 +235,7 @@ internal static class Program
         Check("过期后数值停在最后一次", expiredDamage?.Text.Contains("伤害 300 HP 100 HP/s") == true, $"实际 {expiredDamage?.Text}");
         Check("过期后所有数值卡片都还在", afterExpire.Count >= 4,
             string.Join(" | ", afterExpire.Select(p => p.Text)));
-        Check("反跳在低过期时间下仍不过期",
+        Check("跃迁扰频器在低过期时间下仍不过期",
             afterExpire.FirstOrDefault(p => p.Category == CombatCategories.Scram)?.Expired == false,
             "sticky 分类不参与过期");
         center.ExpireSeconds = 5;
@@ -429,17 +429,17 @@ internal static class Program
             rows.FirstOrDefault(p => p.Key == "combat:damage.out")?.Chip?.ToString() ?? "null");
 
         var damage = rows.FirstOrDefault(p => p.Key == "combat:damage")?.Chip;
-        Check("战斗 provider：伤害 = Damage 胶囊（短标签 + HP + 速率）",
+        Check("战斗 provider：伤害 = Damage 胶囊（全名 + HP + 速率）",
             damage is { Kind: PreviewOverlayChipKind.Damage, Label: "伤害", Unit: "HP" } && damage.Meta.EndsWith("/s"),
             $"{damage?.Kind} / {damage?.Label} / {damage?.Value}{damage?.Unit} {damage?.Meta}");
 
         var scram = rows.FirstOrDefault(p => p.Key == "combat:scram")?.Chip;
-        Check("战斗 provider：反跳 = 状态胶囊（无值、受损色）",
-            scram is { Kind: PreviewOverlayChipKind.State, Label: "反跳", Tone: "harm" } && string.IsNullOrEmpty(scram.Value),
+        Check("战斗 provider：跃迁扰频器 = 状态胶囊（无值、受损色）",
+            scram is { Kind: PreviewOverlayChipKind.State, Label: "跃迁扰频器", Tone: "harm" } && string.IsNullOrEmpty(scram.Value),
             $"{scram?.Kind} / {scram?.Label} / tone={scram?.Tone} / value={scram?.Value}");
 
         var rep = rows.FirstOrDefault(p => p.Key == "combat:rep")?.Chip;
-        Check("战斗 provider：遥修聚合（主值 45+78=123，微条两段）",
+        Check("战斗 provider：远程维修器聚合（主值 45+78=123，微条两段）",
             rep is { Kind: PreviewOverlayChipKind.Rep, Value: "123", Tone: "benefit" }
             && rep.LayerShare is { Count: 3 } shares && shares.Count(p => p > 0) == 2,
             $"{rep?.Value}{rep?.Unit} / shares={string.Join(",", rep?.LayerShare?.Select(p => p.ToString("F2")) ?? [])}");
@@ -522,18 +522,18 @@ internal static class Program
             new("intel.latest", "最新 5 跳 · 0min", PreviewOverlaySeverity.Caution, 1,
                 "Tama · 5 跳 · 0min\n情报频道 · Aria: Tama 一条截击",
                 Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Intel, "最新", "5", "跳", "0min", "alert", Dimmed: true)),
-            new("combat:scram", "跃迁扰频器", PreviewOverlaySeverity.Critical, 110, "反跳 · 跃迁扰频器 II · Aria (Loki)",
-                Chip: new PreviewOverlayChip(PreviewOverlayChipKind.State, "反跳", Tone: "harm", Outgoing: false)),
+            new("combat:scram", "跃迁扰频器", PreviewOverlaySeverity.Critical, 110, "跃迁扰频器 · 跃迁扰频器 II · Aria (Loki)",
+                Chip: new PreviewOverlayChip(PreviewOverlayChipKind.State, "跃迁扰频器", Tone: "harm", Outgoing: false)),
             new("combat:damage", "伤害 209 HP 41.8 HP/s", PreviewOverlaySeverity.Critical, 110, "伤害 · 雷神重型导弹 · 209 HP / 5s",
                 Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Damage, "伤害", "209", "HP", "41.8/s", "harm", Outgoing: false)),
             new("combat:damage.out", "伤害 300 HP 50 HP/s", PreviewOverlaySeverity.Normal, 111, "输出 · 雷神重型导弹 · 300 HP / 6s",
                 Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Damage, "伤害", "300", "HP", "50/s", "benefit", Outgoing: true)),
-            new("combat:neut", "毁电 45 GJ 22.5 GJ/s", PreviewOverlaySeverity.Critical, 120, "毁电 · 中型能量中和器 II · 45GJ/2s",
-                Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Value, "毁电", "45", "GJ", "22.5/s", "harm", Outgoing: false)),
-            new("combat:rep", "遥修 123 HP 41 HP/s", PreviewOverlaySeverity.Normal, 140, "遥修 · 护盾 45 · 装甲 78 · 41HP/s",
-                Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Rep, "遥修", "123", "HP", "41/s", "benefit", [0.37, 0.63, 0], Outgoing: false)),
-            new("combat:cap", "传电 12 GJ 4 GJ/s", PreviewOverlaySeverity.Normal, 150, "传电 · 远程电容传输器 II · 12GJ/3s",
-                Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Value, "传电", "12", "GJ", "4/s", "benefit", Outgoing: false)),
+            new("combat:neut", "能量中和器 45 GJ 22.5 GJ/s", PreviewOverlaySeverity.Critical, 120, "能量中和器 · 中型能量中和器 II · 45GJ/2s",
+                Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Value, "能量中和器", "45", "GJ", "22.5/s", "harm", Outgoing: false)),
+            new("combat:rep", "远程维修器 123 HP 41 HP/s", PreviewOverlaySeverity.Normal, 140, "远程维修器 · 护盾 45 · 装甲 78 · 41HP/s",
+                Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Rep, "远程维修器", "123", "HP", "41/s", "benefit", [0.37, 0.63, 0], Outgoing: false)),
+            new("combat:cap", "远程电容传输装置 12 GJ 4 GJ/s", PreviewOverlaySeverity.Normal, 150, "远程电容传输装置 · 远程电容传输器 II · 12GJ/3s",
+                Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Value, "远程电容传输装置", "12", "GJ", "4/s", "benefit", Outgoing: false)),
         };
 
         window.SetInfoItems(items);
@@ -552,18 +552,18 @@ internal static class Program
         Check("方向箭头：承受 ▼ / 输出 ▲ 都渲染",
             CollectVisibleTexts(window).Contains("▼") && CollectVisibleTexts(window).Contains("▲"),
             string.Join(" | ", CollectVisibleTexts(window)));
-        Check("战斗胶囊恢复分类色（伤害红 / 遥修绿 / 反跳红）",
+        Check("战斗胶囊恢复分类色（伤害红 / 远程维修器绿 / 跃迁扰频器红）",
             window.GetChipForegroundByLabel("伤害") is SolidColorBrush damageFg
             && damageFg.Color.R > 200 && damageFg.Color.G < 200
-            && window.GetChipForegroundByLabel("遥修") is SolidColorBrush repFg
+            && window.GetChipForegroundByLabel("远程维修器") is SolidColorBrush repFg
             && repFg.Color.G > 180 && repFg.Color.R < 160
-            && window.GetChipForegroundByLabel("反跳") is SolidColorBrush scramFg
+            && window.GetChipForegroundByLabel("跃迁扰频器") is SolidColorBrush scramFg
             && scramFg.Color.R > 200,
             string.Join(" ", new[]
             {
                 Describe(window.GetChipForegroundByLabel("伤害")),
-                Describe(window.GetChipForegroundByLabel("遥修")),
-                Describe(window.GetChipForegroundByLabel("反跳")),
+                Describe(window.GetChipForegroundByLabel("远程维修器")),
+                Describe(window.GetChipForegroundByLabel("跃迁扰频器")),
             }));
         var style = window.GetChipStyleSnapshot();
         Check("胶囊外观与日志监控一致（圆角 10 / 无边框 / 同字号）",
@@ -580,8 +580,8 @@ internal static class Program
 
         var wideTexts = CollectVisibleTexts(window);
         Check("三段内容都在（名字 + 标签 + 数值）",
-            wideTexts.Contains("最近") && wideTexts.Contains("最新") && wideTexts.Contains("反跳")
-            && wideTexts.Contains("伤害") && wideTexts.Contains("遥修") && wideTexts.Contains("传电"),
+            wideTexts.Contains("最近") && wideTexts.Contains("最新") && wideTexts.Contains("跃迁扰频器")
+            && wideTexts.Contains("伤害") && wideTexts.Contains("远程维修器") && wideTexts.Contains("远程电容传输装置"),
             string.Join(" | ", wideTexts));
         Check("胶囊文本带单位与速率", wideTexts.Contains("HP 41.8/s") && wideTexts.Contains("GJ 22.5/s"),
             string.Join(" | ", wideTexts));
@@ -601,7 +601,7 @@ internal static class Program
         Check("窗口变矮时折叠出 +N", counts.Overflow > 0, $"overflow={counts.Overflow} value={counts.Value}");
         Check("折叠后底板仍不超出可用宽（300）", narrow.Width <= 300.5, $"{narrow.Width:F1} x {narrow.Height:F1}");
         Check("伤害永不折叠", narrowTexts.Contains("伤害"), string.Join(" | ", narrowTexts));
-        Check("预警与状态不被数值挤掉", narrowTexts.Contains("最近") && narrowTexts.Contains("反跳"),
+        Check("预警与状态不被数值挤掉", narrowTexts.Contains("最近") && narrowTexts.Contains("跃迁扰频器"),
             string.Join(" | ", narrowTexts));
 
         var chipPng = Path.Combine(AppContext.BaseDirectory, "chips.png");

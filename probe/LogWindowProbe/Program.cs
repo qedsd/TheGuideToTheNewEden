@@ -60,7 +60,7 @@ internal static class Program
         Report(center, listener, CombatEventKind.Unknown, CombatCategories.EwOther, null, "未知力场发生器", now.AddSeconds(-2));
         Report(center, listener, CombatEventKind.Damage, CombatCategories.Damage, 120, "Focused Medium Pulse Laser II", now.AddSeconds(-3));
 
-        // 遥修：护盾/装甲/结构 × 进/出 = 6 枚胶囊
+        // 远程维修器：护盾/装甲/结构 × 进/出 = 6 枚胶囊
         Report(center, listener, CombatEventKind.RemoteRepair, CombatCategories.Rep, 100, "Remote Shield Booster II", now.AddSeconds(-4) , CombatEventDirection.Incoming, null, RemoteRepairType.Shield);
         Report(center, listener, CombatEventKind.RemoteRepair, CombatCategories.Rep, 80, "Remote Shield Booster II", now.AddSeconds(-2), CombatEventDirection.Outgoing, null, RemoteRepairType.Shield);
         Report(center, listener, CombatEventKind.RemoteRepair, CombatCategories.Rep, 50, "Remote Armor Repairer II", now.AddSeconds(-3) , CombatEventDirection.Incoming, null, RemoteRepairType.Armor);
@@ -75,10 +75,10 @@ internal static class Program
         Dump("chips", chips);
 
         Check("伤害不进胶囊", chips.All(p => p.Label != "伤害"), string.Join(",", chips.Select(p => p.Label)));
-        var repChips = chips.Where(p => p.Label == "遥修").ToList();
-        Check("遥修 6 枚独立胶囊", repChips.Count == 6,
+        var repChips = chips.Where(p => p.Label == "远程维修器").ToList();
+        Check("远程维修器 6 枚独立胶囊", repChips.Count == 6,
             string.Join(" | ", repChips.Select(p => $"{p.Arrow}{p.Amount}{p.Rest}")));
-        Check("遥修胶囊带类型后缀",
+        Check("远程维修器胶囊带类型后缀",
             repChips.Count(p => p.Rest.Contains("护盾")) == 2
             && repChips.Count(p => p.Rest.Contains("装甲")) == 2
             && repChips.Count(p => p.Rest.Contains("结构")) == 2,
@@ -89,13 +89,13 @@ internal static class Program
 
         var repIn = repChips.FirstOrDefault(p => p.Arrow == "▼");
         var repOut = repChips.FirstOrDefault(p => p.Arrow == "▲");
-        Check("遥修 收到=绿、给出=中性白",
+        Check("远程维修器 收到=绿、给出=中性白",
             repIn is not null && repOut is not null && ToneOf(repIn.Brush) == "benefit" && ToneOf(repOut.Brush) == "neutral",
             $"in={ToneOf(repIn!.Brush)}, out={ToneOf(repOut!.Brush)}");
 
-        var neutIn = chips.First(p => p.Label == "毁电" && p.Arrow == "▼");
-        var neutOut = chips.First(p => p.Label == "毁电" && p.Arrow == "▲");
-        Check("毁电 收到=红、给出=绿",
+        var neutIn = chips.First(p => p.Label == "能量中和器" && p.Arrow == "▼");
+        var neutOut = chips.First(p => p.Label == "能量中和器" && p.Arrow == "▲");
+        Check("能量中和器 收到=红、给出=绿",
             ToneOf(neutIn.Brush) == "harm" && ToneOf(neutOut.Brush) == "benefit",
             $"in={ToneOf(neutIn.Brush)}, out={ToneOf(neutOut.Brush)}");
 
@@ -104,7 +104,7 @@ internal static class Program
         var ewChip = chips.First(p => p.Label == "其他电子战");
         Check("其他电子战 收到=红", ToneOf(ewChip.Brush) == "harm", ToneOf(ewChip.Brush));
 
-        var nosChip = chips.First(p => p.Label == "吸电" && p.Arrow == "▼");
+        var nosChip = chips.First(p => p.Label == "掠能器" && p.Arrow == "▼");
         Check("数值胶囊包含数量与速率", nosChip.Amount.Length > 0 && nosChip.Rest.Contains("GJ"), $"{nosChip.Amount} {nosChip.Rest}");
         Check("0 值也显示", repChips.Any(p => p.Amount == "0"), "应包含 0 HP 结构");
 

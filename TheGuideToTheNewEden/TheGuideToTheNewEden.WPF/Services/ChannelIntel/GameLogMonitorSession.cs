@@ -48,6 +48,7 @@ public sealed class GameLogMonitorSession
     private readonly object _locker = new();
     private bool _showShipInTitle;
     private int _windowOpacity;
+    private bool _windowTopmost = true;
     private bool _running;
     private bool _combatEnabled;
     private bool _combatAttached;
@@ -61,7 +62,8 @@ public sealed class GameLogMonitorSession
         string filePath,
         bool showShipInTitle = true,
         int windowOpacity = 100,
-        bool combatEnabled = false)
+        bool combatEnabled = false,
+        bool windowTopmost = true)
     {
         Info = info;
         Configs = configs ?? Array.Empty<GameLogItemConfig>();
@@ -69,6 +71,7 @@ public sealed class GameLogMonitorSession
         _showShipInTitle = showShipInTitle;
         _windowOpacity = windowOpacity;
         _combatEnabled = combatEnabled;
+        _windowTopmost = windowTopmost;
 
         foreach (var config in Configs)
         {
@@ -103,6 +106,13 @@ public sealed class GameLogMonitorSession
         _msgWindow?.SetWindowOpacity(opacity);
     }
 
+    /// <summary>设置窗口是否置顶（阶段 392，一般设置）。</summary>
+    public void SetWindowTopmost(bool topmost)
+    {
+        _windowTopmost = topmost;
+        _msgWindow?.SetTopmost(topmost);
+    }
+
     /// <summary>开始监控；注册失败返回 false。</summary>
     public bool Start()
     {
@@ -130,6 +140,7 @@ public sealed class GameLogMonitorSession
                         titleProvider: titleProvider,
                         windowOpacity: _windowOpacity,
                         settingListenerId: Info.ListenerID,
+                        topmost: _windowTopmost,
                         combatOnly: !Configs.Any(p => p.WindowNotify)));
                 _msgWindow.EnableMonitor();
                 _msgWindow.SetTitleProvider(titleProvider);

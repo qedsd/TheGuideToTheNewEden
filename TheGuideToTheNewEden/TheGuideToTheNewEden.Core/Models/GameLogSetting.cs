@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -35,6 +35,17 @@ namespace TheGuideToTheNewEden.Core.Models
         {
             get => _windowOpacity;
             set => SetProperty(ref _windowOpacity, Math.Clamp(value, 1, 100));
+        }
+
+        private bool _windowTopmost = true;
+        /// <summary>
+        /// 阶段 392：日志监控小窗是否置顶（默认开）。
+        /// 与不透明度 / 标题舰船一样属于"一般设置"，对战斗日志窗与关键词日志窗共同生效。
+        /// </summary>
+        public bool WindowTopmost
+        {
+            get => _windowTopmost;
+            set => SetProperty(ref _windowTopmost, value);
         }
 
         private double? _windowLeft;

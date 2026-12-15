@@ -306,6 +306,98 @@
                                 </StackPanel>
                             </ScrollViewer>
 
+                            <!--
+                                一般设置（阶段 392，固定页签，排在最左）：
+                                只放**同时作用于战斗日志窗与关键词日志窗**的窗口级参数——
+                                标题是否带舰船、是否置顶、背板不透明度，以及"打开窗口"入口。
+                                战斗专属（启用开关 / 过期 / 状态变灰 / 分类）仍留在「战斗日志」页签里。
+                            -->
+                            <ScrollViewer
+                                x:Name="GeneralContent"
+                                Margin="0,6,0,0"
+                                HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Auto"
+                                Visibility="Collapsed">
+                                <StackPanel Margin="12,4,0,4">
+                                    <TextBlock
+                                        Margin="0,0,0,8"
+                                        FontSize="11"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{DynamicResource GameLogMonitorPage_GeneralTip}"
+                                        TextWrapping="Wrap" />
+
+                                    <!--  标题显示当前舰船（两个窗口共用的标题行为）  -->
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120" />
+                                            <ColumnDefinition />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{DynamicResource CombatLog_ShowShip}" />
+                                        <ui:ToggleSwitch
+                                            Grid.Column="1"
+                                            HorizontalAlignment="Left"
+                                            IsChecked="{Binding DataContext.ShowShipInTitle, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}"
+                                            ToolTip="{DynamicResource CombatLog_ShowShipTip}" />
+                                    </Grid>
+
+                                    <!--  阶段 392：窗口置顶  -->
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120" />
+                                            <ColumnDefinition />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{DynamicResource CombatLog_WindowTopmost}" />
+                                        <ui:ToggleSwitch
+                                            Grid.Column="1"
+                                            HorizontalAlignment="Left"
+                                            IsChecked="{Binding DataContext.LogWindowTopmost, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}"
+                                            ToolTip="{DynamicResource CombatLog_WindowTopmostTip}" />
+                                    </Grid>
+
+                                    <!--  阶段 361：窗口背板不透明度（只影响背板，文字与卡片始终实色）  -->
+                                    <Grid Margin="0,10,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120" />
+                                            <ColumnDefinition />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{DynamicResource CombatLog_WindowOpacity}" />
+                                        <Slider
+                                            Grid.Column="1"
+                                            Margin="0,0,10,0"
+                                            VerticalAlignment="Center"
+                                            IsMoveToPointEnabled="True"
+                                            LargeChange="10"
+                                            Maximum="100"
+                                            Minimum="1"
+                                            SmallChange="1"
+                                            ToolTip="{DynamicResource CombatLog_WindowOpacityTip}"
+                                            Value="{Binding DataContext.WindowOpacity, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            MinWidth="34"
+                                            VerticalAlignment="Center"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{Binding DataContext.WindowOpacity, RelativeSource={RelativeSource AncestorType={x:Type Page}}, StringFormat={}{0}%}" />
+                                    </Grid>
+
+                                    <ui:Button
+                                        Margin="0,14,0,0"
+                                        HorizontalAlignment="Left"
+                                        Click="OnOpenCombatWindowClick"
+                                        Content="{DynamicResource CombatLog_OpenWindow}" />
+                                </StackPanel>
+                            </ScrollViewer>
+
                             <!--  战斗日志（固定页签）：遥修/电子战，数据同时供多开叠加层与小窗使用  -->
                             <ScrollViewer
                                 x:Name="CombatContent"
@@ -360,7 +452,7 @@
                                             Text="{DynamicResource CombatLog_Seconds}" />
                                     </Grid>
 
-                                    <!--  阶段 377：状态类（电子战 / 反跳）多久没有新日志就变灰，默认 300 秒  -->
+                                    <!--  阶段 377：状态类（电子战）多久没有新日志就变灰，默认 300 秒；阶段 390 统一用全名  -->
                                     <Grid Margin="0,8,0,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="120" />
@@ -388,52 +480,6 @@
                                             Text="{DynamicResource CombatLog_Seconds}" />
                                     </Grid>
 
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                            Text="{DynamicResource CombatLog_ShowShip}" />
-                                        <ui:ToggleSwitch
-                                            Grid.Column="1"
-                                            HorizontalAlignment="Left"
-                                            IsChecked="{Binding DataContext.ShowShipInTitle, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}"
-                                            ToolTip="{DynamicResource CombatLog_ShowShipTip}" />
-                                    </Grid>
-
-                                    <!--  阶段 361：窗口背板不透明度（只影响背板，文字与卡片始终实色）  -->
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                            Text="{DynamicResource CombatLog_WindowOpacity}" />
-                                        <Slider
-                                            Grid.Column="1"
-                                            Margin="0,0,10,0"
-                                            VerticalAlignment="Center"
-                                            IsMoveToPointEnabled="True"
-                                            LargeChange="10"
-                                            Maximum="100"
-                                            Minimum="1"
-                                            SmallChange="1"
-                                            ToolTip="{DynamicResource CombatLog_WindowOpacityTip}"
-                                            Value="{Binding DataContext.WindowOpacity, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}" />
-                                        <TextBlock
-                                            Grid.Column="2"
-                                            MinWidth="34"
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            Text="{Binding DataContext.WindowOpacity, RelativeSource={RelativeSource AncestorType={x:Type Page}}, StringFormat={}{0}%}" />
-                                    </Grid>
-
                                     <TextBlock
                                         Margin="0,10,0,4"
                                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -453,12 +499,6 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-
-                                    <ui:Button
-                                        Margin="0,10,0,0"
-                                        HorizontalAlignment="Left"
-                                        Click="OnOpenCombatWindowClick"
-                                        Content="{DynamicResource CombatLog_OpenWindow}" />
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>
@@ -466,6 +506,10 @@
                             <DataTrigger Binding="{Binding LogType}" Value="2">
                                 <Setter TargetName="NormalContent" Property="Visibility" Value="Collapsed" />
                                 <Setter TargetName="CombatContent" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding LogType}" Value="3">
+                                <Setter TargetName="NormalContent" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="GeneralContent" Property="Visibility" Value="Visible" />
                             </DataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>

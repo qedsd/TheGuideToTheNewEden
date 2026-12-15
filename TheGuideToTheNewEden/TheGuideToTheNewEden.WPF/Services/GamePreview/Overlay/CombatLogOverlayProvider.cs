@@ -1,4 +1,4 @@
-using TheGuideToTheNewEden.Core.Models.CombatLog;
+﻿using TheGuideToTheNewEden.Core.Models.CombatLog;
 using TheGuideToTheNewEden.Core.Services.CombatLog;
 using TheGuideToTheNewEden.WPF.Services;
 using TheGuideToTheNewEden.WPF.Services.CombatLog;
@@ -7,7 +7,7 @@ namespace TheGuideToTheNewEden.WPF.Services.GamePreview.Overlay;
 
 /// <summary>
 /// 战斗日志 provider（阶段 357；阶段 382 改为结构化胶囊）：把 <see cref="CombatLogStateCenter"/> 里
-/// 该角色的分类行（反跳 / 毁电 / 吸电 / 遥修 / 传电 / 伤害…）接到预览窗叠加层。
+/// 该角色的分类行（跃迁扰频器 / 能量中和器 / 掠能器 / 远程维修器 / 远程电容传输装置 / 伤害…）接到预览窗叠加层。
 /// <para>
 /// 只输出 provider 侧能确定的东西：分类、主值、单位、速率、遥修各层占比与配色语义；
 /// **换行、行数预算、折叠、字号**都由视图按真实可用宽度决定。
@@ -46,7 +46,7 @@ public sealed class CombatLogOverlayProvider : IPreviewOverlayProvider
         }
 
         // 阶段 387：与日志监控一致——承受（▼）与输出（▲）两个方向都出胶囊，且只显示未过期的行；
-        // 遥修按方向分别把各层聚合成一枚胶囊（盾/甲/构微条同样按方向算）。
+        // 远程维修器按方向分别把各层聚合成一枚胶囊（盾/甲/构微条同样按方向算）。
         var rows = CombatLogStateCenter.Current.GetRows(context.CharacterName);
         if (rows.Count == 0)
         {
@@ -76,16 +76,16 @@ public sealed class CombatLogOverlayProvider : IPreviewOverlayProvider
                 PreviewOverlayChip chip;
                 if (definition is { HasValue: false })
                 {
-                    // 反跳 / 干扰 / 网子…：挂着的一种状态，没有数值。
+                    // 跃迁扰频器 / ECM / 停滞缠绕光束…：挂着的一种状态，没有数值。
                     chip = new PreviewOverlayChip(
                         PreviewOverlayChipKind.State,
-                        ShortLabel(row.Category),
+                        row.Label,
                         Tone: tone,
                         Outgoing: outgoing);
                 }
                 else if (string.Equals(row.Category, CombatCategories.Rep, StringComparison.OrdinalIgnoreCase))
                 {
-                    chip = BuildRepChip(lines, definition, tone, outgoing);
+                    chip = BuildRepChip(lines, definition, row.Label, tone, outgoing);
                 }
                 else
                 {
@@ -95,7 +95,7 @@ public sealed class CombatLogOverlayProvider : IPreviewOverlayProvider
                         : PreviewOverlayChipKind.Value;
                     chip = new PreviewOverlayChip(
                         kind,
-                        ShortLabel(row.Category),
+                        row.Label,
                         FormatAmount(line.LastValue),
                         definition?.Unit ?? string.Empty,
                         FormatRate(line.Rate),
@@ -118,12 +118,13 @@ public sealed class CombatLogOverlayProvider : IPreviewOverlayProvider
     }
 
     /// <summary>
-    /// 遥修聚合（阶段 382）：主值 = 各层最近值之和；速率 = 各层速率之和；
+    /// 远程维修器聚合（阶段 382）：主值 = 各层最近值之和；速率 = 各层速率之和；
     /// 微条 = 各层速率占比（速率全 0 时退回最近值占比）；不足两层的非零层不画微条。
     /// </summary>
     private static PreviewOverlayChip BuildRepChip(
         IReadOnlyList<CombatLogLineSnapshot> lines,
         CombatCategoryDefinition? definition,
+        string? label,
         string tone,
         bool outgoing)
     {
@@ -138,7 +139,7 @@ public sealed class CombatLogOverlayProvider : IPreviewOverlayProvider
         var shares = LayerShares(lines, rateSum);
         return new PreviewOverlayChip(
             PreviewOverlayChipKind.Rep,
-            ShortLabel(CombatCategories.Rep),
+            label ?? string.Empty,
             FormatAmount(total),
             definition?.Unit ?? "HP",
             FormatRate(rateSum > 0 ? rateSum : null),
@@ -202,7 +203,7 @@ public sealed class CombatLogOverlayProvider : IPreviewOverlayProvider
         return -1;
     }
 
-    /// <summary>叠加层的数值排序：伤害最前，其次毁电 / 吸电 / 遥修 / 传电。</summary>
+    /// <summary>叠加层的数值排序：伤害最前，其次能量中和器 / 掠能器 / 远程维修器 / 远程电容传输装置。</summary>
     private static int OrderOf(string category, CombatCategoryDefinition? definition) => category switch
     {
         CombatCategories.Damage => 110,
@@ -215,7 +216,7 @@ public sealed class CombatLogOverlayProvider : IPreviewOverlayProvider
 
     /// <summary>
     /// 胶囊配色语义（与日志监控一致：按"对我的收益 / 伤害"而不是方向）：
-    /// 承受 = 红（电子战紫），输出 = 绿；遥修 / 传电给出去是中性白。
+    /// 承受 = 红（电子战紫），输出 = 绿；远程维修器 / 远程电容传输装置给出去是中性白。
     /// </summary>
     private static string ToneOf(string category, bool outgoing)
     {
@@ -241,26 +242,6 @@ public sealed class CombatLogOverlayProvider : IPreviewOverlayProvider
             _ => "neutral",
         };
     }
-
-    /// <summary>叠加层上的短标签（2 字），完整分类名进悬停详情。</summary>
-    private static string ShortLabel(string category) => LanguageService.Get(ShortLabelKey(category));
-
-    private static string ShortLabelKey(string category) => category switch
-    {
-        CombatCategories.Scram => "CombatShort_Scram",
-        CombatCategories.Ecm => "CombatShort_Ecm",
-        CombatCategories.Web => "CombatShort_Web",
-        CombatCategories.Painter => "CombatShort_Painter",
-        CombatCategories.WeaponDisrupt => "CombatShort_WeaponDisrupt",
-        CombatCategories.SensorDamp => "CombatShort_SensorDamp",
-        CombatCategories.EwOther => "CombatShort_EwOther",
-        CombatCategories.Neut => "CombatShort_Neut",
-        CombatCategories.Nos => "CombatShort_Nos",
-        CombatCategories.Rep => "CombatShort_Rep",
-        CombatCategories.CapTransfer => "CombatShort_CapTransfer",
-        CombatCategories.Damage => "CombatShort_Damage",
-        _ => category,
-    };
 
     private static string FormatAmount(double? value) => value is { } number ? number.ToString("0") : string.Empty;
 

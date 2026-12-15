@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
@@ -18,7 +18,7 @@ namespace TheGuideToTheNewEden.WPF.Views.Windows;
 /// 日志监控小窗（阶段 359 重设计；阶段 360 修正显示与高度；阶段 361 可缩放 + 背板透明度；
 /// 阶段 363/364/365 区分输入输出、按钮收进标题栏、两行同字号）：
 /// <list type="bullet">
-///   <item>上半部战斗信息：二值状态（反跳 / 干扰）用胶囊，数值（毁电 / 遥修 / 吸电 / 传电 / 承伤）用卡片；</item>
+///   <item>上半部战斗信息：除伤害外全部是胶囊（跃迁扰频器 / 能量中和器 / 远程维修器 …），伤害单独一张卡片；</item>
 ///   <item>下半部关键词命中：单行消息流，最新一条高亮；</item>
 ///   <item>战斗区高度固定（卡片 68 DIP、区域封顶），不再按剩余空间撑满；</item>
 ///   <item>每张卡都明确标「输入 / 输出」：输入红色、输出绿色；两行同字号、各占一半高度，只有一行时占满并居中；</item>
@@ -66,7 +66,8 @@ public partial class GameLogMsgWindow : Window
         bool showShip = false,
         Func<string>? titleProvider = null,
         int windowOpacity = 100,
-        int? settingListenerId = null)
+        int? settingListenerId = null,
+        bool topmost = true)
     {
         ListenerName = listenerName;
         _combatOnly = combatOnly;
@@ -75,6 +76,7 @@ public partial class GameLogMsgWindow : Window
         _titleProvider = titleProvider;
         _windowOpacity = ClampOpacity(windowOpacity);
         _settingListenerId = settingListenerId;
+        Topmost = topmost;
 
         InitializeComponent();
         ApplyBackdrop();
@@ -179,7 +181,12 @@ public partial class GameLogMsgWindow : Window
         ApplyBackdrop();
     }
 
-    private static int ClampOpacity(int percent) => Math.Clamp(percent, 1, 100);    /// <summary>首次加载时恢复该角色上次保存的位置和尺寸。</summary>
+    private static int ClampOpacity(int percent) => Math.Clamp(percent, 1, 100);
+
+    /// <summary>设置是否置顶（阶段 392「一般设置」；对战斗日志窗与关键词日志窗共同生效）。</summary>
+    public void SetTopmost(bool topmost) => Topmost = topmost;
+
+    /// <summary>首次加载时恢复该角色上次保存的位置和尺寸。</summary>
     private void OnWindowLoaded(object sender, RoutedEventArgs e)
     {
         if (_geometryLoaded) return;
@@ -663,7 +670,7 @@ public partial class GameLogMsgWindow : Window
 
     /// <summary>
     /// 标题栏的清除按钮：一次清掉**战斗行 + 关键词命中**（阶段 370 合并，按钮文案为「清除所有日志」）。
-    /// 反跳 / ECM 这类一次性状态没有"结束"日志，也只能靠它收掉。
+    /// 电子战这类一次性状态没有"结束"日志，也只能靠它收掉。
     /// </summary>
     private void OnCombatClearClick(object sender, RoutedEventArgs e)
     {
@@ -692,9 +699,9 @@ public partial class GameLogMsgWindow : Window
     /// <summary>
     /// 阶段 366：数值颜色按"对启用方是收益还是伤害"决定，而不是按输入 / 输出。
     /// <list type="bullet">
-    ///   <item>伤害 / 毁电 / 吸电：输出 = 收益（绿），输入 = 伤害（红）；</item>
-    ///   <item>遥修 / 传电：输入 = 收益（绿），输出 = 把资源给出去，既不算伤害也不算收益（中性）；</item>
-    ///   <item>反跳 / 干扰（只有输入）：伤害（红）。</item>
+    ///   <item>伤害 / 能量中和器 / 掠能器：输出 = 收益（绿），输入 = 伤害（红）；</item>
+    ///   <item>远程维修器 / 远程电容传输装置：输入 = 收益（绿），输出 = 把资源给出去，既不算伤害也不算收益（中性）；</item>
+    ///   <item>电子战（进向红 / 出向绿）。</item>
     /// </list>
     /// </summary>
     private static string ToneOf(string category, bool outgoing) => category switch
@@ -845,7 +852,7 @@ public sealed class CombatCardLine
     /// <summary>数量（如 <c>100</c>）。</summary>
     public string Amount { get; set; } = string.Empty;
 
-    /// <summary>单位 / 每秒 / 遥修类型（如 <c>HP 50 HP/s 护盾</c>）。</summary>
+    /// <summary>单位 / 每秒 / 远程维修类型（如 <c>HP 50 HP/s 护盾</c>）。</summary>
     public string Rest { get; set; } = string.Empty;
 
     /// <summary>harm（红）/ benefit（绿）/ neutral（黑白）。</summary>
