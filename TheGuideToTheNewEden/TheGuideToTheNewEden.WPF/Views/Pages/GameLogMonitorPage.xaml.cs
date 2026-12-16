@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
-using System.Windows.Threading;
 using TheGuideToTheNewEden.Core.Models;
 using TheGuideToTheNewEden.Core.Models.EVELogs;
 using TheGuideToTheNewEden.WPF.Helpers;
@@ -55,9 +54,6 @@ public partial class GameLogMonitorPage : Page, IAssistantFeatureRuntime
 
         // 阶段 395：多开预览可能已经自动启动了监控，列表里要显示"运行中"并接管实时日志
         _viewModel.SyncRunningState();
-
-        // 页签数量/宽度变化后同步左右滚动箭头是否显示
-        Dispatcher.BeginInvoke(new Action(() => UpdateTabScrollButtons(ConfigTabControl)), DispatcherPriority.Loaded);
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -66,73 +62,6 @@ public partial class GameLogMonitorPage : Page, IAssistantFeatureRuntime
         {
             // 切换角色：用该角色已积累的内容重绘
             RebuildContents();
-        }
-    }
-
-    // ---------- 配置页签横向滚动 ----------
-
-    private void OnTabScrollLeftClick(object sender, RoutedEventArgs e) => ScrollTabHeader(sender, -1);
-
-    private void OnTabScrollRightClick(object sender, RoutedEventArgs e) => ScrollTabHeader(sender, 1);
-
-    private static void ScrollTabHeader(object sender, int direction)
-    {
-        if (sender is not FrameworkElement element || element.TemplatedParent is not TabControl tab
-            || tab.Template.FindName("TabHeaderScrollViewer", tab) is not ScrollViewer scroll)
-        {
-            return;
-        }
-
-        var step = Math.Max(96, scroll.ViewportWidth * 0.6);
-        var maxOffset = Math.Max(0, scroll.ExtentWidth - scroll.ViewportWidth);
-        scroll.ScrollToHorizontalOffset(Math.Clamp(scroll.HorizontalOffset + direction * step, 0, maxOffset));
-    }
-
-    private void OnTabHeaderScrollChanged(object sender, ScrollChangedEventArgs e)
-    {
-        if (sender is ScrollViewer { TemplatedParent: TabControl tab })
-        {
-            UpdateTabScrollButtons(tab);
-        }
-    }
-
-    /// <summary>选中页签变化时把它滚入可视范围（例如新增配置后自动切到新页签）。</summary>
-    private void OnConfigSelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (sender is not TabControl tab || tab.SelectedItem is null)
-        {
-            return;
-        }
-
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            if (tab.ItemContainerGenerator.ContainerFromItem(tab.SelectedItem) is TabItem item)
-            {
-                item.BringIntoView();
-            }
-        }), DispatcherPriority.Loaded);
-    }
-
-    /// <summary>页签溢出时显示左右箭头，并只在对应方向还有可滚动内容时启用。</summary>
-    private static void UpdateTabScrollButtons(TabControl tab)
-    {
-        if (tab.Template.FindName("TabHeaderScrollViewer", tab) is not ScrollViewer scroll)
-        {
-            return;
-        }
-
-        var hasOverflow = scroll.ExtentWidth > scroll.ViewportWidth + 0.5;
-        var visibility = hasOverflow ? Visibility.Visible : Visibility.Collapsed;
-        if (tab.Template.FindName("TabScrollLeftButton", tab) is Button left)
-        {
-            left.Visibility = visibility;
-            left.IsEnabled = scroll.HorizontalOffset > 0.5;
-        }
-
-        if (tab.Template.FindName("TabScrollRightButton", tab) is Button right)
-        {
-            right.Visibility = visibility;
-            right.IsEnabled = scroll.HorizontalOffset + scroll.ViewportWidth < scroll.ExtentWidth - 0.5;
         }
     }
 

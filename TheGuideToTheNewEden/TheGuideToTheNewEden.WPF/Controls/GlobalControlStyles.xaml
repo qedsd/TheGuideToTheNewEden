@@ -1,6 +1,8 @@
 <ResourceDictionary
+    x:Class="TheGuideToTheNewEden.WPF.Controls.GlobalControlStyles"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:TheGuideToTheNewEden.WPF.Controls"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
     <!--
@@ -41,6 +43,77 @@
         仍有 Arial 顶上，比直接掉到 GlobalUserInterface 更可控。
     -->
     <FontFamily x:Key="BrandFontFamily">Segoe UI, Microsoft YaHei, PingFang SC, Segoe UI Variable Text, Arial</FontFamily>
+
+    <!--
+        TabControl：页签头始终单行显示；页签数量超出可用宽度时自动出现左右切换按钮，
+        横向滚动页签头（对齐 WinUI3 TabView）。所有 TabControl 默认生效，无需各页面单独设置。
+    -->
+    <Style TargetType="TabControl">
+        <EventSetter Event="Loaded" Handler="OnTabControlLoaded" />
+        <EventSetter Event="SelectionChanged" Handler="OnTabControlSelectionChanged" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabControl">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid Margin="{Binding Path=(controls:TabControlAssist.HeaderMargin), RelativeSource={RelativeSource TemplatedParent}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:Button
+                                x:Name="TabScrollLeftButton"
+                                Width="24"
+                                Height="36"
+                                Margin="0,0,2,0"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                Appearance="Transparent"
+                                BorderThickness="0"
+                                Click="OnTabScrollLeftClick"
+                                Icon="{ui:SymbolIcon TriangleLeft12}"
+                                ToolTip="{DynamicResource GameLogMonitorPage_ScrollTabsLeft}"
+                                Visibility="Collapsed" />
+                            <ScrollViewer
+                                x:Name="TabHeaderScrollViewer"
+                                Grid.Column="1"
+                                CanContentScroll="False"
+                                HorizontalScrollBarVisibility="Hidden"
+                                ScrollChanged="OnTabHeaderScrollChanged"
+                                VerticalScrollBarVisibility="Disabled">
+                                <StackPanel
+                                    IsItemsHost="True"
+                                    KeyboardNavigation.TabNavigation="Local"
+                                    Orientation="Horizontal" />
+                            </ScrollViewer>
+                            <ui:Button
+                                x:Name="TabScrollRightButton"
+                                Grid.Column="2"
+                                Width="24"
+                                Height="36"
+                                Margin="2,0,0,0"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                Appearance="Transparent"
+                                BorderThickness="0"
+                                Click="OnTabScrollRightClick"
+                                Icon="{ui:SymbolIcon TriangleRight12}"
+                                ToolTip="{DynamicResource GameLogMonitorPage_ScrollTabsRight}"
+                                Visibility="Collapsed" />
+                        </Grid>
+                        <ContentPresenter
+                            x:Name="PART_SelectedContentHost"
+                            Grid.Row="1"
+                            ContentSource="SelectedContent" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!--  TabItem：选中态 = 圆角底色 + 主题色下划线 + 半粗字重；悬停 = 更浅底色；右侧 Margin 提供标签间距  -->
     <Style TargetType="TabItem">
