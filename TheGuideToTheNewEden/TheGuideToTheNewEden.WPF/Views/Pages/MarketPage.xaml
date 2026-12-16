@@ -54,6 +54,26 @@
             <Setter Property="HorizontalAlignment" Value="Right" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+
+        <!--  行情概览卡片里的单个指标块  -->
+        <Style x:Key="MarketOverviewCell" TargetType="Border">
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+
+        <!--  物品头里的最近一日行情卡片  -->
+        <Style
+            x:Key="MarketHeaderStatCell"
+            BasedOn="{StaticResource MarketOverviewCell}"
+            TargetType="Border">
+            <Setter Property="MinWidth" Value="220" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Padding" Value="10,6" />
+        </Style>
     </Page.Resources>
 
     <Grid>
@@ -140,7 +160,7 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!--  物品头（阶段 90）：左 = 图标+名称+描述+元信息+按钮；右 = 卖/买两张统计卡（单行，无独立按钮行）  -->
+            <!--  物品头：左 = 图标+名称+按钮；右 = 卖/买两张统计卡（单行，无独立按钮行）  -->
             <controls:CardControl Grid.Row="0" Padding="16,14">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -167,7 +187,7 @@
                             Source="{Binding SelectedInvTypeIcon}" />
                     </Border>
 
-                    <!--  中：名称 / 描述（最多两行） / 元信息（体积 · 市场 · 价差） / 操作按钮（图标，悬停提示）  -->
+                    <!--  中：名称 / 最近一日行情 / 操作按钮（单行）  -->
                     <StackPanel
                         Grid.Row="0"
                         Grid.Column="1"
@@ -179,22 +199,89 @@
                             Text="{Binding SelectedInvTypeName}"
                             TextTrimming="CharacterEllipsis"
                             TextWrapping="Wrap" />
-                        <TextBlock
-                            MaxHeight="34"
-                            Margin="0,4,0,0"
-                            FontSize="12"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{Binding SelectedInvTypeDescription}"
-                            TextTrimming="CharacterEllipsis"
-                            TextWrapping="Wrap"
-                            ToolTip="{Binding SelectedInvTypeDescription}" />
-                        <TextBlock
-                            Margin="0,8,0,0"
-                            FontSize="12"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{Binding SelectedInvTypeMetaText}" />
 
-                        <!--  操作按钮：不写死宽高（避免图标被模板内边距裁掉），图标 FontSize=20  -->
+                        <!--  最近一日历史均价 / 销量与变化（参考主页行情卡）  -->
+                        <Grid
+                            Margin="0,6,0,0"
+                            HorizontalAlignment="Left">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border
+                                Grid.Row="0"
+                                Style="{StaticResource MarketHeaderStatCell}">
+                                <StackPanel Orientation="Horizontal">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="11"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{DynamicResource MarketPage_RecentAverage}" />
+                                <TextBlock
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="15"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                    Text="{Binding LatestAverageText}" />
+                                <TextBlock
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Text="{Binding LatestAverageChangeText}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding LatestAverageRising}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                </StackPanel>
+                            </Border>
+                            <Border
+                                Grid.Row="1"
+                                Margin="0"
+                                Style="{StaticResource MarketHeaderStatCell}">
+                                <StackPanel Orientation="Horizontal">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="11"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{DynamicResource MarketPage_DailyVolume}" />
+                                <TextBlock
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="13"
+                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                    Text="{Binding LatestVolumeText}" />
+                                <TextBlock
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Text="{Binding LatestVolumeChangeText}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding LatestVolumeRising}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!--  操作按钮：单行展示，不写死宽高（避免图标被模板内边距裁掉），图标 FontSize=20  -->
                         <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
                             <ui:Button
                                 MinWidth="34"
@@ -218,19 +305,6 @@
                                 Visibility="{Binding Stared, Converter={StaticResource BoolToVis}}">
                                 <ui:Button.Icon>
                                     <ui:SymbolIcon FontSize="20" Symbol="StarOff24" />
-                                </ui:Button.Icon>
-                            </ui:Button>
-
-                            <!--  固定到主页（P3 参数化磁贴：市场 + 当前物品）  -->
-                            <ui:Button
-                                MinWidth="34"
-                                MinHeight="30"
-                                Margin="0,0,6,0"
-                                AutomationProperties.Name="{DynamicResource Home.Quick.PinCurrent}"
-                                Click="OnPinToHomeClick"
-                                ToolTip="{DynamicResource Home.Quick.PinCurrent}">
-                                <ui:Button.Icon>
-                                    <ui:SymbolIcon FontSize="20" Symbol="Pin24" />
                                 </ui:Button.Icon>
                             </ui:Button>
 
@@ -540,109 +614,244 @@
 
                 <TabItem Header="{DynamicResource MarketPage_History}">
                     <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <Grid Margin="4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox
-                                Width="160"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Top"
-                                SelectedIndex="{Binding HistoryRangeIndex, Mode=TwoWay}">
-                                <ComboBoxItem Content="{DynamicResource MarketPage_History1}" />
-                                <ComboBoxItem Content="{DynamicResource MarketPage_History3}" />
-                                <ComboBoxItem Content="{DynamicResource MarketPage_History6}" />
-                                <ComboBoxItem Content="{DynamicResource MarketPage_History12}" />
-                                <ComboBoxItem Content="{DynamicResource MarketPage_HistoryAll}" />
-                            </ComboBox>
-                            <!--  区间统计信息行（参考行情软件：涨跌幅 / 最高 / 最低 / 均价 / 累计成交）  -->
-                            <WrapPanel
-                                Grid.Column="1"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center">
-                                <Border
-                                    Margin="0,0,8,0"
-                                    Padding="10,6"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                    CornerRadius="6">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_PriceChange}" />
-                                        <TextBlock Margin="8,0,0,0" Text="{Binding HistoryChangePercentText}">
-                                            <TextBlock.Style>
-                                                <Style BasedOn="{StaticResource MarketStatValue}" TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding HistoryRising}" Value="False">
-                                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                    </StackPanel>
-                                </Border>
-                                <Border
-                                    Margin="0,0,8,0"
-                                    Padding="10,6"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                    CornerRadius="6">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_HistoryHigh}" />
-                                        <TextBlock
-                                            Margin="8,0,0,0"
-                                            Style="{StaticResource MarketStatValue}"
-                                            Text="{Binding HistoryHigh, StringFormat={}{0:N0}}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border
-                                    Margin="0,0,8,0"
-                                    Padding="10,6"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                    CornerRadius="6">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_HistoryLow}" />
-                                        <TextBlock
-                                            Margin="8,0,0,0"
-                                            Style="{StaticResource MarketStatValue}"
-                                            Text="{Binding HistoryLow, StringFormat={}{0:N0}}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border
-                                    Margin="0,0,8,0"
-                                    Padding="10,6"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                    CornerRadius="6">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_HistoryMean}" />
-                                        <TextBlock
-                                            Margin="8,0,0,0"
-                                            Style="{StaticResource MarketStatValue}"
-                                            Text="{Binding HistoryMean, StringFormat={}{0:N0}}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border
-                                    Margin="0,0,8,0"
-                                    Padding="10,6"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                    CornerRadius="6">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_HistoryVolume}" />
-                                        <TextBlock
-                                            Margin="8,0,0,0"
-                                            Style="{StaticResource MarketStatValue}"
-                                            Text="{Binding HistoryVolumeTotal, StringFormat={}{0:N0}}" />
-                                    </StackPanel>
-                                </Border>
-                            </WrapPanel>
-                        </Grid>
+                        <!--  概览 / 价格 / 销量 三页签；右侧预留位置给时间范围下拉框  -->
+                        <TabControl controls:TabControlAssist.HeaderMargin="0,0,170,0">
+                            <TabItem Header="{DynamicResource MarketPage_Overview}">
+                                <ScrollViewer
+                                    HorizontalScrollBarVisibility="Disabled"
+                                    VerticalContentAlignment="Top"
+                                    VerticalScrollBarVisibility="Auto">
+                                    <controls:CardControl
+                                        Height="264"
+                                        Margin="0,8,0,0"
+                                        VerticalAlignment="Top"
+                                        Padding="16,12">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <UniformGrid
+                                                Grid.Row="0"
+                                                Columns="4"
+                                                Rows="3">
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_LatestAverage}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                HorizontalAlignment="Left"
+                                                                Style="{StaticResource MarketStatValue}"
+                                                                Text="{Binding LatestAverageText}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_DailyChange}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                Text="{Binding LatestAverageChangeText}">
+                                                                <TextBlock.Style>
+                                                                    <Style BasedOn="{StaticResource MarketStatValue}" TargetType="TextBlock">
+                                                                        <Setter Property="HorizontalAlignment" Value="Left" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding LatestAverageRising}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_LatestVolume}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                HorizontalAlignment="Left"
+                                                                Style="{StaticResource MarketStatValue}"
+                                                                Text="{Binding LatestVolumeText}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_DailyVolumeChange}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                Text="{Binding LatestVolumeChangeText}">
+                                                                <TextBlock.Style>
+                                                                    <Style BasedOn="{StaticResource MarketStatValue}" TargetType="TextBlock">
+                                                                        <Setter Property="HorizontalAlignment" Value="Left" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding LatestVolumeRising}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_PriceChange}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                Text="{Binding HistoryChangePercentText}">
+                                                                <TextBlock.Style>
+                                                                    <Style BasedOn="{StaticResource MarketStatValue}" TargetType="TextBlock">
+                                                                        <Setter Property="HorizontalAlignment" Value="Left" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding HistoryRising}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_HistoryHigh}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                HorizontalAlignment="Left"
+                                                                Style="{StaticResource MarketStatValue}"
+                                                                Text="{Binding HistoryHigh, StringFormat={}{0:N0}}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_HistoryLow}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                HorizontalAlignment="Left"
+                                                                Style="{StaticResource MarketStatValue}"
+                                                                Text="{Binding HistoryLow, StringFormat={}{0:N0}}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_HistoryVolume}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                HorizontalAlignment="Left"
+                                                                Style="{StaticResource MarketStatValue}"
+                                                                Text="{Binding HistoryVolumeTotal, StringFormat={}{0:N0}}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_DailyHigh}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                HorizontalAlignment="Left"
+                                                                Style="{StaticResource MarketStatValue}"
+                                                                Text="{Binding LatestHighText}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_DailyLow}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                HorizontalAlignment="Left"
+                                                                Style="{StaticResource MarketStatValue}"
+                                                                Text="{Binding LatestLowText}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_HistoryMean}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                HorizontalAlignment="Left"
+                                                                Style="{StaticResource MarketStatValue}"
+                                                                Text="{Binding HistoryMean, StringFormat={}{0:N0}}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_AverageVolume}" />
+                                                            <TextBlock
+                                                                Margin="0,4,0,0"
+                                                                HorizontalAlignment="Left"
+                                                                Style="{StaticResource MarketStatValue}"
+                                                                Text="{Binding HistoryAverageVolumeText}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </UniformGrid>
 
-                        <!--  价格 / 销量 两页签；时间范围下拉覆盖在页签条右侧同一行  -->
-                        <TabControl Grid.Row="1">
+                                                <!--  价格 / 销量迷你趋势图  -->
+                                                <Grid
+                                                    Grid.Row="1"
+                                                    Margin="0,0,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border
+                                                        Grid.Column="0"
+                                                        Margin="0,0,8,8"
+                                                        VerticalAlignment="Top"
+                                                        Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_TrendPrice}" />
+                                                            <Viewbox
+                                                                Height="34"
+                                                                Margin="0,3,0,0"
+                                                                HorizontalAlignment="Stretch"
+                                                                Stretch="Fill">
+                                                                <Canvas
+                                                                    Width="100"
+                                                                    Height="32">
+                                                                    <Polyline
+                                                                        Points="{Binding PriceTrendPoints}"
+                                                                        Stroke="{DynamicResource SystemAccentColorPrimaryBrush}"
+                                                                        StrokeEndLineCap="Round"
+                                                                        StrokeLineJoin="Round"
+                                                                        StrokeStartLineCap="Round"
+                                                                        StrokeThickness="1.5" />
+                                                                </Canvas>
+                                                            </Viewbox>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border
+                                                        Grid.Column="1"
+                                                        Margin="0,0,0,8"
+                                                        VerticalAlignment="Top"
+                                                        Style="{StaticResource MarketOverviewCell}">
+                                                        <StackPanel>
+                                                            <TextBlock Style="{StaticResource MarketStatLabel}" Text="{DynamicResource MarketPage_TrendVolume}" />
+                                                            <Viewbox
+                                                                Height="34"
+                                                                Margin="0,3,0,0"
+                                                                HorizontalAlignment="Stretch"
+                                                                Stretch="Fill">
+                                                                <Canvas
+                                                                    Width="100"
+                                                                    Height="32">
+                                                                    <Polyline
+                                                                        Points="{Binding VolumeTrendPoints}"
+                                                                        Stroke="{DynamicResource SystemFillColorSuccessBrush}"
+                                                                        StrokeEndLineCap="Round"
+                                                                        StrokeLineJoin="Round"
+                                                                        StrokeStartLineCap="Round"
+                                                                        StrokeThickness="1.5" />
+                                                                </Canvas>
+                                                            </Viewbox>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
+                                            </Grid>
+                                    </controls:CardControl>
+                                </ScrollViewer>
+                            </TabItem>
                             <TabItem Header="{DynamicResource MarketPage_Price}">
                                 <Grid>
                                     <lvc:CartesianChart
@@ -679,6 +888,19 @@
                                     ZoomMode="X" />
                             </TabItem>
                         </TabControl>
+                        <ComboBox
+                            Width="160"
+                            Margin="0,2,0,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Panel.ZIndex="1"
+                            SelectedIndex="{Binding HistoryRangeIndex, Mode=TwoWay}">
+                            <ComboBoxItem Content="{DynamicResource MarketPage_History1}" />
+                            <ComboBoxItem Content="{DynamicResource MarketPage_History3}" />
+                            <ComboBoxItem Content="{DynamicResource MarketPage_History6}" />
+                            <ComboBoxItem Content="{DynamicResource MarketPage_History12}" />
+                            <ComboBoxItem Content="{DynamicResource MarketPage_HistoryAll}" />
+                        </ComboBox>
                     </Grid>
                 </TabItem>
             </TabControl>

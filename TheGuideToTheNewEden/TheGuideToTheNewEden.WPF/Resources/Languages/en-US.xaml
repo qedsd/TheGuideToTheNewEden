@@ -911,7 +911,6 @@
     <sys:String x:Key="MarketPage_SearchType">Search market items</sys:String>
     <sys:String x:Key="MarketPage_SearchStructure">Search structure</sys:String>
     <sys:String x:Key="MarketPage_Refresh">Refresh</sys:String>
-    <sys:String x:Key="MarketPage_Volume">Volume</sys:String>
     <sys:String x:Key="MarketPage_Description">Description</sys:String>
     <sys:String x:Key="MarketPage_Calc_Detail">Calculation details</sys:String>
     <sys:String x:Key="MarketPage_Mean">Mean</sys:String>
@@ -2593,12 +2592,23 @@
     <sys:String x:Key="DatabasePage_LoadFailed">Search failed: {0}</sys:String>
     <sys:String x:Key="MarketPage_Lowest">Lowest</sys:String>
     <sys:String x:Key="MarketPage_Highest">Highest</sys:String>
-    <sys:String x:Key="MarketPage_Spread">Spread</sys:String>
     <sys:String x:Key="MarketPage_PriceChange">Change</sys:String>
     <sys:String x:Key="MarketPage_HistoryHigh">Period High</sys:String>
     <sys:String x:Key="MarketPage_HistoryLow">Period Low</sys:String>
     <sys:String x:Key="MarketPage_HistoryMean">Period Avg</sys:String>
     <sys:String x:Key="MarketPage_HistoryVolume">Total Volume</sys:String>
+    <sys:String x:Key="MarketPage_Overview">Market Overview</sys:String>
+    <sys:String x:Key="MarketPage_LatestAverage">Latest Avg</sys:String>
+    <sys:String x:Key="MarketPage_RecentAverage">Daily Avg</sys:String>
+    <sys:String x:Key="MarketPage_DailyChange">Daily Change</sys:String>
+    <sys:String x:Key="MarketPage_LatestVolume">Latest Volume</sys:String>
+    <sys:String x:Key="MarketPage_DailyVolume">Daily Volume</sys:String>
+    <sys:String x:Key="MarketPage_DailyVolumeChange">Daily Volume Change</sys:String>
+    <sys:String x:Key="MarketPage_DailyHigh">Daily High</sys:String>
+    <sys:String x:Key="MarketPage_DailyLow">Daily Low</sys:String>
+    <sys:String x:Key="MarketPage_AverageVolume">Avg Daily Volume</sys:String>
+    <sys:String x:Key="MarketPage_TrendPrice">Price Trend</sys:String>
+    <sys:String x:Key="MarketPage_TrendVolume">Volume Trend</sys:String>
     <sys:String x:Key="MarketPage_PriceModeLines">High/Avg/Low</sys:String>
     <sys:String x:Key="MarketPage_Candle">Candlestick</sys:String>
     <!--  ==================== Price Compare (CompareMarket) ====================  -->

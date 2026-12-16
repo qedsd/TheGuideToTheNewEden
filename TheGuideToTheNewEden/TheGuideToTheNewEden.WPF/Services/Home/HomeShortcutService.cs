@@ -307,6 +307,13 @@ public static class HomeShortcutService
                 continue;
             }
 
+            // 市场物品固定功能已移除：丢弃旧配置里残留的 market + 物品 ID 参数磁贴。
+            if (string.Equals(item.Id, "market", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(item.Param))
+            {
+                continue;
+            }
+
             var key = item.Key;
             if (!seen.Add(key))
             {

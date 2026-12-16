@@ -17,7 +17,6 @@ using TheGuideToTheNewEden.Core.Models.Universe;
 using TheGuideToTheNewEden.WPF.Services;
 using TheGuideToTheNewEden.WPF.Services.Business;
 using TheGuideToTheNewEden.WPF.Services.Settings;
-using TheGuideToTheNewEden.WPF.Services.Translation;
 using MarketOrder = TheGuideToTheNewEden.Core.Models.Market.Order;
 
 namespace TheGuideToTheNewEden.WPF.ViewModels.Business;
@@ -47,7 +46,6 @@ public sealed class MarketPageViewModel : INotifyPropertyChanged
         {
             if (Set(ref _selectedMarketLocation, value))
             {
-                OnPropertyChanged(nameof(SelectedInvTypeMetaText));
                 if (value is not null && SelectedInvType is not null)
                 {
                     _ = SelectInvTypeAsync(SelectedInvType);
@@ -108,9 +106,6 @@ public sealed class MarketPageViewModel : INotifyPropertyChanged
             {
                 OnPropertyChanged(nameof(HasSelectedInvType));
                 OnPropertyChanged(nameof(SelectedInvTypeName));
-                OnPropertyChanged(nameof(SelectedInvTypeDescription));
-                OnPropertyChanged(nameof(SelectedInvTypeVolumeText));
-                OnPropertyChanged(nameof(SelectedInvTypeMetaText));
             }
         }
     }
@@ -118,36 +113,6 @@ public sealed class MarketPageViewModel : INotifyPropertyChanged
     public bool HasSelectedInvType => SelectedInvType is not null;
 
     public string SelectedInvTypeName => SelectedInvType?.TypeName ?? string.Empty;
-
-    /// <summary>
-    /// 物品描述（SDE 原文带 EVE 富文本标签，如 <c>&lt;color=…&gt;</c>/<c>&lt;br&gt;</c>），
-    /// 用 <see cref="ChatMarkupProtector.ToPlainText"/> 剥离标签、解码实体后展示纯文本
-    /// （与频道翻译/邮件正文同一套预清洗思路，REFACTORING 阶段 47 S5）。
-    /// </summary>
-    public string SelectedInvTypeDescription => ChatMarkupProtector.ToPlainText(SelectedInvType?.Description);
-
-    public string SelectedInvTypeVolumeText => SelectedInvType is null ? string.Empty : $"{SelectedInvType.Volume:N2} m³";
-
-    /// <summary>
-    /// 物品头左侧的元信息行：体积 · 当前市场 · 买卖价差（"一眼可读"的附加信息，语言切换后重算）。
-    /// </summary>
-    public string SelectedInvTypeMetaText
-    {
-        get
-        {
-            if (SelectedInvType is null)
-            {
-                return string.Empty;
-            }
-
-            var market = SelectedMarketLocation is { Name: { Length: > 0 } name } ? name : string.Empty;
-            var spread = _sellTop > 0 && _buyTop > 0
-                ? $"{FindString("MarketPage_Spread")} {_sellTop - _buyTop:N0}"
-                : string.Empty;
-
-            return string.Join(" · ", new[] { SelectedInvTypeVolumeText, market, spread }.Where(p => p.Length > 0));
-        }
-    }
 
     private ImageSource? _selectedInvTypeIcon;
 
@@ -264,6 +229,88 @@ public sealed class MarketPageViewModel : INotifyPropertyChanged
     public double HistoryMean { get => _historyMean; private set => Set(ref _historyMean, value); }
 
     public long HistoryVolumeTotal { get => _historyVolumeTotal; private set => Set(ref _historyVolumeTotal, value); }
+
+    // ---------- 行情概览（最新一日 vs 前一日 + 迷你趋势） ----------
+
+    private string _latestAverageText = "—";
+    private string _latestVolumeText = "—";
+    private string _latestHighText = "—";
+    private string _latestLowText = "—";
+    private string _historyAverageVolumeText = "—";
+    private string _latestAverageChangeText = string.Empty;
+    private string _latestVolumeChangeText = string.Empty;
+    private bool _latestAverageRising = true;
+    private bool _latestVolumeRising = true;
+    private PointCollection _priceTrendPoints = [];
+    private PointCollection _volumeTrendPoints = [];
+
+    public string LatestAverageText
+    {
+        get => _latestAverageText;
+        private set => Set(ref _latestAverageText, value);
+    }
+
+    public string LatestVolumeText
+    {
+        get => _latestVolumeText;
+        private set => Set(ref _latestVolumeText, value);
+    }
+
+    public string LatestHighText
+    {
+        get => _latestHighText;
+        private set => Set(ref _latestHighText, value);
+    }
+
+    public string LatestLowText
+    {
+        get => _latestLowText;
+        private set => Set(ref _latestLowText, value);
+    }
+
+    public string HistoryAverageVolumeText
+    {
+        get => _historyAverageVolumeText;
+        private set => Set(ref _historyAverageVolumeText, value);
+    }
+
+    public string LatestAverageChangeText
+    {
+        get => _latestAverageChangeText;
+        private set => Set(ref _latestAverageChangeText, value);
+    }
+
+    public string LatestVolumeChangeText
+    {
+        get => _latestVolumeChangeText;
+        private set => Set(ref _latestVolumeChangeText, value);
+    }
+
+    public bool LatestAverageRising
+    {
+        get => _latestAverageRising;
+        private set => Set(ref _latestAverageRising, value);
+    }
+
+    public bool LatestVolumeRising
+    {
+        get => _latestVolumeRising;
+        private set => Set(ref _latestVolumeRising, value);
+    }
+
+    /// <summary>价格趋势迷你折线（归一化 100×32，随历史区间刷新）。</summary>
+    public PointCollection PriceTrendPoints
+    {
+        get => _priceTrendPoints;
+        private set => Set(ref _priceTrendPoints, value);
+    }
+
+    /// <summary>销量趋势迷你折线（归一化 100×32，随历史区间刷新）。</summary>
+    public PointCollection VolumeTrendPoints
+    {
+        get => _volumeTrendPoints;
+        private set => Set(ref _volumeTrendPoints, value);
+    }
 
     private int _historyRangeIndex = DefaultHistoryRangeIndex;
 
@@ -780,7 +827,6 @@ public sealed class MarketPageViewModel : INotifyPropertyChanged
         BuyTop = BuyOrders.Count > 0 ? BuyOrders[0].Price : 0;
         OnPropertyChanged(nameof(SellOrderCount));
         OnPropertyChanged(nameof(BuyOrderCount));
-        OnPropertyChanged(nameof(SelectedInvTypeMetaText));
     }
 
     /// <summary>5% 均价 / 全体均价 / 总量。卖单已按价升序、买单按价降序，故 5% 分别是最低与最高的 5%。</summary>
@@ -862,8 +908,78 @@ public sealed class MarketPageViewModel : INotifyPropertyChanged
         HistoryLow = rows.Min(p => p.Lowest);
         HistoryMean = rows.Average(p => p.Average);
         HistoryVolumeTotal = rows.Sum(p => p.Volume);
+        ApplyOverviewStats(rows);
         OnPropertyChanged(nameof(HistoryRising));
         OnPropertyChanged(nameof(HistoryChangePercentText));
+    }
+
+    /// <summary>最新一日（对比前一日）的价格/销量变化，以及当前历史区间内的迷你趋势点。</summary>
+    private void ApplyOverviewStats(IReadOnlyList<EVEStandard.Models.MarketRegionHistory> rows)
+    {
+        if (rows.Count == 0)
+        {
+            ResetOverviewStats();
+            return;
+        }
+
+        var last = rows[^1];
+        var previous = rows.Count > 1 ? rows[^2] : null;
+        var average = Convert.ToDouble(last.Average);
+        var volume = Convert.ToDouble(last.Volume);
+        LatestAverageText = average.ToString("N2");
+        LatestVolumeText = volume.ToString("N0");
+        LatestHighText = Convert.ToDouble(last.Highest).ToString("N0");
+        LatestLowText = Convert.ToDouble(last.Lowest).ToString("N0");
+        HistoryAverageVolumeText = rows.Average(p => Convert.ToDouble(p.Volume)).ToString("N0");
+
+        if (previous is not null && Convert.ToDouble(previous.Average) > 0)
+        {
+            var change = (average - Convert.ToDouble(previous.Average)) / Convert.ToDouble(previous.Average) * 100;
+            LatestAverageChangeText = $"{change:+0.00;-0.00;0.00}%";
+            LatestAverageRising = change >= 0;
+        }
+        else
+        {
+            LatestAverageChangeText = string.Empty;
+        }
+
+        if (previous is not null && Convert.ToDouble(previous.Volume) > 0)
+        {
+            var previousVolume = Convert.ToDouble(previous.Volume);
+            var change = (volume - previousVolume) / previousVolume * 100;
+            LatestVolumeChangeText = $"{change:+0.00;-0.00;0.00}%";
+            LatestVolumeRising = change >= 0;
+        }
+        else
+        {
+            LatestVolumeChangeText = string.Empty;
+        }
+
+        PriceTrendPoints = BuildTrendPoints(rows.Select(p => Convert.ToDouble(p.Average)).ToList());
+        VolumeTrendPoints = BuildTrendPoints(rows.Select(p => Convert.ToDouble(p.Volume)).ToList());
+    }
+
+    private static PointCollection BuildTrendPoints(IReadOnlyList<double> values)
+    {
+        var points = new PointCollection();
+        if (values.Count == 0)
+        {
+            return points;
+        }
+
+        const double width = 100;
+        const double height = 32;
+        var min = values.Min();
+        var max = values.Max();
+        var span = max - min;
+        for (var i = 0; i < values.Count; i++)
+        {
+            var x = values.Count == 1 ? width / 2 : i * width / (values.Count - 1);
+            var y = span <= 0 ? height / 2 : height - (values[i] - min) / span * height;
+            points.Add(new Point(x, y));
+        }
+
+        return points;
     }
 
     /// <summary>简单移动平均：窗口不满时取 null（折线断开，不显示半截均线）。</summary>
@@ -894,8 +1010,24 @@ public sealed class MarketPageViewModel : INotifyPropertyChanged
         HistoryLow = 0;
         HistoryMean = 0;
         HistoryVolumeTotal = 0;
+        ResetOverviewStats();
         OnPropertyChanged(nameof(HistoryRising));
         OnPropertyChanged(nameof(HistoryChangePercentText));
+    }
+
+    private void ResetOverviewStats()
+    {
+        LatestAverageText = "—";
+        LatestVolumeText = "—";
+        LatestHighText = "—";
+        LatestLowText = "—";
+        HistoryAverageVolumeText = "—";
+        LatestAverageChangeText = string.Empty;
+        LatestVolumeChangeText = string.Empty;
+        LatestAverageRising = true;
+        LatestVolumeRising = true;
+        PriceTrendPoints = [];
+        VolumeTrendPoints = [];
     }
 
     // ---------- 计算器 ----------

@@ -15,8 +15,8 @@ namespace TheGuideToTheNewEden.WPF.Services.Home;
 /// MainWindow 的 <c>Navigating</c> 拦下来开窗，绕一圈）；动作项直接执行。
 /// </para>
 /// <para>
-/// <b>带参数的磁贴</b>（P3）：<c>market + 物品 ID</c> → 市场页选中该物品；
-/// <c>characters + 角色 ID</c> → 打开该角色的工作区标签；<c>map + 星系 ID</c> → 星图定位到该星系。
+/// <b>带参数的磁贴</b>（P3）：<c>characters + 角色 ID</c> → 打开该角色的工作区标签；
+/// <c>map + 星系 ID</c> → 星图定位到该星系。
 /// 参数走 <see cref="Navigation"/> 里既有的"待处理请求"通道，因此页面是否已经创建都能正确落地。
 /// </para>
 /// </summary>
@@ -64,10 +64,6 @@ public static class HomeFeatureLauncher
     {
         switch (featureId)
         {
-            case "market" when long.TryParse(param, out var typeId) && typeId > 0:
-                Navigation.NavigateToMarket(typeId);
-                return true;
-
             case "characters" when long.TryParse(param, out var characterId) && characterId > 0:
                 Navigation.NavigateToCharacter(characterId);
                 return true;

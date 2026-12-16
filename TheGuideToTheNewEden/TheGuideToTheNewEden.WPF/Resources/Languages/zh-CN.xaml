@@ -927,7 +927,6 @@
     <sys:String x:Key="MarketPage_SearchType">搜索市场物品</sys:String>
     <sys:String x:Key="MarketPage_SearchStructure">搜索建筑</sys:String>
     <sys:String x:Key="MarketPage_Refresh">刷新</sys:String>
-    <sys:String x:Key="MarketPage_Volume">体积</sys:String>
     <sys:String x:Key="MarketPage_Description">简介</sys:String>
     <sys:String x:Key="MarketPage_Calc_Detail">计算明细</sys:String>
     <sys:String x:Key="MarketPage_Mean">平均</sys:String>
@@ -2611,12 +2610,23 @@
     <sys:String x:Key="DatabasePage_LoadFailed">搜索失败：{0}</sys:String>
     <sys:String x:Key="MarketPage_Lowest">最低价</sys:String>
     <sys:String x:Key="MarketPage_Highest">最高价</sys:String>
-    <sys:String x:Key="MarketPage_Spread">价差</sys:String>
     <sys:String x:Key="MarketPage_PriceChange">区间涨跌</sys:String>
     <sys:String x:Key="MarketPage_HistoryHigh">区间最高</sys:String>
     <sys:String x:Key="MarketPage_HistoryLow">区间最低</sys:String>
     <sys:String x:Key="MarketPage_HistoryMean">区间均价</sys:String>
     <sys:String x:Key="MarketPage_HistoryVolume">累计成交</sys:String>
+    <sys:String x:Key="MarketPage_Overview">行情概览</sys:String>
+    <sys:String x:Key="MarketPage_LatestAverage">最新均价</sys:String>
+    <sys:String x:Key="MarketPage_RecentAverage">日均价</sys:String>
+    <sys:String x:Key="MarketPage_DailyChange">日涨跌</sys:String>
+    <sys:String x:Key="MarketPage_LatestVolume">最新销量</sys:String>
+    <sys:String x:Key="MarketPage_DailyVolume">日销量</sys:String>
+    <sys:String x:Key="MarketPage_DailyVolumeChange">日销量变化</sys:String>
+    <sys:String x:Key="MarketPage_DailyHigh">日内最高</sys:String>
+    <sys:String x:Key="MarketPage_DailyLow">日内最低</sys:String>
+    <sys:String x:Key="MarketPage_AverageVolume">日均销量</sys:String>
+    <sys:String x:Key="MarketPage_TrendPrice">价格趋势</sys:String>
+    <sys:String x:Key="MarketPage_TrendVolume">销量趋势</sys:String>
     <sys:String x:Key="MarketPage_PriceModeLines">高/低/平均</sys:String>
     <sys:String x:Key="MarketPage_Candle">箱体</sys:String>
     <!--  ==================== 比价（CompareMarket） ====================  -->
