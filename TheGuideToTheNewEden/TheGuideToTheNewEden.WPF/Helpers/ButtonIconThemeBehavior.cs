@@ -1,21 +1,21 @@
 using System.Windows;
+using System.Windows.Data;
 using Wpf.Ui.Controls;
 
 namespace TheGuideToTheNewEden.WPF.Helpers;
 
 /// <summary>
-/// Primary / Danger 按钮的图标默认颜色。
+/// 按钮图标的前景色跟随按钮文字颜色。
 /// <para>
-/// WPF-UI 的 Primary/Danger 样式只改按钮文字与背景，<see cref="SymbolIcon"/> 的 Foreground
-/// 不会跟着变（深色主题下停在默认黑色）。这里给所有 <see cref="Wpf.Ui.Controls.Button"/> 挂一个
-/// Loaded 类处理器：按钮是 Primary/Danger 且 Icon 是 SymbolIcon 时，统一把图标前景设为
-/// TextOnAccentFillColorPrimaryBrush。新增按钮不必再逐个写 Foreground。
+/// WPF-UI 的按钮通过 <c>Foreground</c> 控制文字颜色：普通/透明按钮用主题文字色，
+/// Primary/Danger 按钮用 TextOnAccent。这里在按钮 Loaded 时把通过
+/// <see cref="Wpf.Ui.Controls.Button.Icon"/> 使用的 <see cref="SymbolIcon"/> 前景绑定到
+/// 按钮自身的 <c>Foreground</c>，保证图标始终跟随文字颜色。
 /// </para>
 /// <para>
-/// 为什么不在 <c>GlobalControlStyles.xaml</c> 里再写一个隐式 SymbolIcon 样式：
-/// WPF-UI 的 <c>ControlsDictionary</c> 已经带了 <c>{x:Type ui:SymbolIcon}</c> 这个隐式样式键，
-/// 再合并一个同键样式会在启动时抛 "Item has already been added"（实测）。
-/// 显式写在 SymbolIcon 上的 Foreground 仍然优先（ReadLocalValue 已有时不覆盖）。
+/// 注意：全局资源里不要再给 SymbolIcon 加隐式 Foreground 样式——那会覆盖继承关系，
+/// 导致 Primary 按钮图标与文字反色、NavigationView 汉堡按钮在浅色主题下变白看不见。
+/// 显式写在图标上的 Foreground 仍然优先，不覆盖。
 /// </para>
 /// </summary>
 internal static class ButtonIconThemeBehavior
@@ -45,20 +45,16 @@ internal static class ButtonIconThemeBehavior
             return;
         }
 
-        if (button.Appearance != ControlAppearance.Primary
-            && button.Appearance != ControlAppearance.Danger)
-        {
-            return;
-        }
-
         // 显式写在图标上的颜色优先，不覆盖
         if (icon.ReadLocalValue(IconElement.ForegroundProperty) != DependencyProperty.UnsetValue)
         {
             return;
         }
 
-        icon.SetResourceReference(
+        // 跟随按钮 Foreground（含主题切换时的动态资源更新），而不是按 Appearance 猜颜色：
+        // WPF-UI 的 NavigationView 汉堡按钮等也是 Appearance=Primary 但背景透明。
+        icon.SetBinding(
             IconElement.ForegroundProperty,
-            "TextOnAccentFillColorPrimaryBrush");
+            new Binding(nameof(System.Windows.Controls.Control.Foreground)) { Source = button });
     }
 }

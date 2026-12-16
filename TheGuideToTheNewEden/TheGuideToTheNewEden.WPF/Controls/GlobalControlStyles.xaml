@@ -400,16 +400,11 @@
     </Style>
 
     <!--
-        图标默认色（阶段 125）：WPF-UI 的 SymbolIcon 默认样式**不设 Foreground**，
-        于是退回 Control 的默认值（系统色）——深色主题下就是"黑图标"（§9 第 19 条的同族问题：
-        不显式给色就会退回系统色）。设置页的分类行图标、面包屑的 ">" 都踩到过。
-        这里补一条**全局隐式样式**一次修掉全应用；需要更淡的（如分隔符）或主题色时，
-        在元素上显式写 Foreground 即可覆盖。
-        注意：**不要 BasedOn `{x:Type ui:SymbolIcon}`**——库里没有这个按类型索引的默认样式键，
-        找不到会在页面构造时抛 XamlParseException（§9 里那条"不确定的隐式样式不要 BasedOn"）。
+        注意：不要在这里给 SymbolIcon 加全局隐式 Foreground 样式。
+        WPF-UI 4.3 的 SymbolIcon 会继承父级/按钮的 Foreground（Primary 按钮图标自动跟随
+        TextOnAccent，NavigationView 的汉堡按钮也能正确跟随主题文字色）；一旦用隐式样式
+        固定成 TextFillColorPrimaryBrush，就会覆盖这种继承，出现图标与文字反色、汉堡按钮
+        在浅色主题下变白看不见的问题。
     -->
-    <Style TargetType="{x:Type ui:SymbolIcon}">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-    </Style>
 
 </ResourceDictionary>
