@@ -74,6 +74,45 @@
             <Setter Property="Margin" Value="0,0,0,6" />
             <Setter Property="Padding" Value="10,6" />
         </Style>
+
+        <!--
+            市场列表项：保留 WPF-UI 默认 ListBoxItem 的 12px 内边距与行高，
+            只把选中/悬停背景换成 Fluent 淡色填充，避免系统蓝条。
+            WPF-UI 的默认模板把选中背景写在内部 Border 的模板触发器上，
+            所以这里必须自带模板，不能只覆盖 ListBoxItem.Background。
+        -->
+        <Style x:Key="MarketListItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="12,12,12,12" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border
+                            x:Name="Bd"
+                            Padding="{TemplateBinding Padding}"
+                            Background="Transparent"
+                            CornerRadius="0">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Page.Resources>
 
     <Grid>
@@ -131,7 +170,10 @@
                         <ListBox
                             Grid.Row="1"
                             Margin="0,8,0,0"
+                            Background="Transparent"
+                            BorderThickness="0"
                             DisplayMemberPath="Name"
+                            ItemContainerStyle="{StaticResource MarketListItemStyle}"
                             IsSynchronizedWithCurrentItem="False"
                             ItemsSource="{Binding SearchResults}"
                             SelectionChanged="OnSearchResultSelectionChanged"
@@ -142,7 +184,10 @@
                 <TabItem Header="{DynamicResource MarketPage_Star}">
                     <ListBox
                         Margin="0,6,0,0"
+                        Background="Transparent"
+                        BorderThickness="0"
                         DisplayMemberPath="Name"
+                        ItemContainerStyle="{StaticResource MarketListItemStyle}"
                         IsSynchronizedWithCurrentItem="False"
                         ItemsSource="{Binding StaredItems}"
                         SelectionChanged="OnStaredSelectionChanged" />
