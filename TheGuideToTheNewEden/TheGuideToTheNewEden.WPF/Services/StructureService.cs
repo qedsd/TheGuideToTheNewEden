@@ -25,11 +25,15 @@ public static class StructureService
 
     private static ObservableCollection<Structure>? _marketStructures;
     private static Dictionary<long, Structure>? _autoStructures;
+    private static readonly object AutoStructureLock = new();
 
     public static void Init()
     {
-        _autoStructures = ReadList(AutoStructureFilePath)?.ToDictionary(p => p.Id)
-            ?? new Dictionary<long, Structure>();
+        lock (AutoStructureLock)
+        {
+            _autoStructures = ReadList(AutoStructureFilePath)?.ToDictionary(p => p.Id)
+                ?? new Dictionary<long, Structure>();
+        }
 
         var list = ReadList(MarketStructureFilePath);
         _marketStructures = list is null
@@ -61,6 +65,44 @@ public static class StructureService
         return true;
     }
 
+    /// <summary>
+    /// 批量添加市场建筑（已存在则跳过），并记录所选角色，供后续建筑订单鉴权使用。
+    /// 返回实际新增数量。
+    /// </summary>
+    public static int AddRange(IEnumerable<Structure> structures, long characterId = 0)
+    {
+        var list = GetMarketStrutures();
+        var added = 0;
+        foreach (var structure in structures)
+        {
+            if (structure is null || list.Any(p => p.Id == structure.Id))
+            {
+                continue;
+            }
+
+            list.Add(characterId > 0
+                ? new Structure
+                {
+                    Id = structure.Id,
+                    Name = structure.Name,
+                    SolarSystemId = structure.SolarSystemId,
+                    SolarSystemName = structure.SolarSystemName,
+                    RegionId = structure.RegionId,
+                    RegionName = structure.RegionName,
+                    CharacterId = (int)characterId,
+                }
+                : structure);
+            added++;
+        }
+
+        if (added > 0)
+        {
+            SaveMarketStrutures();
+        }
+
+        return added;
+    }
+
     /// <summary>按 ID 添加一个结构到市场结构列表（已存在则忽略）。返回值表示是否新增。</summary>
     public static bool Add(long id, string? name) =>
         Add(new Structure { Id = id, Name = name ?? id.ToString() });
@@ -78,9 +120,12 @@ public static class StructureService
 
     public static Structure? GetStructure(long id)
     {
-        if (_autoStructures is not null && _autoStructures.TryGetValue(id, out var auto))
+        lock (AutoStructureLock)
         {
-            return auto;
+            if (_autoStructures is not null && _autoStructures.TryGetValue(id, out var auto))
+            {
+                return auto;
+            }
         }
 
         return GetMarketStrutures().FirstOrDefault(p => p.Id == id);
@@ -90,9 +135,17 @@ public static class StructureService
     {
         var result = new List<Structure>();
 
-        if (_autoStructures is not null)
+        List<Structure> autoStructures;
+        lock (AutoStructureLock)
         {
-            result.AddRange(_autoStructures.Values.Where(p => p.RegionId == regionId));
+            autoStructures = _autoStructures is null
+                ? []
+                : _autoStructures.Values.Where(p => p.RegionId == regionId).ToList();
+        }
+
+        if (autoStructures.Count > 0)
+        {
+            result.AddRange(autoStructures);
         }
 
         foreach (var structure in GetMarketStrutures().Where(p => p.RegionId == regionId))
@@ -151,33 +204,15 @@ public static class StructureService
                 return null;
             }
 
-            var resp = await ESIService.GetDefaultESI().Universe.GetStructureInfoAsync(character.Auth, id);
-            if (resp?.Model is null)
+            var context = new CharacterContext(character);
+            var structure = await FetchStructureAsync(id, context);
+            if (structure is null)
             {
                 return null;
             }
 
-            var structure = new Structure
-            {
-                Id = id,
-                Name = resp.Model.Name,
-                SolarSystemId = (int)resp.Model.SolarSystemId,
-                CharacterId = (int)characterId,
-            };
-
-            // 星系名与所属星域来自本地 SDE（ESI 只给 SolarSystemId）
-            var system = await Core.Services.DB.MapSolarSystemService.QueryAsync(structure.SolarSystemId);
-            if (system is not null)
-            {
-                structure.SolarSystemName = system.SolarSystemName;
-                structure.RegionId = system.RegionID;
-                var region = await Core.Services.DB.MapRegionService.QueryAsync(system.RegionID);
-                structure.RegionName = region?.RegionName;
-            }
-
-            _autoStructures ??= new Dictionary<long, Structure>();
-            _autoStructures[id] = structure;
-            SaveAutoStructures();
+            await EnrichAsync([structure]);
+            CacheAutoStructures([structure]);
             return structure;
         }
         catch (Exception ex)
@@ -188,11 +223,214 @@ public static class StructureService
         }
     }
 
+    /// <summary>
+    /// 批量解析结构 ID：本地缓存命中直接复用，未命中按最多 4 个并发调用 ESI；
+    /// 解析成功后统一补全 SDE 星系/星域并回写 <c>Structures.json</c>。
+    /// </summary>
+    public static async Task<StructureResolutionResult> ResolveStructuresAsync(
+        IReadOnlyCollection<long> ids,
+        CharacterContext context,
+        bool allowRemoteLookup,
+        IProgress<StructureSearchProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var result = new StructureResolutionResult();
+        if (ids.Count == 0)
+        {
+            return result;
+        }
+
+        var resolved = new List<Structure>();
+        var remoteIds = new List<long>();
+        var failed = 0;
+        var accessDenied = 0;
+        foreach (var id in ids)
+        {
+            var local = GetStructure(id);
+            if (local is not null)
+            {
+                resolved.Add(local);
+                continue;
+            }
+
+            if (!allowRemoteLookup)
+            {
+                failed++;
+                continue;
+            }
+
+            remoteIds.Add(id);
+        }
+
+        var fetched = new List<Structure>();
+        if (remoteIds.Count > 0)
+        {
+            var total = remoteIds.Count;
+            var completed = 0;
+            using var gate = new SemaphoreSlim(4);
+            var tasks = remoteIds.Select(async id =>
+            {
+                await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var structure = await FetchStructureAsync(id, context).ConfigureAwait(false);
+                    if (structure is null)
+                    {
+                        Interlocked.Increment(ref failed);
+                    }
+                    else
+                    {
+                        lock (fetched)
+                        {
+                            fetched.Add(structure);
+                        }
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    Core.Log.Error(ex);
+                    Interlocked.Increment(ref failed);
+                    if (IsAccessDenied(ex))
+                    {
+                        Interlocked.Increment(ref accessDenied);
+                    }
+                }
+                finally
+                {
+                    gate.Release();
+                    var done = Interlocked.Increment(ref completed);
+                    progress?.Report(new StructureSearchProgress(StructureSearchStage.Resolving, done, total));
+                }
+            }).ToList();
+
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+        }
+
+        if (fetched.Count > 0)
+        {
+            await EnrichAsync(fetched).ConfigureAwait(false);
+            CacheAutoStructures(fetched);
+        }
+
+        resolved.AddRange(fetched);
+        result.Structures.AddRange(resolved.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase));
+        result.FailedCount = failed;
+        result.AccessDeniedCount = accessDenied;
+        return result;
+    }
+
+    /// <summary>ESI 返回 403 / Forbidden 或缺少角色权限时，归为“无权访问该建筑”。</summary>
+    private static bool IsAccessDenied(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            var message = current.Message;
+            if (!string.IsNullOrEmpty(message)
+                && (message.Contains("Forbidden", StringComparison.OrdinalIgnoreCase)
+                    || message.Contains("required role", StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static async Task<Structure?> FetchStructureAsync(long id, CharacterContext context)
+    {
+        var resp = await context.Api.Universe.GetStructureInfoAsync(context.Auth, id);
+        if (resp?.Model is null)
+        {
+            return null;
+        }
+
+        return new Structure
+        {
+            Id = id,
+            Name = resp.Model.Name,
+            SolarSystemId = (int)resp.Model.SolarSystemId,
+            CharacterId = (int)context.CharacterId,
+        };
+    }
+
+    /// <summary>用本地 SDE 补全结构所在星系与星域（ESI 只给 SolarSystemId）。</summary>
+    private static async Task EnrichAsync(List<Structure> structures)
+    {
+        if (structures.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var systemIds = structures.Select(p => p.SolarSystemId).Where(p => p > 0).Distinct().ToList();
+            if (systemIds.Count > 0)
+            {
+                var systems = await Core.Services.DB.MapSolarSystemService.QueryAsync(systemIds);
+                if (systems is not null)
+                {
+                    var dic = systems.ToDictionary(p => p.SolarSystemID);
+                    foreach (var structure in structures)
+                    {
+                        if (dic.TryGetValue(structure.SolarSystemId, out var system))
+                        {
+                            structure.SolarSystemName = system.SolarSystemName;
+                            structure.RegionId = system.RegionID;
+                        }
+                    }
+                }
+            }
+
+            var regionIds = structures.Select(p => p.RegionId).Where(p => p > 0).Distinct().ToList();
+            if (regionIds.Count > 0)
+            {
+                var regions = await Core.Services.DB.MapRegionService.QueryAsync(regionIds);
+                if (regions is not null)
+                {
+                    var dic = regions.ToDictionary(p => p.RegionID);
+                    foreach (var structure in structures)
+                    {
+                        if (dic.TryGetValue(structure.RegionId, out var region))
+                        {
+                            structure.RegionName = region.RegionName;
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Core.Log.Error(ex);
+        }
+    }
+
+    private static void CacheAutoStructures(IEnumerable<Structure> structures)
+    {
+        lock (AutoStructureLock)
+        {
+            _autoStructures ??= new Dictionary<long, Structure>();
+            foreach (var structure in structures)
+            {
+                _autoStructures[structure.Id] = structure;
+            }
+        }
+
+        SaveAutoStructures();
+    }
+
     private static void SaveAutoStructures()
     {
-        if (_autoStructures is not null)
+        lock (AutoStructureLock)
         {
-            WriteList(AutoStructureFilePath, _autoStructures.Values.ToList());
+            if (_autoStructures is not null)
+            {
+                WriteList(AutoStructureFilePath, _autoStructures.Values.ToList());
+            }
         }
     }
 
@@ -225,4 +463,13 @@ public static class StructureService
 
         File.WriteAllText(path, JsonConvert.SerializeObject(structures));
     }
+}
+
+public sealed class StructureResolutionResult
+{
+    public List<Structure> Structures { get; } = [];
+
+    public int FailedCount { get; set; }
+
+    public int AccessDeniedCount { get; set; }
 }

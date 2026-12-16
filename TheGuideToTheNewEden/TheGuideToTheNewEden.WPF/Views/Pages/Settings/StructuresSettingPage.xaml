@@ -69,38 +69,141 @@
 
             <!--  添加结构  -->
             <Border Grid.Column="2" Style="{StaticResource SettingsGroupBorder}">
-                <StackPanel Margin="16">
+                <Grid Margin="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
                     <TextBlock
                         FontSize="14"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{DynamicResource StructuresSettingPage_AddStructureList}" />
 
-                    <TextBlock
+                    <!--  角色搜索条件  -->
+                    <StackPanel
+                        Grid.Row="1"
                         Margin="0,16,0,0"
-                        FontSize="12"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        Text="{DynamicResource Settings.Structures.AddById}" />
-
-                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-                        <ui:TextBox
-                            x:Name="StructureIdBox"
-                            Width="220"
-                            PlaceholderText="eg: 1023456789" />
-                        <Button
-                            x:Name="AddByIdButton"
-                            MinWidth="80"
+                        Orientation="Horizontal">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{DynamicResource StructuresSettingPage_Character}" />
+                        <ComboBox
+                            x:Name="CharacterBox"
+                            Width="180"
                             Margin="8,0,0,0"
-                            Content="{DynamicResource Settings.Action.Add}" />
+                            DisplayMemberPath="CharacterName" />
                     </StackPanel>
 
-                    <TextBlock
-                        Margin="0,20,0,0"
-                        FontSize="12"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        Text="{DynamicResource Settings.Structures.SearchUnavailable}"
-                        TextWrapping="Wrap" />
-                </StackPanel>
+                    <WrapPanel
+                        Grid.Row="2"
+                        Margin="0,10,0,0"
+                        Orientation="Horizontal">
+                        <CheckBox
+                            x:Name="AssetCheckBox"
+                            VerticalAlignment="Center"
+                            Content="{DynamicResource StructuresSettingPage_SearchAsset}"
+                            IsChecked="True" />
+                        <CheckBox
+                            x:Name="CloneCheckBox"
+                            Margin="16,0,0,0"
+                            VerticalAlignment="Center"
+                            Content="{DynamicResource StructuresSettingPage_SearchClone}"
+                            IsChecked="True" />
+                        <Button
+                            x:Name="SearchButton"
+                            MinWidth="84"
+                            Margin="16,0,0,0"
+                            Content="{DynamicResource StructuresSettingPage_Search}" />
+                        <Button
+                            x:Name="CancelSearchButton"
+                            MinWidth="84"
+                            Margin="16,0,0,0"
+                            Content="{DynamicResource General_Cancel}"
+                            Visibility="Collapsed" />
+                    </WrapPanel>
+
+                    <ui:TextBox
+                        x:Name="FilterBox"
+                        Grid.Row="3"
+                        Margin="0,10,0,0"
+                        PlaceholderText="{DynamicResource StructuresSettingPage_FilterPlaceholder}" />
+
+                    <ui:DataGrid
+                        x:Name="SearchGrid"
+                        Grid.Row="4"
+                        Margin="0,8,0,0"
+                        AutoGenerateColumns="False"
+                        CanUserAddRows="False"
+                        GridLinesVisibility="Horizontal"
+                        HeadersVisibility="Column"
+                        IsReadOnly="True"
+                        SelectionMode="Extended">
+                        <ui:DataGrid.Columns>
+                            <DataGridTextColumn
+                                Width="Auto"
+                                Binding="{Binding Id}"
+                                Header="{DynamicResource StructuresSettingPage_StructureID}" />
+                            <DataGridTextColumn
+                                Width="*"
+                                Binding="{Binding Name}"
+                                Header="{DynamicResource General_Name}" />
+                            <DataGridTextColumn
+                                Width="*"
+                                Binding="{Binding SolarSystemName}"
+                                Header="{DynamicResource General_SolarSystemName}" />
+                            <DataGridTextColumn
+                                Width="*"
+                                Binding="{Binding RegionName}"
+                                Header="{DynamicResource General_RegionName}" />
+                        </ui:DataGrid.Columns>
+                    </ui:DataGrid>
+
+                    <DockPanel
+                        Grid.Row="5"
+                        Margin="0,10,0,0">
+                        <Button
+                            x:Name="AddSelectedButton"
+                            MinWidth="120"
+                            DockPanel.Dock="Right"
+                            Content="{DynamicResource General_AddSelected}" />
+                        <TextBlock
+                            x:Name="SearchStatusText"
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            TextWrapping="Wrap" />
+                    </DockPanel>
+
+                    <Expander
+                        Grid.Row="6"
+                        Margin="0,12,0,0"
+                        Background="Transparent"
+                        Header="{DynamicResource Settings.Structures.AddById}"
+                        IsExpanded="False">
+                        <StackPanel
+                            Margin="0,8,0,0"
+                            Orientation="Horizontal">
+                            <ui:TextBox
+                                x:Name="StructureIdBox"
+                                Width="220"
+                                PlaceholderText="eg: 1023456789" />
+                            <Button
+                                x:Name="AddByIdButton"
+                                MinWidth="80"
+                                Margin="8,0,0,0"
+                                Content="{DynamicResource Settings.Action.Add}" />
+                        </StackPanel>
+                    </Expander>
+                </Grid>
             </Border>
         </Grid>
     </Grid>
