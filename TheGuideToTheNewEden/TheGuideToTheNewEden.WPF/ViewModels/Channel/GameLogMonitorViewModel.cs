@@ -197,10 +197,9 @@ public sealed class GameLogMonitorViewModel : INotifyPropertyChanged
     private void RebuildItemConfigs()
     {
         ItemConfigs.Clear();
-        // 阶段 392：固定第一个页签为「一般设置」（对战斗日志与关键词日志共同生效），
-        // 阶段 357 的「战斗日志」固定页签紧随其后，其余是普通关键词监控。
+        // 阶段 392：固定第一个页签为「一般设置」（窗口级参数 + 战斗日志设置，对关键词配置共同生效），
+        // 其余是普通关键词监控。
         ItemConfigs.Add(CreateGeneralConfig());
-        ItemConfigs.Add(CreateCombatConfig());
         if (Setting is not null)
         {
             foreach (var config in Setting.ItemConfigs.Where(IsVisibleConfig))
@@ -216,10 +215,6 @@ public sealed class GameLogMonitorViewModel : INotifyPropertyChanged
     /// <summary>「一般设置」固定页签的占位配置（LogType=3，只用于页签模板切换，不写进配置列表）。</summary>
     private static GameLogItemConfig CreateGeneralConfig()
         => new GameLogItemConfig(3) { ConfigName = FindString("GameLogMonitorPage_GeneralTab") };
-
-    /// <summary>「战斗日志」固定页签的占位配置（LogType=2，只用于页签模板切换，不写进配置列表）。</summary>
-    private static GameLogItemConfig CreateCombatConfig()
-        => new GameLogItemConfig(2) { ConfigName = FindString("GameLogMonitorPage_CombatLog") };
 
     private static bool IsVisibleConfig(GameLogItemConfig config)
         => ErrorLogVisible || config.LogType != 1;
@@ -531,19 +526,17 @@ public sealed class GameLogMonitorViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>重新打开当前角色的战斗日志小窗。</summary>
-    public void OpenCombatWindow()
+    /// <summary>重新打开当前角色的日志监控窗口（不依赖战斗日志是否启用）。</summary>
+    public void OpenMonitorWindow()
     {
         if (SelectedGameLogInfo is { } info
             && _sessions.TryGetValue(info.ListenerID, out var session)
-            && CombatLogStateCenter.Current.IsAttached(info.ListenerName))
+            && session.ShowWindow())
         {
-            session.ShowWindow();
+            return;
         }
-        else
-        {
-            PageNotifyService.Info(FindString("CombatLog_NotRunning"));
-        }
+
+        PageNotifyService.Info(FindString("GameLogMonitorPage_NotRunning"));
     }
 
     /// <summary>日志内容更新（页面着色显示）。</summary>

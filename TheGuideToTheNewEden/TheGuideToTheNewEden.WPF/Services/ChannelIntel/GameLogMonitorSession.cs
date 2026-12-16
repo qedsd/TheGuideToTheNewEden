@@ -142,7 +142,12 @@ public sealed class GameLogMonitorSession
                         settingListenerId: Info.ListenerID,
                         topmost: _windowTopmost,
                         combatOnly: !Configs.Any(p => p.WindowNotify)));
-                _msgWindow.EnableMonitor();
+                // 只有存在「窗口通知」的关键词配置时才显示命中区；否则只保留战斗日志区，
+                // 避免没有添加任何游戏日志配置时窗口里出现「暂无命中」。
+                if (Configs.Any(p => p.WindowNotify))
+                {
+                    _msgWindow.EnableMonitor();
+                }
                 _msgWindow.SetTitleProvider(titleProvider);
                 _msgWindow.OnHided += (_, _) => StopSounds();
                 _msgWindow.OnShowGameButtonClick += (_, _) =>
@@ -401,7 +406,17 @@ public sealed class GameLogMonitorSession
         }
     }
 
-    public void ShowWindow() => _msgWindow?.ShowWindow();
+    /// <summary>显示当前会话的监控窗口；窗口尚未创建时返回 false。</summary>
+    public bool ShowWindow()
+    {
+        if (_msgWindow is null)
+        {
+            return false;
+        }
+
+        _msgWindow.ShowWindow();
+        return true;
+    }
 
     public void Stop()
     {

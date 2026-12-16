@@ -18,6 +18,70 @@
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         </Style>
 
+        <!--  页签头始终单行显示；超出时用左右箭头横向滚动，行为对齐 WinUI3 的 TabView  -->
+        <Style x:Key="ScrollableTabControlStyle" TargetType="TabControl">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:Button
+                                    x:Name="TabScrollLeftButton"
+                                    Width="24"
+                                    Height="36"
+                                    Margin="0,0,2,0"
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    Appearance="Transparent"
+                                    BorderThickness="0"
+                                    Click="OnTabScrollLeftClick"
+                                    Icon="{ui:SymbolIcon TriangleLeft12}"
+                                    ToolTip="{DynamicResource GameLogMonitorPage_ScrollTabsLeft}" />
+                                <ScrollViewer
+                                    x:Name="TabHeaderScrollViewer"
+                                    Grid.Column="1"
+                                    CanContentScroll="False"
+                                    HorizontalScrollBarVisibility="Hidden"
+                                    ScrollChanged="OnTabHeaderScrollChanged"
+                                    VerticalScrollBarVisibility="Disabled">
+                                    <StackPanel
+                                        IsItemsHost="True"
+                                        KeyboardNavigation.TabNavigation="Local"
+                                        Orientation="Horizontal" />
+                                </ScrollViewer>
+                                <ui:Button
+                                    x:Name="TabScrollRightButton"
+                                    Grid.Column="2"
+                                    Width="24"
+                                    Height="36"
+                                    Margin="2,0,0,0"
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    Appearance="Transparent"
+                                    BorderThickness="0"
+                                    Click="OnTabScrollRightClick"
+                                    Icon="{ui:SymbolIcon TriangleRight12}"
+                                    ToolTip="{DynamicResource GameLogMonitorPage_ScrollTabsRight}" />
+                            </Grid>
+                            <ContentPresenter
+                                x:Name="PART_SelectedContentHost"
+                                Grid.Row="1"
+                                ContentSource="SelectedContent" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!--  角色项：名称 + 开始时间 + 监控中指示条  -->
         <DataTemplate x:Key="CharacterItemTemplate">
             <Grid Margin="0,2">
@@ -54,9 +118,10 @@
             </Grid>
         </DataTemplate>
 
-        <!--  配置页签标题：名称 + 关闭（「战斗日志」固定页签不可关闭）  -->
+        <!--  配置页签标题：名称 + 关闭（固定页签不可关闭）  -->
         <DataTemplate x:Key="ConfigHeaderTemplate">
-            <StackPanel Orientation="Horizontal">
+            <!--  固定高度：带关闭按钮与不带关闭按钮的页签内容高度一致，文字 Y 轴完全对齐  -->
+            <StackPanel Height="22" Orientation="Horizontal">
                 <TextBlock
                     VerticalAlignment="Center"
                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -67,6 +132,7 @@
                     Margin="6,0,0,0"
                     Padding="0"
                     Appearance="Transparent"
+                    BorderThickness="0"
                     Click="OnCloseConfigClick"
                     Icon="{ui:SymbolIcon Dismiss24}"
                     ToolTip="{DynamicResource GameLogMonitorPage_RemoveConfig}"
@@ -144,9 +210,12 @@
             Header="{DynamicResource GameLogMonitorPage_Setting}"
             Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
             <TabControl
+                x:Name="ConfigTabControl"
                 ItemTemplate="{StaticResource ConfigHeaderTemplate}"
                 ItemsSource="{Binding ItemConfigs}"
-                SelectedItem="{Binding SelectedItemConfig, Mode=TwoWay}">
+                SelectedItem="{Binding SelectedItemConfig, Mode=TwoWay}"
+                SelectionChanged="OnConfigSelectionChanged"
+                Style="{StaticResource ScrollableTabControlStyle}">
                 <TabControl.ContentTemplate>
                     <DataTemplate>
                         <Grid>
@@ -308,9 +377,9 @@
 
                             <!--
                                 一般设置（阶段 392，固定页签，排在最左）：
-                                只放**同时作用于战斗日志窗与关键词日志窗**的窗口级参数——
-                                标题是否带舰船、是否置顶、背板不透明度，以及"打开窗口"入口。
-                                战斗专属（启用开关 / 过期 / 状态变灰 / 分类）仍留在「战斗日志」页签里。
+                                窗口级参数（标题是否带舰船、背板不透明度）
+                                + 战斗日志设置（启用开关 / 过期 / 状态变灰 / 分类）
+                                + "打开窗口"入口。
                             -->
                             <ScrollViewer
                                 x:Name="GeneralContent"
@@ -318,14 +387,7 @@
                                 HorizontalScrollBarVisibility="Disabled"
                                 VerticalScrollBarVisibility="Auto"
                                 Visibility="Collapsed">
-                                <StackPanel Margin="12,4,0,4">
-                                    <TextBlock
-                                        Margin="0,0,0,8"
-                                        FontSize="11"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Text="{DynamicResource GameLogMonitorPage_GeneralTip}"
-                                        TextWrapping="Wrap" />
-
+                                <StackPanel Margin="0">
                                     <!--  标题显示当前舰船（两个窗口共用的标题行为）  -->
                                     <Grid Margin="0,4,0,0">
                                         <Grid.ColumnDefinitions>
@@ -341,23 +403,6 @@
                                             HorizontalAlignment="Left"
                                             IsChecked="{Binding DataContext.ShowShipInTitle, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}"
                                             ToolTip="{DynamicResource CombatLog_ShowShipTip}" />
-                                    </Grid>
-
-                                    <!--  阶段 392：窗口置顶  -->
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                            Text="{DynamicResource CombatLog_WindowTopmost}" />
-                                        <ui:ToggleSwitch
-                                            Grid.Column="1"
-                                            HorizontalAlignment="Left"
-                                            IsChecked="{Binding DataContext.LogWindowTopmost, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}"
-                                            ToolTip="{DynamicResource CombatLog_WindowTopmostTip}" />
                                     </Grid>
 
                                     <!--  阶段 361：窗口背板不透明度（只影响背板，文字与卡片始终实色）  -->
@@ -390,123 +435,107 @@
                                             Text="{Binding DataContext.WindowOpacity, RelativeSource={RelativeSource AncestorType={x:Type Page}}, StringFormat={}{0}%}" />
                                     </Grid>
 
-                                    <ui:Button
+                                    <!--  战斗日志设置区域：遥修/电子战，数据同时供多开叠加层与小窗使用（原「战斗日志」固定页签）  -->
+                                    <Expander
                                         Margin="0,14,0,0"
-                                        HorizontalAlignment="Left"
-                                        Click="OnOpenCombatWindowClick"
-                                        Content="{DynamicResource CombatLog_OpenWindow}" />
-                                </StackPanel>
-                            </ScrollViewer>
+                                        Background="Transparent"
+                                        Header="{DynamicResource GameLogMonitorPage_CombatLog}"
+                                        IsExpanded="True">
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                    Text="{DynamicResource CombatLog_Enable}" />
+                                                <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding DataContext.CombatEnabled, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}" />
+                                            </Grid>
 
-                            <!--  战斗日志（固定页签）：遥修/电子战，数据同时供多开叠加层与小窗使用  -->
-                            <ScrollViewer
-                                x:Name="CombatContent"
-                                Margin="0,6,0,0"
-                                HorizontalScrollBarVisibility="Disabled"
-                                VerticalScrollBarVisibility="Auto"
-                                Visibility="Collapsed">
-                                <StackPanel Margin="12,4,0,4">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                            Text="{DynamicResource CombatLog_Enable}" />
-                                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding DataContext.CombatEnabled, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}" />
-                                    </Grid>
+                                            <!--  阶段 362：过期时间（超时后卡片置灰并提示已过期，不会消失）  -->
+                                            <Grid Margin="0,8,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="120" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                    Text="{DynamicResource CombatLog_Expire}" />
+                                                <ui:NumberBox
+                                                    Grid.Column="1"
+                                                    Width="180"
+                                                    MaxHeight="32"
+                                                    Maximum="86400"
+                                                    Minimum="1"
+                                                    SmallChange="10"
+                                                    ToolTip="{DynamicResource CombatLog_ExpireTip}"
+                                                    Value="{Binding DataContext.CombatExpireSeconds, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}" />
+                                                <TextBlock
+                                                    Grid.Column="2"
+                                                    Margin="8,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Text="{DynamicResource CombatLog_Seconds}" />
+                                            </Grid>
 
-                                    <TextBlock
-                                        Margin="120,4,0,0"
-                                        FontSize="11"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Text="{Binding DataContext.CombatStatusText, RelativeSource={RelativeSource AncestorType={x:Type Page}}}" />
+                                            <!--  阶段 377：状态类（电子战）多久没有新日志就变灰，默认 300 秒；阶段 390 统一用全名  -->
+                                            <Grid Margin="0,8,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="120" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                    Text="{DynamicResource CombatLog_StatusGrey}" />
+                                                <ui:NumberBox
+                                                    Grid.Column="1"
+                                                    Width="180"
+                                                    MaxHeight="32"
+                                                    Maximum="86400"
+                                                    Minimum="10"
+                                                    SmallChange="30"
+                                                    ToolTip="{DynamicResource CombatLog_StatusGreyTip}"
+                                                    Value="{Binding DataContext.CombatStatusGreySeconds, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}" />
+                                                <TextBlock
+                                                    Grid.Column="2"
+                                                    Margin="8,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Text="{DynamicResource CombatLog_Seconds}" />
+                                            </Grid>
 
-                                    <!--  阶段 362：过期时间（超时后卡片置灰并提示已过期，不会消失）  -->
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                            Text="{DynamicResource CombatLog_Expire}" />
-                                        <ui:NumberBox
-                                            Grid.Column="1"
-                                            Width="120"
-                                            MaxHeight="32"
-                                            Maximum="86400"
-                                            Minimum="1"
-                                            SmallChange="10"
-                                            ToolTip="{DynamicResource CombatLog_ExpireTip}"
-                                            Value="{Binding DataContext.CombatExpireSeconds, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}" />
-                                        <TextBlock
-                                            Grid.Column="2"
-                                            Margin="8,0,0,0"
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            Text="{DynamicResource CombatLog_Seconds}" />
-                                    </Grid>
-
-                                    <!--  阶段 377：状态类（电子战）多久没有新日志就变灰，默认 300 秒；阶段 390 统一用全名  -->
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                            Text="{DynamicResource CombatLog_StatusGrey}" />
-                                        <ui:NumberBox
-                                            Grid.Column="1"
-                                            Width="120"
-                                            MaxHeight="32"
-                                            Maximum="86400"
-                                            Minimum="10"
-                                            SmallChange="30"
-                                            ToolTip="{DynamicResource CombatLog_StatusGreyTip}"
-                                            Value="{Binding DataContext.CombatStatusGreySeconds, RelativeSource={RelativeSource AncestorType={x:Type Page}}, Mode=TwoWay}" />
-                                        <TextBlock
-                                            Grid.Column="2"
-                                            Margin="8,0,0,0"
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            Text="{DynamicResource CombatLog_Seconds}" />
-                                    </Grid>
-
-                                    <TextBlock
-                                        Margin="0,10,0,4"
-                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                        Text="{DynamicResource CombatLog_Categories}" />
-                                    <ItemsControl ItemsSource="{Binding DataContext.CombatCategoryOptions, RelativeSource={RelativeSource AncestorType={x:Type Page}}}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox
-                                                    Margin="0,2,16,2"
-                                                    Content="{Binding Label}"
-                                                    IsChecked="{Binding Enabled, Mode=TwoWay}" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                            <TextBlock
+                                                Margin="0,10,0,4"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                Text="{DynamicResource CombatLog_Categories}" />
+                                            <ItemsControl ItemsSource="{Binding DataContext.CombatCategoryOptions, RelativeSource={RelativeSource AncestorType={x:Type Page}}}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <!--  两列等宽，保证每列的勾选框都在同一条 Y 轴上  -->
+                                                        <UniformGrid Columns="2" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox
+                                                            Margin="0,2,0,2"
+                                                            Content="{Binding Label}"
+                                                            IsChecked="{Binding Enabled, Mode=TwoWay}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Expander>
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>
                         <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding LogType}" Value="2">
-                                <Setter TargetName="NormalContent" Property="Visibility" Value="Collapsed" />
-                                <Setter TargetName="CombatContent" Property="Visibility" Value="Visible" />
-                            </DataTrigger>
                             <DataTrigger Binding="{Binding LogType}" Value="3">
                                 <Setter TargetName="NormalContent" Property="Visibility" Value="Collapsed" />
                                 <Setter TargetName="GeneralContent" Property="Visibility" Value="Visible" />
@@ -542,10 +571,16 @@
                         </ui:Button.Icon>
                     </ui:Button>
                     <ui:Button
+                        Margin="0,0,6,0"
                         AutomationProperties.Name="{DynamicResource GameLogMonitorPage_StopNotify}"
                         Click="OnStopNotifyClick"
                         Icon="{ui:SymbolIcon SpeakerMute24}"
                         ToolTip="{DynamicResource GameLogMonitorPage_StopNotify}" />
+                    <ui:Button
+                        AutomationProperties.Name="{DynamicResource GameLogMonitorPage_OpenWindow}"
+                        Click="OnOpenMonitorWindowClick"
+                        Icon="{ui:SymbolIcon Open24}"
+                        ToolTip="{DynamicResource GameLogMonitorPage_OpenWindow}" />
                 </StackPanel>
             </controls:CardControl.Footer>
         </controls:CardControl>
