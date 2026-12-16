@@ -91,7 +91,7 @@ public partial class SettingsPage : Page, IManualAware
         // 翻译相关设置作为该页的「模型与翻译」子设置。设置里因此只有一个 AI 入口。
         Add(SymbolRegular.Sparkle24, "SettingPage_AiAssistant", "SettingPage_AiAssistant_Desc", typeof(AiAssistantSettingPage), () => new AiAssistantSettingPage());
         Add(SymbolRegular.LocalLanguage24, "SettingPage_Glossary", "SettingPage_Glossary_Desc", typeof(GlossarySettingPage), () => new GlossarySettingPage());
-        // 「主页」分类（阶段 99 重建，阶段 100/101 扩充）：① 钱包/行情/最近使用三张卡片的显示开关
+        // 「主页」分类（阶段 99 重建，阶段 100/101 扩充）：① 钱包/行情两张卡片的显示开关
         // （阶段 99 从主页「⋯」菜单移入）；② 快捷方式编辑——拖动排序 / 移除 / 添加 / 宽窄 / 恢复默认。
         // 阶段 101 起主页的编辑模式与「⋯」菜单已删除，这里是快捷方式**全局唯一**的编辑入口
         // （阶段 94 删除的旧主页子页是上下移按钮的管理页，与现实现的拖动方式不同，不构成恢复）。

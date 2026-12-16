@@ -11,7 +11,7 @@ using TheGuideToTheNewEden.WPF.Views.Windows;
 namespace TheGuideToTheNewEden.WPF.Views.Pages.Settings;
 
 /// <summary>
-/// 主页设置：① 卡片显示——钱包 / 行情 / 最近使用三张卡片的显示开关（阶段 99 从主页「⋯」菜单移入）；
+/// 主页设置：① 卡片显示——钱包 / 行情两张卡片的显示开关（阶段 99 从主页「⋯」菜单移入）；
 /// ② 快捷方式编辑（阶段 100 加入）——拖动排序、移除、添加、宽窄切换、恢复默认。
 /// <para>
 /// 阶段 101 起本页是快捷方式<b>全局唯一</b>的编辑入口：主页的编辑模式、「⋯」菜单和
@@ -71,9 +71,6 @@ public partial class HomeSettingPage : Page
         MarketToggle.Unchecked += (_, _) => HomeShortcutService.ShowMarketCard = false;
         MarketToggle.IsChecked = HomeShortcutService.ShowMarketCard;
 
-        RecentToggle.Checked += (_, _) => HomeShortcutService.ShowRecent = true;
-        RecentToggle.Unchecked += (_, _) => HomeShortcutService.ShowRecent = false;
-        RecentToggle.IsChecked = HomeShortcutService.ShowRecent;
     }
 
     // ---------- 快捷方式列表 ----------

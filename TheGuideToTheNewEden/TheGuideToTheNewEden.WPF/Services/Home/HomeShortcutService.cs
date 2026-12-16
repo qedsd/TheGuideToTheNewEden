@@ -71,48 +71,8 @@ public static class HomeShortcutService
         set => SetFlag(value, v => Current.ShowMarketCard = v, Current.ShowMarketCard);
     }
 
-    public static bool ShowRecent
-    {
-        get => Current.ShowRecent;
-        set => SetFlag(value, v => Current.ShowRecent = v, Current.ShowRecent);
-    }
-
     // 「磁贴按分组分段显示」（ShowGrouped）已随阶段 101 移除——用户不再需要该功能。
     // 旧 HomeShortcuts.json 里的 showGrouped 字段在反序列化时被忽略、下次保存时自然消失。
-
-    /// <summary>最近使用过的功能 id（最新在前）。</summary>
-    public static IReadOnlyList<string> Recent => Current.Recent;
-
-    /// <summary>记录一次"使用了某功能"（仅在开关打开时记录）。</summary>
-    public static void PushRecent(string id)
-    {
-        if (!Current.ShowRecent || HomeFeatureCatalog.Find(id) is null)
-        {
-            return;
-        }
-
-        var recent = Current.Recent;
-        recent.RemoveAll(p => string.Equals(p, id, StringComparison.OrdinalIgnoreCase));
-        recent.Insert(0, id);
-
-        while (recent.Count > HomeShortcutFile.DefaultRecentCapacity)
-        {
-            recent.RemoveAt(recent.Count - 1);
-        }
-
-        Commit();
-    }
-
-    public static void ClearRecent()
-    {
-        if (Current.Recent.Count == 0)
-        {
-            return;
-        }
-
-        Current.Recent.Clear();
-        Commit();
-    }
 
     private static void SetFlag(bool value, Action<bool> assign, bool current)
     {

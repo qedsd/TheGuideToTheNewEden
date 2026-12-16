@@ -47,9 +47,6 @@ public sealed class HomePageViewModel : INotifyPropertyChanged
     /// <summary>磁贴（平铺一份；编辑在 设置 → 主页，不再有添加槽位）。</summary>
     public ObservableCollection<HomeShortcutTileViewModel> Tiles { get; } = [];
 
-    /// <summary>「最近使用」条（P2；开关打开时才显示）。</summary>
-    public ObservableCollection<HomeShortcutTileViewModel> RecentTiles { get; } = [];
-
     // ---------- 品牌 / 状态条 ----------
 
     public string AppName => Resolve("AppDisplayName");
@@ -113,8 +110,6 @@ public sealed class HomePageViewModel : INotifyPropertyChanged
 
     public bool ShowMarketCard => HomeShortcutService.ShowMarketCard;
 
-    public bool ShowRecent => HomeShortcutService.ShowRecent && RecentTiles.Count > 0;
-
     // ---------- 生命周期 ----------
 
     /// <summary>进入主页时调用（首次会拉一次服务器状态 / 更新检查 / 两张卡片）。</summary>
@@ -159,11 +154,6 @@ public sealed class HomePageViewModel : INotifyPropertyChanged
             tile.RefreshTexts();
         }
 
-        foreach (var tile in RecentTiles)
-        {
-            tile.RefreshTexts();
-        }
-
         Wallet.RefreshTexts();
         Market.RefreshTexts();
 
@@ -174,16 +164,10 @@ public sealed class HomePageViewModel : INotifyPropertyChanged
 
     // ---------- 磁贴操作 ----------
 
-    /// <summary>点击磁贴：打开对应功能并记录"最近使用"。</summary>
+    /// <summary>点击磁贴：打开对应功能。</summary>
     public void OpenTile(HomeShortcutTileViewModel tile)
     {
         HomeFeatureLauncher.Open(tile.Feature, tile.Param);
-
-        // 「最近使用」只在开关打开时记录（关闭时 PushRecent 内部直接 return）。
-        if (HomeShortcutService.ShowRecent)
-        {
-            HomeShortcutService.PushRecent(tile.Id);
-        }
     }
 
     // ---------- 内部 ----------
@@ -244,36 +228,12 @@ public sealed class HomePageViewModel : INotifyPropertyChanged
             }
         }
 
-        RebuildRecent();
-
         OnPropertyChanged(nameof(IsEmpty));
         // 两张数据卡的可见性也在这份"服务变化 → 通知"清单里：
         // 它们是 `=> HomeShortcutService.Show*` 的计算属性，缺了这两行就只在绑定时读一次初值，
         // 设置页里的显示开关拨了也不动（阶段 92 追加一引入的漏通知，阶段 95 修复）。
         OnPropertyChanged(nameof(ShowWalletCard));
         OnPropertyChanged(nameof(ShowMarketCard));
-        OnPropertyChanged(nameof(ShowRecent));
-    }
-
-    /// <summary>「最近使用」条：按记录顺序（最新在前）取功能磁贴。</summary>
-    private void RebuildRecent()
-    {
-        RecentTiles.Clear();
-
-        if (!HomeShortcutService.ShowRecent)
-        {
-            return;
-        }
-
-        foreach (var id in HomeShortcutService.Recent)
-        {
-            if (HomeFeatureCatalog.Find(id) is { } feature)
-            {
-                // 复用同一个磁贴 VM；这里不参与拖动/编辑，只用于点开。
-                RecentTiles.Add(new HomeShortcutTileViewModel(
-                    new HomeShortcutItem { Id = feature.Id }, feature));
-            }
-        }
     }
 
     /// <summary>在线人数（ESI 匿名接口；失败不影响主页其余部分）。</summary>

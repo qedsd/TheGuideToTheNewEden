@@ -103,38 +103,6 @@
             </Setter>
         </Style>
 
-        <!--  最近使用的小胶囊  -->
-        <Style x:Key="RecentChipButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Margin" Value="0,0,6,4" />
-            <Setter Property="Padding" Value="9,4" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border
-                            x:Name="ChipBorder"
-                            Padding="{TemplateBinding Padding}"
-                            Background="{TemplateBinding Background}"
-                            CornerRadius="4">
-                            <ContentPresenter
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Center"
-                                TextElement.Foreground="{TemplateBinding Foreground}" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <!--  磁贴模板（阶段 101 起只有主页磁贴一处使用；编辑在 设置 → 主页，不再有添加槽位）  -->
         <DataTemplate x:Key="HomeTileTemplate">
             <!--
@@ -275,6 +243,69 @@
                         <Style x:Key="BannerIcon" TargetType="ui:SymbolIcon">
                             <Setter Property="FontSize" Value="13" />
                             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </Style>
+
+                        <!--  「更多」开关按钮（与 BannerIconButton 同一外观，带按下态）  -->
+                        <Style x:Key="BannerIconToggleButton" TargetType="ToggleButton">
+                            <Setter Property="Width" Value="30" />
+                            <Setter Property="Height" Value="30" />
+                            <Setter Property="Cursor" Value="Hand" />
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border
+                                            x:Name="BtnBorder"
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="6">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+
+                        <!--  品牌条「更多」菜单项  -->
+                        <Style x:Key="BannerMenuItemButton" TargetType="Button">
+                            <Setter Property="HorizontalAlignment" Value="Stretch" />
+                            <Setter Property="HorizontalContentAlignment" Value="Left" />
+                            <Setter Property="Padding" Value="10,8" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="Cursor" Value="Hand" />
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border
+                                            x:Name="ItemBorder"
+                                            Padding="{TemplateBinding Padding}"
+                                            Background="{TemplateBinding Background}"
+                                            CornerRadius="4">
+                                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
                         </Style>
                     </Grid.Resources>
 
@@ -551,51 +582,128 @@
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         Symbol="BookQuestionMark24" />
                                 </Button>
-                                <Button
-                                    Click="OnOpenAboutClick"
-                                    Style="{StaticResource BannerIconButton}"
-                                    ToolTip="{DynamicResource Home.Action.About}">
-                                    <ui:SymbolIcon
-                                        FontSize="16"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Symbol="Info24" />
-                                </Button>
-                                <Button
-                                    Click="OnOpenLogClick"
-                                    Style="{StaticResource BannerIconButton}"
-                                    ToolTip="{DynamicResource Home.Action.OpenLog}">
-                                    <ui:SymbolIcon
-                                        FontSize="16"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Symbol="Bug16" />
-                                </Button>
-                                <Button
-                                    Click="OnOpenConfigClick"
-                                    Style="{StaticResource BannerIconButton}"
-                                    ToolTip="{DynamicResource Home.Action.OpenConfigFolder}">
-                                    <ui:SymbolIcon
-                                        FontSize="16"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Symbol="DocumentSettings16" />
-                                </Button>
-                                <Button
-                                    Click="OnOpenGithubClick"
-                                    Style="{StaticResource BannerIconButton}"
-                                    ToolTip="GitHub">
-                                    <ui:SymbolIcon
-                                        FontSize="16"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Symbol="Code24" />
-                                </Button>
-                                <Button
-                                    Click="OnOpenQqGroupClick"
-                                    Style="{StaticResource BannerIconButton}"
-                                    ToolTip="{DynamicResource Home.Status.QqGroup}">
-                                    <ui:SymbolIcon
-                                        FontSize="16"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Symbol="ContactCard16" />
-                                </Button>
+                                <Grid Margin="6,0,0,0">
+                                    <ToggleButton
+                                        x:Name="MoreToggle"
+                                        Style="{StaticResource BannerIconToggleButton}"
+                                        ToolTip="{DynamicResource Home.Action.More}">
+                                        <ui:SymbolIcon
+                                            FontSize="16"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Symbol="MoreHorizontal24" />
+                                    </ToggleButton>
+                                    <Popup
+                                        x:Name="MorePopup"
+                                        AllowsTransparency="True"
+                                        HorizontalOffset="-190"
+                                        IsOpen="{Binding IsChecked, ElementName=MoreToggle, Mode=TwoWay}"
+                                        Placement="Bottom"
+                                        PlacementTarget="{Binding ElementName=MoreToggle}"
+                                        PopupAnimation="Fade"
+                                        StaysOpen="False"
+                                        VerticalOffset="4">
+                                        <Border
+                                            Width="220"
+                                            Padding="6"
+                                            Style="{StaticResource AccentFlyoutBorder}">
+                                            <StackPanel>
+                                                <Button
+                                                    Click="OnMoreMenuClick"
+                                                    Style="{StaticResource BannerMenuItemButton}"
+                                                    Tag="about">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ui:SymbolIcon
+                                                            VerticalAlignment="Center"
+                                                            FontSize="15"
+                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                            Symbol="Info24" />
+                                                        <TextBlock
+                                                            Margin="10,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                            Text="{DynamicResource Home.Action.About}" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Border
+                                                    Height="1"
+                                                    Margin="4,4"
+                                                    Background="{DynamicResource DividerStrokeColorDefaultBrush}" />
+                                                <Button
+                                                    Click="OnMoreMenuClick"
+                                                    Style="{StaticResource BannerMenuItemButton}"
+                                                    Tag="log">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ui:SymbolIcon
+                                                            VerticalAlignment="Center"
+                                                            FontSize="15"
+                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                            Symbol="Bug16" />
+                                                        <TextBlock
+                                                            Margin="10,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                            Text="{DynamicResource Home.Action.OpenLog}" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button
+                                                    Click="OnMoreMenuClick"
+                                                    Style="{StaticResource BannerMenuItemButton}"
+                                                    Tag="config">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ui:SymbolIcon
+                                                            VerticalAlignment="Center"
+                                                            FontSize="15"
+                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                            Symbol="DocumentSettings16" />
+                                                        <TextBlock
+                                                            Margin="10,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                            Text="{DynamicResource Home.Action.OpenConfigFolder}" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Border
+                                                    Height="1"
+                                                    Margin="4,4"
+                                                    Background="{DynamicResource DividerStrokeColorDefaultBrush}" />
+                                                <Button
+                                                    Click="OnMoreMenuClick"
+                                                    Style="{StaticResource BannerMenuItemButton}"
+                                                    Tag="github">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ui:SymbolIcon
+                                                            VerticalAlignment="Center"
+                                                            FontSize="15"
+                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                            Symbol="Code24" />
+                                                        <TextBlock
+                                                            Margin="10,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                            Text="{DynamicResource Home.About.Github}" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button
+                                                    Click="OnMoreMenuClick"
+                                                    Style="{StaticResource BannerMenuItemButton}"
+                                                    Tag="qq">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ui:SymbolIcon
+                                                            VerticalAlignment="Center"
+                                                            FontSize="15"
+                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                            Symbol="ContactCard16" />
+                                                        <TextBlock
+                                                            Margin="10,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                            Text="{DynamicResource Home.Status.QqGroup}" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+                                    </Popup>
+                                </Grid>
                             </StackPanel>
                         </Grid>
                     </Grid>
@@ -642,61 +750,6 @@
                 </controls:CardControl.Header>
 
                 <StackPanel>
-                    <!--  「最近使用」（P2；开关打开时才有内容）  -->
-                    <Grid Margin="0,0,0,10" Visibility="{Binding ShowRecent, Converter={StaticResource BoolToVisibility}}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <TextBlock
-                            Grid.Column="0"
-                            Margin="0,0,10,0"
-                            VerticalAlignment="Center"
-                            FontSize="11.5"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{DynamicResource Home.Recent.Title}" />
-
-                        <ItemsControl Grid.Column="1" ItemsSource="{Binding RecentTiles}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button
-                                        Click="OnRecentClick"
-                                        Style="{StaticResource RecentChipButton}"
-                                        Tag="{Binding}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <ui:SymbolIcon
-                                                VerticalAlignment="Center"
-                                                FontSize="13"
-                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                Symbol="{Binding Icon}" />
-                                            <TextBlock
-                                                Margin="6,0,0,0"
-                                                VerticalAlignment="Center"
-                                                FontSize="12"
-                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                Text="{Binding Title}" />
-                                        </StackPanel>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <ui:Button
-                            Grid.Column="2"
-                            VerticalAlignment="Center"
-                            Appearance="Transparent"
-                            Click="OnClearRecentClick"
-                            Icon="{ui:SymbolIcon Eraser24}"
-                            ToolTip="{DynamicResource Home.Setting.ClearRecent}" />
-                    </Grid>
-
                     <!--
                         阶段 101：磁贴只有一份平铺列表——「磁贴按分组分段显示」功能随用户要求移除
                         （连同 HomeShortcutService.ShowGrouped 与分组视图模型）。
@@ -817,10 +870,6 @@
 
                         <!--  有数据  -->
                         <StackPanel Visibility="{Binding Wallet.ShowContent, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock
-                                FontSize="11.5"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="{Binding Wallet.TotalLabel}" />
                             <TextBlock
                                 Margin="0,2,0,0"
                                 FontSize="23"

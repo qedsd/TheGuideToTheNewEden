@@ -124,9 +124,6 @@ public sealed class HomeWalletCardViewModel : INotifyPropertyChanged
 
     public bool ShowContent => HasData;
 
-    /// <summary>「总余额（4 个角色，缓存 5 分钟）」。</summary>
-    public string TotalLabel => string.Format(Resolve("Home.Wallet.Total"), _summary?.CharacterCount ?? 0);
-
     public string BalanceText => _summary is null ? "—" : _summary.Balance.ToString("N2");
 
     public string IncomeText => _summary is null
@@ -264,7 +261,6 @@ public sealed class HomeWalletCardViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(HasIncomeSlices));
         OnPropertyChanged(nameof(HasOutcomeSlices));
         OnPropertyChanged(nameof(HasNoSlices));
-        OnPropertyChanged(nameof(TotalLabel));
         OnPropertyChanged(nameof(BalanceText));
         OnPropertyChanged(nameof(IncomeText));
         OnPropertyChanged(nameof(OutcomeText));

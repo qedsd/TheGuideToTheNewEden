@@ -166,6 +166,36 @@ public partial class HomePage : Page, IManualAware
     private void OnOpenQqGroupClick(object sender, RoutedEventArgs e)
         => ShellHelper.TryOpen("https://jq.qq.com/?_wv=1027&k=m8Ttv1DX", out _);
 
+    /// <summary>点「更多」菜单项：先收起菜单，再执行对应入口。</summary>
+    private void OnMoreMenuClick(object sender, RoutedEventArgs e)
+    {
+        MoreToggle.IsChecked = false;
+
+        if (sender is not FrameworkElement { Tag: string action })
+        {
+            return;
+        }
+
+        switch (action)
+        {
+            case "about":
+                OnOpenAboutClick(sender, e);
+                break;
+            case "log":
+                OnOpenLogClick(sender, e);
+                break;
+            case "config":
+                OnOpenConfigClick(sender, e);
+                break;
+            case "github":
+                OnOpenGithubClick(sender, e);
+                break;
+            case "qq":
+                OnOpenQqGroupClick(sender, e);
+                break;
+        }
+    }
+
     // ---------- 数据卡 ----------
 
     private async void OnRefreshWalletClick(object sender, RoutedEventArgs e)
@@ -181,18 +211,6 @@ public partial class HomePage : Page, IManualAware
             Navigation.NavigateToMarket(item.TypeId);
         }
     }
-
-    // ---------- 最近使用 ----------
-
-    private void OnRecentClick(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.Tag is HomeShortcutTileViewModel tile)
-        {
-            _viewModel.OpenTile(tile);
-        }
-    }
-
-    private void OnClearRecentClick(object sender, RoutedEventArgs e) => HomeShortcutService.ClearRecent();
 
     /// <summary>
     /// 快捷方式卡片右上角「编辑」：跳到 设置 → 主页（快捷方式增删 / 拖动排序 / 宽窄 / 恢复默认的唯一入口）。

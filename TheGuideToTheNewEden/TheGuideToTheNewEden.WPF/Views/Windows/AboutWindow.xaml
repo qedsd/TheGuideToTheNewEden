@@ -72,29 +72,6 @@
                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                     TextWrapping="Wrap" />
 
-                <StackPanel Margin="0,18,0,0" Orientation="Horizontal">
-                    <ui:Button
-                        Appearance="Primary"
-                        Click="OnGithubClick"
-                        Content="{DynamicResource Home.About.Github}">
-                        <ui:Button.Icon>
-                            <ui:SymbolIcon Symbol="Code24" />
-                        </ui:Button.Icon>
-                    </ui:Button>
-                    <ui:Button
-                        Margin="8,0,0,0"
-                        Click="OnQqGroupClick"
-                        Content="{DynamicResource Home.Status.QqGroup}"
-                        Icon="{ui:SymbolIcon Chat24}" />
-                    <!--  内置说明书（Markdown）：原来这里是"打开 PDF"，阶段 131 起改指手册窗口  -->
-                    <ui:Button
-                        Margin="8,0,0,0"
-                        Click="OnManualClick"
-                        Content="{DynamicResource Home.Action.Manual}"
-                        Icon="{ui:SymbolIcon BookQuestionMark24}"
-                        ToolTip="{DynamicResource Nav.Manual}" />
-                </StackPanel>
-
                 <TextBlock
                     Margin="0,18,0,0"
                     FontSize="12.5"

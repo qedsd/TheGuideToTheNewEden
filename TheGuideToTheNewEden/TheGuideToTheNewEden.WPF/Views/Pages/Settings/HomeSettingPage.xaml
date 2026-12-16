@@ -9,7 +9,7 @@
 
     <!--
         主页设置（阶段 99 新建、阶段 100 扩充）：
-        ① 卡片显示——钱包 / 行情 / 最近使用三张卡片的显示开关；
+        ① 卡片显示——钱包 / 行情两张卡片的显示开关；
         ② 快捷方式——拖动排序、移除、添加（与主页编辑模式共用 HomeShortcutService 一份数据）。
         注意与阶段 97 物理删除的旧 HomeSettingPage（上下移按钮的快捷方式管理页）不同——
         本页的排序用与主页编辑模式一致的拖动方式。
@@ -46,14 +46,6 @@
                             <ui:ToggleSwitch x:Name="MarketToggle" />
                         </controls:SettingCard>
 
-                        <Border Style="{StaticResource SettingsDivider}" />
-
-                        <controls:SettingCard
-                            Title="{DynamicResource Home.Setting.ShowRecent}"
-                            Description="{DynamicResource Home.Setting.ShowRecent_Desc}"
-                            Icon="History24">
-                            <ui:ToggleSwitch x:Name="RecentToggle" />
-                        </controls:SettingCard>
                     </StackPanel>
                 </Border>
 

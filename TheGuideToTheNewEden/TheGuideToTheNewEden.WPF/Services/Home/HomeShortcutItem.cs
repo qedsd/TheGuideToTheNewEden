@@ -59,9 +59,6 @@ public sealed class HomeShortcutFile
     /// <summary>固定磁贴数量上限，超出后主页的「＋ 添加功能」会禁用。</summary>
     public const int DefaultMaxItems = 24;
 
-    /// <summary>「最近使用」最多记录多少个（开关关闭时不记录，见 <see cref="ShowRecent"/>）。</summary>
-    public const int DefaultRecentCapacity = 8;
-
     [JsonProperty("version")]
     public int Version { get; set; } = 1;
 
@@ -84,15 +81,7 @@ public sealed class HomeShortcutFile
     [JsonProperty("showMarketCard")]
     public bool ShowMarketCard { get; set; } = true;
 
-    /// <summary>是否显示「最近使用」条（默认关：不记录也不占位置）。</summary>
-    [JsonProperty("showRecent")]
-    public bool ShowRecent { get; set; }
-
     // showGrouped 字段已随阶段 101 移除（「磁贴按分组分段显示」功能取消）；
     // items 里的 badge 字段已随阶段 188 移除（磁贴状态角标功能取消）。
     // 反序列化默认忽略未知成员，旧配置文件里的这些字段不会报错，下次保存时自然消失。
-
-    /// <summary>最近打开过的功能 id（最新在前，容量 <see cref="DefaultRecentCapacity"/>）。</summary>
-    [JsonProperty("recent")]
-    public List<string> Recent { get; set; } = [];
 }

@@ -153,8 +153,7 @@
     <sys:String x:Key="Home.Feature.OpenConfigDesc">打开配置目录（设置 / 缓存 / 链接表）</sys:String>
     <sys:String x:Key="Home.Feature.CheckUpdateDesc">检查 GitHub 上是否有新版本</sys:String>
 
-    <!--  主页：数据卡 / 最近使用 / 关于（P1 / P2 / P3）  -->
-    <sys:String x:Key="Home.Recent.Title">最近使用</sys:String>
+    <!--  主页：数据卡 / 关于（P1 / P2 / P3）  -->
     <sys:String x:Key="Home.Quick.More">更多</sys:String>
     <sys:String x:Key="Home.Quick.PinCurrent">固定到主页</sys:String>
     <sys:String x:Key="Home.Quick.Pinned">已固定到主页：{0}</sys:String>
@@ -162,7 +161,6 @@
     <sys:String x:Key="Home.Quick.GroupCount">{0} 个</sys:String>
 
     <sys:String x:Key="Home.Wallet.Title">我的钱包</sys:String>
-    <sys:String x:Key="Home.Wallet.Total">总余额（{0} 个角色，缓存 5 分钟）</sys:String>
     <sys:String x:Key="Home.Wallet.Range7">近 7 天</sys:String>
     <sys:String x:Key="Home.Wallet.Range30">近 30 天</sys:String>
     <sys:String x:Key="Home.Wallet.RangeAll">全部</sys:String>
@@ -198,16 +196,14 @@
     <sys:String x:Key="Home.Setting.ShowWallet_Desc">在主页快捷方式下方显示「我的钱包」卡片（总余额与收支构成）</sys:String>
     <sys:String x:Key="Home.Setting.ShowMarket">显示行情卡</sys:String>
     <sys:String x:Key="Home.Setting.ShowMarket_Desc">在主页快捷方式下方显示「行情」卡片</sys:String>
-    <sys:String x:Key="Home.Setting.ShowRecent">显示「最近使用」</sys:String>
-    <sys:String x:Key="Home.Setting.ShowRecent_Desc">在主页显示「最近使用」磁贴区；关闭后同时不再记录最近打开的功能</sys:String>
     <sys:String x:Key="Home.Setting.CardsSection">卡片显示</sys:String>
     <sys:String x:Key="Home.Setting.ShortcutsSection">快捷方式</sys:String>
     <sys:String x:Key="Home.Setting.ShortcutsHint">拖动行调整顺序，✕ 移除磁贴，⤢ 切换宽窄磁贴；改动立即生效并同步到主页，上限 24 个。</sys:String>
-    <sys:String x:Key="Home.Setting.ClearRecent">清空最近使用</sys:String>
 
     <sys:String x:Key="Home.Status.PlayersTip">EVE 服务器当前在线人数（ESI 公开接口）</sys:String>
     <sys:String x:Key="Home.Action.Manual">使用手册</sys:String>
     <sys:String x:Key="Home.Action.About">关于</sys:String>
+    <sys:String x:Key="Home.Action.More">更多</sys:String>
     <sys:String x:Key="Home.Feature.ManualDesc">打开内置使用手册（Markdown，可搜索、可按 F1 从当前页进入）</sys:String>
     <sys:String x:Key="Home.Feature.AboutDesc">版本号、运行时与社区链接</sys:String>
     <sys:String x:Key="Home.About.Runtime">运行环境</sys:String>

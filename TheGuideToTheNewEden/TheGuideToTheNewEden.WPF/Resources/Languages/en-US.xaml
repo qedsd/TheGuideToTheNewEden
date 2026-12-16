@@ -138,8 +138,7 @@
     <sys:String x:Key="Home.Feature.OpenConfigDesc">Open the config folder (settings / cache / links)</sys:String>
     <sys:String x:Key="Home.Feature.CheckUpdateDesc">Check GitHub for a newer release</sys:String>
 
-    <!--  Home: data cards / recent / about (P1 / P2 / P3)  -->
-    <sys:String x:Key="Home.Recent.Title">Recent</sys:String>
+    <!--  Home: data cards / about (P1 / P2 / P3)  -->
     <sys:String x:Key="Home.Quick.More">More</sys:String>
     <sys:String x:Key="Home.Quick.PinCurrent">Pin to home</sys:String>
     <sys:String x:Key="Home.Quick.Pinned">Pinned to home: {0}</sys:String>
@@ -147,7 +146,6 @@
     <sys:String x:Key="Home.Quick.GroupCount">{0} items</sys:String>
 
     <sys:String x:Key="Home.Wallet.Title">My wallet</sys:String>
-    <sys:String x:Key="Home.Wallet.Total">Total balance ({0} characters, cached 5 min)</sys:String>
     <sys:String x:Key="Home.Wallet.Range7">Last 7 days</sys:String>
     <sys:String x:Key="Home.Wallet.Range30">Last 30 days</sys:String>
     <sys:String x:Key="Home.Wallet.RangeAll">All</sys:String>
@@ -183,16 +181,14 @@
     <sys:String x:Key="Home.Setting.ShowWallet_Desc">Show the “Wallet” card below the home shortcuts (total balance and income/outcome)</sys:String>
     <sys:String x:Key="Home.Setting.ShowMarket">Show market card</sys:String>
     <sys:String x:Key="Home.Setting.ShowMarket_Desc">Show the “Market” card below the home shortcuts</sys:String>
-    <sys:String x:Key="Home.Setting.ShowRecent">Show “Recent”</sys:String>
-    <sys:String x:Key="Home.Setting.ShowRecent_Desc">Show the “Recent” tile section; turning it off also stops recording recently opened features</sys:String>
     <sys:String x:Key="Home.Setting.CardsSection">Card visibility</sys:String>
     <sys:String x:Key="Home.Setting.ShortcutsSection">Shortcuts</sys:String>
     <sys:String x:Key="Home.Setting.ShortcutsHint">Drag rows to reorder, ✕ to remove a tile, ⤢ to switch wide/small; changes apply instantly and sync to the home page, up to 24 tiles.</sys:String>
-    <sys:String x:Key="Home.Setting.ClearRecent">Clear recent</sys:String>
 
     <sys:String x:Key="Home.Status.PlayersTip">Players online on the EVE server (public ESI endpoint)</sys:String>
     <sys:String x:Key="Home.Action.Manual">Manual</sys:String>
     <sys:String x:Key="Home.Action.About">About</sys:String>
+    <sys:String x:Key="Home.Action.More">More</sys:String>
     <sys:String x:Key="Home.Feature.ManualDesc">Open the built-in manual (Markdown, searchable; press F1 on any page)</sys:String>
     <sys:String x:Key="Home.Feature.AboutDesc">Version, runtime and community links</sys:String>
     <sys:String x:Key="Home.About.Runtime">Runtime</sys:String>
