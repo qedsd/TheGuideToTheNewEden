@@ -33,6 +33,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 WPF = os.path.join(ROOT, "TheGuideToTheNewEden", "TheGuideToTheNewEden.WPF")
 
+sys.path.insert(0, HERE)
+try:
+    import _gen_logo_bitmap as logo_gen
+    LOGO_GEN_ERROR = None
+except Exception as exc:  # pragma: no cover - 仅在生成器损坏时走这里
+    logo_gen = None
+    LOGO_GEN_ERROR = exc
+
 FAILURES = []
 WARNINGS = []
 
@@ -61,37 +69,54 @@ def ok(msg):
 
 
 # ---------------------------------------------------------------- A. Logo 颜色
-def svg_gradient(svg_path):
-    """读 linearGradient 的 G_FROM / G_TO / STOPS（只支持本项目的三停等距写法）。"""
+def read_linear_gradient(svg_path, gid):
+    """读指定 id 的 linearGradient：起点、终点与色停。"""
     s = io.open(svg_path, encoding="utf-8").read()
-    g = re.search(r'<linearGradient[^>]*x1="([\d.]+)"[^>]*y1="([\d.]+)"[^>]*'
-                  r'x2="([\d.]+)"[^>]*y2="([\d.]+)"', s)
+    block = re.search(r'<linearGradient[^>]*id="' + re.escape(gid) + r'"[^>]*>(.*?)</linearGradient>',
+                      s, re.S)
+    if not block:
+        return None
+    tag = re.search(r'<linearGradient[^>]*id="' + re.escape(gid) + r'"[^>]*>', s, re.S)
+    g = re.search(r'x1="([\d.]+)"[^>]*y1="([\d.]+)"[^>]*x2="([\d.]+)"[^>]*y2="([\d.]+)"',
+                  tag.group(0)) if tag else None
     if not g:
         return None
     frm = np.array([float(g.group(1)), float(g.group(2))])
     to = np.array([float(g.group(3)), float(g.group(4))])
     stops = [(float(o), tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)))
-             for o, c in re.findall(r'<stop\s+offset="([\d.]+)"\s+stop-color="(#[0-9A-Fa-f]{6})"', s)]
+             for o, c in re.findall(
+                 r'<stop\s+offset="([\d.]+)"\s+stop-color="(#[0-9A-Fa-f]{6})"',
+                 block.group(1))]
     return frm, to, stops
 
 
-def expect_color(t, stops):
-    out = np.zeros(3) + np.array(stops[0][1], dtype=float)
-    for i in range(len(stops) - 1):
-        x0, x1 = stops[i][0], stops[i + 1][0]
-        seg = np.clip((t - x0) / (x1 - x0), 0, 1)
-        out += seg * (np.array(stops[i + 1][1], dtype=float) - np.array(stops[i][1], dtype=float))
-    return out
+def stops_match(actual, expected):
+    return (len(actual) == len(expected)
+            and all(abs(ao - eo) < 1e-6 and tuple(ac) == tuple(ec)
+                    for (ao, ac), (eo, ec) in zip(actual, expected)))
 
 
 def check_logo():
-    print("\n[A] Logo 位图颜色 vs logo.svg")
-    grad = svg_gradient(os.path.join(HERE, "logo.svg"))
-    if not grad:
-        fail("logo.svg 里找不到 linearGradient")
+    print("\n[A] Logo 位图 vs logo.svg / 生成器")
+    if logo_gen is None:
+        fail(f"无法导入 _gen_logo_bitmap.py：{LOGO_GEN_ERROR}")
         return
-    frm, to, stops = grad
-    ax, dn = to - frm, float((to - frm) @ (to - frm))
+
+    svg_path = os.path.join(HERE, "logo.svg")
+    expected_gradients = {
+        "mark": (logo_gen.MARK_STOPS, logo_gen.MARK_FROM, logo_gen.MARK_TO),
+        "markSmall": (logo_gen.MARK_STOPS_SMALL, logo_gen.MARK_FROM, logo_gen.MARK_TO),
+    }
+    for gid, (stops, frm, to) in expected_gradients.items():
+        got = read_linear_gradient(svg_path, gid)
+        if got is None:
+            fail(f"logo.svg 里找不到 #{gid} 渐变")
+            continue
+        gf, gt, gs = got
+        if np.allclose(gf, frm) and np.allclose(gt, to) and stops_match(gs, stops):
+            ok(f"logo.svg #{gid} 渐变与生成器一致")
+        else:
+            fail(f"logo.svg #{gid} 渐变与生成器不一致（检查颜色/坐标是否同步）")
 
     targets = []
     png_sizes, ico_sizes = expected_sizes()
@@ -101,9 +126,16 @@ def check_logo():
     for n in png_sizes:
         f = os.path.join(HERE, "assets", f"logo_{n}.png")
         if os.path.exists(f):
-            targets.append((f"logo_{n}.png", Image.open(f).convert("RGBA")))
+            targets.append((f"logo_{n}.png", Image.open(f).convert("RGBA"), n))
         else:
             fail(f"logo_{n}.png 缺失（跑 _gen_logo_bitmap.py 生成）")
+
+    for n in (32, 128):
+        f = os.path.join(WPF, "Assets", f"logo_{n}.png")
+        if os.path.exists(f):
+            targets.append((f"WPF/logo_{n}.png", Image.open(f).convert("RGBA"), n))
+        else:
+            fail(f"WPF/Assets/logo_{n}.png 缺失（跑 _gen_logo_bitmap.py 生成）")
 
     # 孤儿文件：存在但当前脚本不再生成 —— 多半是历史遗留（曾用过错误配色），
     # 不自动删除，只提示由人决定。
@@ -119,26 +151,22 @@ def check_logo():
         for sz in sorted(im.info.get("sizes", [im.size])):
             try:
                 im.size = sz
-                targets.append((f"app.ico@{sz[0]}px", im.convert("RGBA")))
+                targets.append((f"app.ico@{sz[0]}px", im.convert("RGBA"), sz[0]))
             except Exception:
                 continue
+    else:
+        fail("WPF/Assets/app.ico 缺失")
 
-    for name, fr in targets:
-        n = fr.size[0]
-        a = np.array(fr).astype(int)
-        ys, xs = np.mgrid[0:n, 0:n]
-        t = np.clip(((np.stack([xs, ys], -1) * (128.0 / n) - frm) @ ax) / dn, 0, 1)
-        m = a[..., 3] > 250
-        if m.sum() == 0:
-            fail(f"{name}: 没有不透明像素")
-            continue
-        errs = np.array([np.abs(rgb - expect_color(tt, stops)).max()
-                         for tt, rgb in zip(t[m], a[..., :3][m])])
-        if errs.max() > 3:
-            fail(f"{name}: 与 logo.svg 配色偏差过大（最大 {errs.max():.0f}）"
-                 f" —— 多半是渐变公式出错/方向反转")
+    expected_cache = {}
+    for name, actual, n in targets:
+        if n not in expected_cache:
+            expected_cache[n] = logo_gen.build_size(n)
+        expected = np.array(expected_cache[n]).astype(int)
+        diff = int(np.abs(np.array(actual).astype(int) - expected).max())
+        if diff > 1:
+            fail(f"{name}: 与生成器预期不一致（最大像素偏差 {diff}）")
         else:
-            ok(f"{name}: 配色一致（偏差 ≤{errs.max():.0f}）")
+            ok(f"{name}: 与生成器预期一致（最大偏差 {diff}）")
 
 
 # ------------------------------------------------------- B/C. 导航图标

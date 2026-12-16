@@ -160,10 +160,9 @@
 
             <!-- 第一行：Logo 标识 + 应用名 + 版本号 -->
             <StackPanel Grid.Row="0" Orientation="Horizontal">
-                <!-- 迷你「星门罗盘」（纯矢量，32px） -->
+                <!-- 迷你「罗盘星」（纯矢量，34px，与新应用图标一致） -->
                 <Canvas Width="34" Height="34" Margin="0,0,12,0" VerticalAlignment="Center">
-                    <Ellipse Canvas.Left="4" Canvas.Top="4" Width="26" Height="26" StrokeThickness="3.2" Stroke="{StaticResource BannerRingBrush}" />
-                    <Path Data="M 17,7 Q 17,17 27,17 Q 17,17 17,27 Q 17,17 7,17 Q 17,17 17,7 Z" Fill="{StaticResource BannerRingBrush}" />
+                    <Path Data="M 17 1.5 Q 19.325 14.675 32.5 17 Q 19.325 19.325 17 32.5 Q 14.675 19.325 1.5 17 Q 14.675 14.675 17 1.5 Z" Fill="{StaticResource BannerRingBrush}" />
                 </Canvas>
                 <TextBlock
                     VerticalAlignment="Center"

@@ -76,10 +76,9 @@
   <circle cx="1120" cy="100" r="170" fill="none" stroke="url(#ringL)" stroke-width="30"/>
   <path d="M1120 60 Q1120 100 1160 100 Q1120 100 1120 140 Q1120 100 1080 100 Q1120 100 1120 60 Z" fill="url(#ringL)"/>
 
-  <!-- 左侧 Logo 标识（等比 0.65625×128 = 84px） -->
+  <!-- 左侧 Logo 标识（等比 0.65625×128 = 84px；新版仅保留罗盘星） -->
   <g transform="translate(40,58) scale(0.65625)">
-    <circle cx="64" cy="64" r="46" fill="none" stroke="url(#markL)" stroke-width="10"/>
-    <path d="M64 24 Q64 64 104 64 Q64 64 64 104 Q64 64 24 64 Q64 64 64 24 Z" fill="url(#markL)"/>
+    <path d="M64 6 Q72.7 55.3 122 64 Q72.7 72.7 64 122 Q55.3 72.7 6 64 Q55.3 55.3 64 6 Z" fill="url(#markL)"/>
   </g>
 
   <!-- 应用名 / 副标题 / 版本 -->

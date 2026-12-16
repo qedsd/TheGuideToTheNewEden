@@ -217,7 +217,7 @@ GRAD_SPEC = [
 ]
 
 # 品牌符号渐变（星门环 + 罗盘星）：供 HomePage 的**两处**共用 ——
-#   ① 左侧迷你「星门罗盘」Logo（内容层，26px 环）
+#   ① 左侧迷你「罗盘星」Logo（内容层，34px 星，已去掉星门环）
 #   ② 右侧出血大星门环（装饰层，264px 环）
 # SVG 里对应两个 id（ring / mark），但同一主题内**色值相同**，故工程合并为一支画刷。
 #
@@ -383,7 +383,7 @@ def build(svg_name, theme_label, other_label):
         lines += brush_xaml(gid, grads[gid], key, comment)
         lines.append("")
 
-    lines.append("    <!-- ============ 品牌符号（两处共用：迷你 Logo + 右侧大环）============ -->")
+    lines.append("    <!-- ============ 品牌符号（两处共用：迷你罗盘星 + 右侧大环）============ -->")
     cands, key, comment = SYMBOL_SPEC
     gid = next((c for c in cands if c in grads), None)
     if gid is None:

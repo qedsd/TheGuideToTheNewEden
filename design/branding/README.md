@@ -169,9 +169,8 @@ dotnet build TheGuideToTheNewEden/TheGuideToTheNewEden.WPF/TheGuideToTheNewEden.
 
 | 参数 | 说明 |
 |---|---|
-| `GEOM` | `{尺寸: (环宽, 星腰凹度, 星体缩放)}`，**小尺寸单独调参**表 |
-| `DEFAULT_GEOM` | ≥40px 用的默认几何（`(10.0, 0.15, 1.0)` = 与 SVG 原稿一致） |
-| `STOPS` | 渐变三个色停（青 `#5EEAD4` → 蓝 `#38BDF8` → 靛 `#6366F1`） |
+| `CONCAVITY` | 所有尺寸共用的星腰凹度（`0.30`），不再对小尺寸单独放大星体 |
+| `MARK_STOPS` / `MARK_STOPS_SMALL` | 罗盘星渐变（大尺寸三色；≤24px 两色，避免小尺寸发灰） |
 | `ico_sizes` / `png_sizes` | 导出的尺寸清单 |
 
 ---
