@@ -28,7 +28,9 @@
                 x:Name="ManualList"
                 Grid.Row="1"
                 Margin="0,8,0,0"
+                Background="Transparent"
                 BorderThickness="0"
+                ItemContainerStyle="{StaticResource StretchListItem}"
                 SelectionChanged="OnManualSelectionChanged"
                 VirtualizingPanel.IsVirtualizing="True">
                 <ListBox.ItemTemplate>
