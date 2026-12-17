@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using TheGuideToTheNewEden.WPF.Helpers;
 using TheGuideToTheNewEden.WPF.Services;
+using TheGuideToTheNewEden.WPF.Services.Announcement;
 using TheGuideToTheNewEden.WPF.Services.Assistant;
 using TheGuideToTheNewEden.WPF.Services.GamePreview;
 using TheGuideToTheNewEden.WPF.Services.Home;
@@ -119,6 +120,9 @@ public partial class MainWindow : FluentWindow
             {
                 EnsureTrayIconAsync();
             }
+
+            // 启动公告：主窗口显示后异步拉取，不阻塞启动；失败静默。
+            _ = AnnouncementService.CheckAndShowAsync(this);
         };
 
         Closing += MainWindow_Closing;

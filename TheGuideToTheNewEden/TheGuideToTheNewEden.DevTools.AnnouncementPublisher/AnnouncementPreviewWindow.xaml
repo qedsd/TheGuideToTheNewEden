@@ -1,0 +1,287 @@
+<Window
+    x:Class="TheGuideToTheNewEden.DevTools.AnnouncementPublisher.AnnouncementPreviewWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="公告预览"
+    Width="592"
+    SizeToContent="Height"
+    MaxHeight="820"
+    AllowsTransparency="True"
+    Background="Transparent"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner"
+    WindowStyle="None"
+    FontFamily="Microsoft YaHei UI"
+    FontSize="13">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="PreviewWindowBg" Color="#FBFBFC" />
+        <SolidColorBrush x:Key="PreviewWindowBorder" Color="#1A000000" />
+        <SolidColorBrush x:Key="PreviewTitleBarFg" Color="#99000000" />
+        <SolidColorBrush x:Key="PreviewAccent" Color="#0067C0" />
+        <SolidColorBrush x:Key="PreviewTagBg" Color="#140067C0" />
+        <SolidColorBrush x:Key="PreviewTagBorder" Color="#330067C0" />
+        <SolidColorBrush x:Key="PreviewTitleFg" Color="#E4000000" />
+        <SolidColorBrush x:Key="PreviewBodyFg" Color="#9A000000" />
+        <SolidColorBrush x:Key="PreviewDivider" Color="#0F000000" />
+        <SolidColorBrush x:Key="PreviewPrimaryBg" Color="#0067C0" />
+        <SolidColorBrush x:Key="PreviewPrimaryHover" Color="#005A9E" />
+        <SolidColorBrush x:Key="PreviewOnAccent" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="PreviewSecondaryBg" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="PreviewSecondaryHover" Color="#F3F3F3" />
+        <SolidColorBrush x:Key="PreviewSecondaryBorder" Color="#33000000" />
+        <SolidColorBrush x:Key="PreviewCloseHover" Color="#0F000000" />
+
+        <Style x:Key="PreviewButtonBase" TargetType="Button">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border
+                            x:Name="ButtonBorder"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="4">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style
+            x:Key="PrimaryButtonStyle"
+            BasedOn="{StaticResource PreviewButtonBase}"
+            TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource PreviewPrimaryBg}" />
+            <Setter Property="Foreground" Value="{DynamicResource PreviewOnAccent}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource PreviewPrimaryHover}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style
+            x:Key="SecondaryButtonStyle"
+            BasedOn="{StaticResource PreviewButtonBase}"
+            TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource PreviewSecondaryBg}" />
+            <Setter Property="Foreground" Value="{DynamicResource PreviewTitleFg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PreviewSecondaryBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource PreviewSecondaryHover}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="TitleBarButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource PreviewTitleBarFg}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border
+                            x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="4">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource PreviewCloseHover}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Border
+            x:Name="WindowBorder"
+            Background="{DynamicResource PreviewWindowBg}"
+            BorderBrush="{DynamicResource PreviewWindowBorder}"
+            BorderThickness="1"
+            ClipToBounds="True"
+            CornerRadius="8">
+            <Border.Effect>
+                <DropShadowEffect
+                    BlurRadius="28"
+                    Direction="270"
+                    Opacity="0.28"
+                    ShadowDepth="8"
+                    Color="#000000" />
+            </Border.Effect>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="34" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!--  标题栏  -->
+                <Grid Grid.Row="0" Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel
+                        Grid.Column="0"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown">
+                        <Image
+                            Width="16"
+                            Height="16"
+                            Margin="0,0,8,0"
+                            Source="pack://application:,,,/TheGuideToTheNewEden.DevTools.AnnouncementPublisher;component/Assets/logo_32.png" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{DynamicResource PreviewTitleBarFg}"
+                            Text="新伊甸漫游指南" />
+                    </StackPanel>
+
+                    <Border
+                        Grid.Column="1"
+                        Background="Transparent"
+                        MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown" />
+
+                    <Button
+                        Grid.Column="2"
+                        Margin="0,0,6,0"
+                        Click="OnCloseClick"
+                        Content="×"
+                        Style="{StaticResource TitleBarButtonStyle}" />
+                </Grid>
+
+                <!--  内容区  -->
+                <ScrollViewer
+                    Grid.Row="1"
+                    HorizontalScrollBarVisibility="Disabled"
+                    MaxHeight="480"
+                    VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="22,0,22,0">
+                        <Border
+                            x:Name="MediaHost"
+                            Height="290"
+                            Margin="0,4,0,0"
+                            Background="#0A0F24"
+                            BorderBrush="{DynamicResource PreviewWindowBorder}"
+                            BorderThickness="1"
+                            ClipToBounds="True"
+                            CornerRadius="8"
+                            Visibility="Collapsed">
+                            <Grid>
+                                <Border
+                                    x:Name="ImageLayer"
+                                    Background="Transparent"
+                                    CornerRadius="7" />
+                                <TextBlock
+                                    x:Name="ImagePlaceholder"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="#B3FFFFFF"
+                                    Text="图片加载中…" />
+                            </Grid>
+                        </Border>
+
+                        <StackPanel
+                            x:Name="TextContent"
+                            Margin="0,14,0,3">
+                            <Border
+                                x:Name="TagBorder"
+                                Padding="8,2"
+                                HorizontalAlignment="Left"
+                                Background="{DynamicResource PreviewTagBg}"
+                                BorderBrush="{DynamicResource PreviewTagBorder}"
+                                BorderThickness="1"
+                                CornerRadius="999"
+                                Visibility="Collapsed">
+                                <TextBlock
+                                    x:Name="TagText"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource PreviewAccent}" />
+                            </Border>
+                            <TextBlock
+                                x:Name="TitleText"
+                                Margin="0,9,0,0"
+                                FontSize="20"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource PreviewTitleFg}"
+                                TextWrapping="Wrap"
+                                Visibility="Collapsed" />
+                            <StackPanel
+                                x:Name="BodyPanel"
+                                Margin="0,9,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!--  底部操作栏  -->
+                <Border
+                    Grid.Row="2"
+                    Padding="22,14,22,18"
+                    BorderBrush="{DynamicResource PreviewDivider}"
+                    BorderThickness="0,1,0,0">
+                    <DockPanel>
+                        <StackPanel
+                            x:Name="QueuePanel"
+                            Margin="0,0,12,0"
+                            DockPanel.Dock="Left"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center" />
+                        <CheckBox
+                            x:Name="PreviewDontShowAgainCheck"
+                            Margin="0,0,12,0"
+                            VerticalAlignment="Center"
+                            Content="不再显示此公告"
+                            Foreground="{DynamicResource PreviewBodyFg}"
+                            Visibility="Collapsed" />
+                        <StackPanel
+                            x:Name="ActionsPanel"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal" />
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

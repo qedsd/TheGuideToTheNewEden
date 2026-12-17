@@ -1,0 +1,662 @@
+<Window
+    x:Class="TheGuideToTheNewEden.DevTools.AnnouncementPublisher.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="公告发布工具"
+    Width="1180"
+    Height="880"
+    MinWidth="1000"
+    MinHeight="760"
+    Closing="OnWindowClosing"
+    FontFamily="Microsoft YaHei UI"
+    FontSize="13"
+    WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <Style x:Key="FormLabel" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,5,10,5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="#666666" />
+        </Style>
+        <Style x:Key="FormInput" TargetType="TextBox">
+            <Setter Property="Margin" Value="0,4,0,4" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="FormButton" TargetType="Button">
+            <Setter Property="Margin" Value="0,4,6,4" />
+            <Setter Property="Padding" Value="9,4" />
+        </Style>
+        <Style x:Key="FormSection" TargetType="Border">
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="Background" Value="#FFFFFF" />
+            <Setter Property="BorderBrush" Value="#E0E0E0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="HelpText" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,2,0,6" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="#888888" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="120" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  标题与输出文件  -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock
+                FontSize="20"
+                FontWeight="Bold"
+                Text="公告发布工具" />
+            <TextBlock
+                Margin="0,4,0,0"
+                FontSize="11"
+                Foreground="#777777"
+                Text="生成启动公告 announcements.json：支持多条公告、文字/图片/外链、版本条件、截止时间与弹出频率。"
+                TextWrapping="Wrap" />
+            <Grid Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="72" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Grid.Column="0"
+                    Style="{StaticResource FormLabel}"
+                    Text="输出文件" />
+                <TextBox
+                    x:Name="OutputPathBox"
+                    Grid.Column="1"
+                    Style="{StaticResource FormInput}" />
+                <Button
+                    Grid.Column="2"
+                    Margin="8,4,0,4"
+                    Padding="12,4"
+                    Click="OnBrowseOutputClick"
+                    Content="浏览..." />
+            </Grid>
+            <TextBlock
+                x:Name="RepoPathText"
+                Margin="0,2,0,0"
+                FontSize="11"
+                Foreground="#888888"
+                TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!--  左侧公告列表 + 右侧编辑表单  -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="270" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border
+                Grid.Column="0"
+                Padding="10"
+                Background="#FAFAFA"
+                BorderBrush="#DDDDDD"
+                BorderThickness="1"
+                CornerRadius="4">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="公告列表" />
+                        <TextBlock
+                            x:Name="CountText"
+                            Grid.Column="1"
+                            Foreground="#777777" />
+                    </Grid>
+
+                    <ListBox
+                        x:Name="AnnouncementList"
+                        Grid.Row="1"
+                        Margin="0,8,0,8"
+                        HorizontalContentAlignment="Stretch"
+                        SelectionChanged="OnAnnouncementSelectionChanged"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock
+                                    Text="{Binding DisplayName}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTip="{Binding DisplayName}" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <WrapPanel Grid.Row="2">
+                        <Button
+                            Style="{StaticResource FormButton}"
+                            Click="OnAddClick"
+                            Content="新增" />
+                        <Button
+                            Style="{StaticResource FormButton}"
+                            Click="OnDuplicateClick"
+                            Content="复制" />
+                        <Button
+                            Style="{StaticResource FormButton}"
+                            Click="OnDeleteClick"
+                            Content="删除" />
+                        <Button
+                            Style="{StaticResource FormButton}"
+                            Click="OnMoveUpClick"
+                            Content="上移" />
+                        <Button
+                            Style="{StaticResource FormButton}"
+                            Click="OnMoveDownClick"
+                            Content="下移" />
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
+            <ScrollViewer
+                Grid.Column="2"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="FormRoot">
+                    <Border Style="{StaticResource FormSection}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="语言内容" />
+                            <TextBlock Style="{StaticResource HelpText}" Text="语言代码按软件语言枚举字符串匹配，例如 zh-CN、en-US；不限制语言类型，后续新增语言只需填写对应字符串。未匹配时优先回退 en-US，再回退 zh-CN。" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FormLabel}" Text="当前语言" />
+                                <ComboBox
+                                    x:Name="LanguageBox"
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Margin="0,4,0,4"
+                                    Padding="6,3"
+                                    DisplayMemberPath="Language"
+                                    ItemsSource="{Binding Languages}"
+                                    SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}" />
+                                <Button
+                                    Grid.Row="0"
+                                    Grid.Column="2"
+                                    Margin="6,4,0,4"
+                                    Padding="9,4"
+                                    Click="OnAddLanguageClick"
+                                    Content="添加语言" />
+                                <Button
+                                    Grid.Row="0"
+                                    Grid.Column="3"
+                                    Margin="6,4,0,4"
+                                    Padding="9,4"
+                                    Click="OnDeleteLanguageClick"
+                                    Content="删除语言" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource FormLabel}" Text="语言代码" />
+                                <TextBox
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Grid.ColumnSpan="3"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding SelectedLanguage.Language, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="例如 zh-CN、en-US、ja-JP；与软件当前语言字符串匹配" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource FormSection}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="基本信息" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FormLabel}" Text="启用" />
+                                <CheckBox
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Margin="0,6,0,6"
+                                    VerticalAlignment="Center"
+                                    IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                    Content="在公告文件中启用" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource FormLabel}" Text="ID" />
+                                <TextBox
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="必填且唯一；用于记录已读/展示次数，同一公告改内容时递增 revision" />
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource FormLabel}" Text="修订号" />
+                                <TextBox
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding Revision, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="默认 1；修改同一 ID 的公告内容时递增，可让之前关闭过的公告重新生效" />
+
+                                <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource FormLabel}" Text="优先级" />
+                                <TextBox
+                                    Grid.Row="3"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding Priority, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="数值越大越靠前；相同优先级按列表顺序" />
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Style="{StaticResource FormLabel}" Text="标签" />
+                                <TextBox
+                                    Grid.Row="4"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding SelectedLanguage.Tag, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="弹窗标题上方的小标签，例如：版本公告 / 活动公告" />
+
+                                <TextBlock Grid.Row="5" Grid.Column="0" Style="{StaticResource FormLabel}" Text="标题" />
+                                <TextBox
+                                    Grid.Row="5"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding SelectedLanguage.Title, UpdateSourceTrigger=PropertyChanged}" />
+
+                                <TextBlock Grid.Row="6" Grid.Column="0" Style="{StaticResource FormLabel}" Text="用户选项" />
+                                <CheckBox
+                                    Grid.Row="6"
+                                    Grid.Column="1"
+                                    Margin="0,6,0,6"
+                                    VerticalAlignment="Center"
+                                    IsChecked="{Binding AllowDontShowAgain, Mode=TwoWay}"
+                                    Content="允许勾选“不再显示此公告”"
+                                    ToolTip="勾选后弹窗显示“不再显示此公告”复选框；用户勾选并关闭后，即使次数和截止时间未到，下一次也不再展示。" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource FormSection}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="有效期" />
+                            <TextBlock Style="{StaticResource HelpText}" Text="超过截止时间后不再展示；无论剩余展示次数多少都不会再弹。不设置表示长期有效。" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FormLabel}" Text="截止时间" />
+                                <CheckBox
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Margin="0,6,0,6"
+                                    VerticalAlignment="Center"
+                                    IsChecked="{Binding HasExpiry, Mode=TwoWay}"
+                                    Content="设置截止时间" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource FormLabel}" Text="截止日期" />
+                                <DatePicker
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Margin="0,4,0,4"
+                                    IsEnabled="{Binding HasExpiry}"
+                                    SelectedDate="{Binding ExpiresDate, Mode=TwoWay}" />
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource FormLabel}" Text="截止时刻" />
+                                <TextBox
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    IsEnabled="{Binding HasExpiry}"
+                                    Text="{Binding ExpiresTime, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="24 小时制，例如 23:59" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource FormSection}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="正文" />
+                            <TextBlock Style="{StaticResource HelpText}" Text="每行一段。也可以留空（纯图片公告）。" />
+                            <TextBox
+                                Height="108"
+                                AcceptsReturn="True"
+                                HorizontalScrollBarVisibility="Auto"
+                                    Text="{Binding SelectedLanguage.Body, UpdateSourceTrigger=PropertyChanged}"
+                                TextWrapping="Wrap"
+                                VerticalScrollBarVisibility="Auto" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource FormSection}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="图片" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FormLabel}" Text="通用图片" />
+                                <TextBox
+                                    Height="54"
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    AcceptsReturn="True"
+                                    HorizontalScrollBarVisibility="Auto"
+                                    Text="{Binding SelectedLanguage.Image, UpdateSourceTrigger=PropertyChanged}"
+                                    TextWrapping="NoWrap"
+                                    ToolTip="每行一个完整 http/https 图片地址，按顺序尝试；浅色/深色图片未设置时使用"
+                                    VerticalContentAlignment="Top"
+                                    VerticalScrollBarVisibility="Auto" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource FormLabel}" Text="浅色图片" />
+                                <TextBox
+                                    Height="54"
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    AcceptsReturn="True"
+                                    HorizontalScrollBarVisibility="Auto"
+                                    Text="{Binding SelectedLanguage.ImageLight, UpdateSourceTrigger=PropertyChanged}"
+                                    TextWrapping="NoWrap"
+                                    ToolTip="每行一个完整 http/https 图片地址，按顺序尝试；留空时回退到通用图片"
+                                    VerticalContentAlignment="Top"
+                                    VerticalScrollBarVisibility="Auto" />
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource FormLabel}" Text="深色图片" />
+                                <TextBox
+                                    Height="54"
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    AcceptsReturn="True"
+                                    HorizontalScrollBarVisibility="Auto"
+                                    Text="{Binding SelectedLanguage.ImageDark, UpdateSourceTrigger=PropertyChanged}"
+                                    TextWrapping="NoWrap"
+                                    ToolTip="每行一个完整 http/https 图片地址，按顺序尝试；留空时回退到通用图片"
+                                    VerticalContentAlignment="Top"
+                                    VerticalScrollBarVisibility="Auto" />
+
+                                <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource FormLabel}" Text="图片说明" />
+                                <TextBox
+                                    Grid.Row="3"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding SelectedLanguage.ImageAlt, UpdateSourceTrigger=PropertyChanged}" />
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Style="{StaticResource FormLabel}" Text="显示方式" />
+                                <ComboBox
+                                    Grid.Row="4"
+                                    Grid.Column="1"
+                                    Margin="0,4,0,4"
+                                    Padding="6,3"
+                                    SelectedValue="{Binding ImageFit, Mode=TwoWay}"
+                                    SelectedValuePath="Tag">
+                                    <ComboBoxItem Content="裁切铺满（cover）" Tag="cover" />
+                                    <ComboBoxItem Content="完整显示（contain）" Tag="contain" />
+                                </ComboBox>
+                            </Grid>
+                            <TextBlock Style="{StaticResource HelpText}" Text="每行一个图片链接，按顺序尝试；前一个加载失败会自动尝试下一个。浅色/深色图片分别用于对应主题，未填写时回退到通用图片。" />
+                            <TextBlock Style="{StaticResource HelpText}" Text="图片区域固定 16:9（约 516×290），建议按此比例制作海报。cover 会铺满并裁掉超出部分；contain 保留整张图，比例不一致时留白。" />
+                            <TextBlock Style="{StaticResource HelpText}" Text="图片放在 Gitee 仓库中时，清单里写完整 URL，后续换图床只需改这里。" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource FormSection}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="外链按钮" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FormLabel}" Text="按钮文字" />
+                                <TextBox
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding SelectedLanguage.LinkText, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="留空时弹窗默认显示“查看详情”" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource FormLabel}" Text="链接 URL" />
+                                <TextBox
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding LinkUrl, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource HelpText}" Text="链接 URL 留空表示纯通知型（只有“关闭”按钮）；填写后弹窗增加外链按钮并调用系统浏览器打开。" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource FormSection}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="生效版本" />
+                            <TextBlock Style="{StaticResource HelpText}" Text="只匹配文件版本号（如 4.0.0.0），不比较 beta.1 预发布后缀。多个条件同时填写时取交集；全部留空表示所有版本。" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FormLabel}" Text="精确版本" />
+                                <TextBox
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding VersionExact, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="例如 4.0.0.0；也支持 v4.0.0.0" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource FormLabel}" Text="大版本" />
+                                <TextBox
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding VersionMajor, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="例如 4，匹配所有 4.x 版本" />
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource FormLabel}" Text="之后版本" />
+                                <TextBox
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding VersionAfter, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="例如 4.0.0.0" />
+
+                                <CheckBox
+                                    Grid.Row="3"
+                                    Grid.Column="1"
+                                    Margin="0,2,0,6"
+                                    IsChecked="{Binding IncludeAfter, Mode=TwoWay}"
+                                    Content="包含“之后版本”本身" />
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Style="{StaticResource FormLabel}" Text="之前版本" />
+                                <TextBox
+                                    Grid.Row="4"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding VersionBefore, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="例如 4.1.0.0" />
+
+                                <CheckBox
+                                    Grid.Row="5"
+                                    Grid.Column="1"
+                                    Margin="0,2,0,2"
+                                    IsChecked="{Binding IncludeBefore, Mode=TwoWay}"
+                                    Content="包含“之前版本”本身" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource FormSection}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="弹出频率" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FormLabel}" Text="频率" />
+                                <ComboBox
+                                    x:Name="FrequencyModeBox"
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Margin="0,4,0,4"
+                                    Padding="6,3"
+                                    SelectedValue="{Binding FrequencyMode, Mode=TwoWay}"
+                                    SelectedValuePath="Tag">
+                                    <ComboBoxItem Content="最多展示 N 次" Tag="maxShows" />
+                                    <ComboBoxItem Content="每 N 次启动展示一次" Tag="everyNLaunches" />
+                                </ComboBox>
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource FormLabel}" Text="次数 N" />
+                                <TextBox
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Style="{StaticResource FormInput}"
+                                    Text="{Binding FrequencyCount, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="仅对“最多展示 N 次 / 每 N 次启动展示一次”生效" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource HelpText}" Text="状态记录在客户端本地；同一条公告的展示次数与已读状态独立保存。" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!--  操作按钮  -->
+        <Grid Grid.Row="2" Margin="0,10,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <Button
+                    Padding="16,6"
+                    FontWeight="SemiBold"
+                    Click="OnGenerateClick"
+                    Content="生成 announcements.json" />
+                <Button
+                    Margin="8,0,0,0"
+                    Padding="12,6"
+                    Click="OnPreviewClick"
+                    Content="效果预览" />
+                <CheckBox
+                    x:Name="PreviewDarkCheck"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    Content="深色预览"
+                    ToolTip="勾选后按深色主题选择图片并渲染预览" />
+                <Button
+                    Margin="8,0,0,0"
+                    Padding="12,6"
+                    Click="OnOpenFolderClick"
+                    Content="打开输出目录" />
+                <Button
+                    Margin="8,0,0,0"
+                    Padding="12,6"
+                    Click="OnOpenFileClick"
+                    Content="打开生成文件" />
+                <Button
+                    Margin="8,0,0,0"
+                    Padding="12,6"
+                    Click="OnSaveDraftClick"
+                    Content="保存草稿" />
+            </StackPanel>
+            <Button
+                Grid.Column="1"
+                Padding="10,5"
+                Click="OnClearLogClick"
+                Content="清空日志" />
+        </Grid>
+
+        <!--  日志与状态  -->
+        <TextBox
+            x:Name="LogBox"
+            Grid.Row="3"
+            Padding="8"
+            Background="#FAFAFA"
+            BorderThickness="1"
+            FontFamily="Consolas, Microsoft YaHei UI"
+            FontSize="12"
+            HorizontalScrollBarVisibility="Auto"
+            IsReadOnly="True"
+            TextWrapping="NoWrap"
+            VerticalScrollBarVisibility="Auto" />
+        <TextBlock
+            x:Name="StatusText"
+            Grid.Row="4"
+            Margin="0,6,0,0"
+            Foreground="#777777"
+            Text="就绪" />
+    </Grid>
+</Window>

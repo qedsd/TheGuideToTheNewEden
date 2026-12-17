@@ -464,6 +464,11 @@
     <sys:String x:Key="General_No">否</sys:String>
     <sys:String x:Key="General_Yes">是</sys:String>
     <sys:String x:Key="General_Close">关闭</sys:String>
+    <sys:String x:Key="AnnouncementWindow_Next">下一条</sys:String>
+    <sys:String x:Key="AnnouncementWindow_ViewDetails">查看详情</sys:String>
+    <sys:String x:Key="AnnouncementWindow_QueueFormat">公告 {0} / {1}</sys:String>
+    <sys:String x:Key="AnnouncementWindow_ImageFallback">公告图片</sys:String>
+    <sys:String x:Key="AnnouncementWindow_DontShowAgain">不再显示此公告</sys:String>
     <sys:String x:Key="General_ClipboardBusy">剪贴板被其它程序占用，请稍后重试</sys:String>
     <sys:String x:Key="General_Retry">重试</sys:String>
     <sys:String x:Key="General_Sec">安等</sys:String>

@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>启动公告 · UI 设计稿</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #eef1f6;
+    --page-text: #18202e;
+    --page-text-2: #647089;
+    --page-card: rgba(255,255,255,.78);
+    --page-border: rgba(15,23,42,.08);
+    --window-bg: #fbfbfc;
+    --window-border: rgba(0,0,0,.10);
+    --window-shadow: 0 18px 56px rgba(15,23,42,.22), 0 2px 8px rgba(15,23,42,.10);
+    --surface: #ffffff;
+    --surface-2: #f1f2f5;
+    --stroke: rgba(0,0,0,.08);
+    --stroke-strong: rgba(0,0,0,.16);
+    --text: rgba(0,0,0,.895);
+    --text-2: rgba(0,0,0,.606);
+    --text-3: rgba(0,0,0,.446);
+    --accent: #0067c0;
+    --accent-hover: #005a9e;
+    --on-accent: #ffffff;
+    --accent-soft: rgba(0,103,192,.10);
+    --accent-soft-border: rgba(0,103,192,.22);
+    --subtle: rgba(0,0,0,.04);
+    --subtle-hover: rgba(0,0,0,.07);
+    --stage-bg: #eef2f8;
+    --stage-veil: rgba(15,23,42,.14);
+    --mock-side: #f7f8fb;
+    --mock-surface: #ffffff;
+    --mock-text: rgba(0,0,0,.50);
+    --mock-text-strong: rgba(0,0,0,.72);
+    --mock-line: rgba(0,0,0,.07);
+    --scroll: rgba(0,0,0,.22);
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --page-bg: #14161a;
+    --page-text: #e9edf5;
+    --page-text-2: #98a3b8;
+    --page-card: rgba(31,34,40,.78);
+    --page-border: rgba(255,255,255,.08);
+    --window-bg: #24262b;
+    --window-border: rgba(255,255,255,.10);
+    --window-shadow: 0 22px 64px rgba(0,0,0,.55), 0 2px 10px rgba(0,0,0,.32);
+    --surface: #2b2e34;
+    --surface-2: #32363e;
+    --stroke: rgba(255,255,255,.08);
+    --stroke-strong: rgba(255,255,255,.16);
+    --text: rgba(255,255,255,.90);
+    --text-2: rgba(255,255,255,.62);
+    --text-3: rgba(255,255,255,.44);
+    --accent: #60cdff;
+    --accent-hover: #7bd7ff;
+    --on-accent: #000000;
+    --accent-soft: rgba(96,205,255,.12);
+    --accent-soft-border: rgba(96,205,255,.28);
+    --subtle: rgba(255,255,255,.04);
+    --subtle-hover: rgba(255,255,255,.08);
+    --stage-bg: #171a20;
+    --stage-veil: rgba(0,0,0,.46);
+    --mock-side: #1d2026;
+    --mock-surface: #262a31;
+    --mock-text: rgba(255,255,255,.52);
+    --mock-text-strong: rgba(255,255,255,.78);
+    --mock-line: rgba(255,255,255,.07);
+    --scroll: rgba(255,255,255,.22);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 520px at 88% -8%, rgba(56,189,248,.14), transparent 62%),
+      radial-gradient(700px 420px at 0% 8%, rgba(99,102,241,.10), transparent 58%),
+      var(--page-bg);
+    color: var(--page-text);
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Segoe UI Variable Text", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 30px 24px 52px; }
+
+  .page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+  .kicker {
+    margin: 0 0 4px;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .08em;
+  }
+  .page-head h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+  .sub { margin: 8px 0 0; max-width: 700px; color: var(--page-text-2); font-size: 13px; line-height: 1.7; }
+  .theme-switch { display: inline-flex; padding: 3px; border: 1px solid var(--page-border); border-radius: 8px; background: var(--page-card); }
+  .theme-switch button {
+    border: 0; border-radius: 6px; padding: 6px 13px; background: transparent; color: var(--page-text-2); cursor: pointer; font-size: 12.5px;
+  }
+  .theme-switch button.active { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+
+  .layout { display: grid; grid-template-columns: 286px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .sidebar { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 16px; }
+  .side-card {
+    padding: 14px 14px 15px;
+    border: 1px solid var(--page-border);
+    border-radius: 10px;
+    background: var(--page-card);
+    box-shadow: 0 8px 22px rgba(15,23,42,.04);
+    backdrop-filter: blur(14px);
+  }
+  .side-card h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--page-text-2); }
+  .scenario-list { display: flex; flex-direction: column; gap: 4px; }
+  .scenario-btn {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 8px 9px; border: 1px solid transparent; border-radius: 6px;
+    background: transparent; color: var(--page-text); text-align: left; cursor: pointer; font-size: 12.5px;
+  }
+  .scenario-btn:hover { background: var(--subtle); }
+  .scenario-btn.active { background: var(--accent-soft); border-color: var(--accent-soft-border); color: var(--accent); font-weight: 600; }
+  .scenario-btn .idx { min-width: 16px; font-size: 11px; color: var(--page-text-2); font-variant-numeric: tabular-nums; }
+  .scenario-btn.active .idx { color: var(--accent); }
+
+  .rule-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 0; border-bottom: 1px solid var(--page-border); font-size: 12px;
+  }
+  .rule-row:last-of-type { border-bottom: 0; }
+  .rule-row > span:first-child { color: var(--page-text-2); flex: none; }
+  .rule-row code { padding: 2px 6px; border-radius: 4px; background: var(--subtle); color: var(--page-text); font: 11px/1.4 Consolas, "Cascadia Mono", monospace; }
+  .rule-pill {
+    padding: 2px 8px; border: 1px solid var(--accent-soft-border); border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; text-align: right;
+  }
+  .rule-note { margin: 10px 0 0; color: var(--page-text-2); font-size: 11.5px; line-height: 1.65; }
+  .side-help { margin: 0 0 10px; color: var(--page-text-2); font-size: 11.5px; line-height: 1.65; }
+  .ghost-btn {
+    width: 100%; height: 32px; border: 1px solid var(--stroke-strong); border-radius: 6px;
+    background: var(--surface); color: var(--page-text); cursor: pointer; font-size: 12.5px;
+  }
+  .ghost-btn:hover { background: var(--subtle-hover); }
+  .feedback { min-height: 18px; margin-top: 10px; color: var(--page-text-2); font-size: 11.5px; line-height: 1.55; }
+
+  .stage-wrap { min-width: 0; }
+  .stage {
+    position: relative;
+    height: 660px;
+    overflow: hidden;
+    border: 1px solid var(--page-border);
+    border-radius: 14px;
+    background: var(--stage-bg);
+    box-shadow: 0 16px 42px rgba(15,23,42,.12);
+  }
+  .stage-caption {
+    display: flex; justify-content: space-between; gap: 12px; margin-top: 10px;
+    color: var(--page-text-2); font-size: 12px;
+  }
+  .stage-caption strong { color: var(--page-text); font-weight: 600; }
+
+  .mock-app { position: absolute; inset: 0; display: grid; grid-template-columns: 176px minmax(0, 1fr); color: var(--mock-text); }
+  .mock-side { padding: 16px 10px; border-right: 1px solid var(--mock-line); background: var(--mock-side); }
+  .mock-brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 18px; color: var(--mock-text-strong); font-size: 12px; font-weight: 600; }
+  .mock-mark { width: 16px; height: 16px; flex: none; }
+  .mock-nav { display: flex; flex-direction: column; gap: 3px; }
+  .mock-nav-item { padding: 8px 10px; border-radius: 6px; font-size: 12px; }
+  .mock-nav-item.active { background: var(--subtle-hover); color: var(--mock-text-strong); font-weight: 600; }
+  .mock-main { padding: 22px 24px; }
+  .mock-banner {
+    position: relative; height: 132px; overflow: hidden; border-radius: 10px;
+    background:
+      radial-gradient(240px 130px at 82% 44%, rgba(56,189,248,.34), transparent 68%),
+      linear-gradient(120deg, #0a0f24, #111b3e 58%, #0c1230);
+  }
+  .mock-banner-copy { position: absolute; left: 22px; top: 40px; display: flex; flex-direction: column; gap: 6px; color: #f8fafc; }
+  .mock-banner-copy span { font-size: 18px; font-weight: 700; }
+  .mock-banner-copy small { font-size: 9px; letter-spacing: 2.4px; color: #9fb3d9; }
+  .mock-banner-mark { position: absolute; right: 34px; top: 28px; width: 76px; height: 76px; opacity: .9; }
+  .mock-heading { width: 34%; height: 12px; margin: 20px 0 12px; border-radius: 6px; background: var(--mock-line); }
+  .mock-pills { display: flex; gap: 8px; }
+  .mock-pill { width: 72px; height: 22px; border-radius: 11px; background: var(--mock-surface); border: 1px solid var(--mock-line); }
+  .mock-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .mock-card { height: 72px; border: 1px solid var(--mock-line); border-radius: 8px; background: var(--mock-surface); }
+  .veil { position: absolute; inset: 0; background: var(--stage-veil); backdrop-filter: blur(1.5px); }
+
+  .modal {
+    position: absolute; left: 50%; top: 50%; z-index: 2;
+    width: min(560px, calc(100% - 40px));
+    max-height: calc(100% - 44px);
+    display: flex; flex-direction: column; overflow: hidden;
+    border: 1px solid var(--window-border);
+    border-radius: 8px;
+    background: var(--window-bg);
+    box-shadow: var(--window-shadow);
+    transform: translate(-50%, -50%);
+    transition: opacity .16s ease, transform .16s ease;
+  }
+  .modal.is-closed { opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, -47%) scale(.985); }
+
+  .titlebar {
+    flex: none; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px;
+  }
+  .titlebar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .app-mark { width: 16px; height: 16px; flex: none; }
+  .titlebar-title { overflow: hidden; color: var(--text-2); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px;
+    margin-left: auto; border: 0; border-radius: 4px; background: transparent; color: var(--text-2);
+    cursor: pointer; font-size: 17px; line-height: 1;
+  }
+  .icon-btn:hover { background: var(--subtle-hover); color: var(--text); }
+
+  .modal-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 22px; scrollbar-color: var(--scroll) transparent; }
+  .modal-body::-webkit-scrollbar { width: 8px; }
+  .modal-body::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 8px; background: var(--scroll); background-clip: padding-box; }
+  .media {
+    width: 100%; aspect-ratio: 16 / 9; margin-top: 4px; overflow: hidden; border-radius: 8px;
+    background: #0a0f24; box-shadow: inset 0 0 0 1px var(--window-border);
+  }
+  .media svg { display: block; width: 100%; height: 100%; }
+  .content { padding: 14px 0 3px; }
+  .content.is-empty { display: none; }
+  .eyebrow {
+    display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--accent-soft-border);
+    border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600;
+  }
+  .modal-title { margin: 9px 0 0; color: var(--text); font-size: 20px; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
+  .body { margin: 9px 0 0; color: var(--text-2); font-size: 13px; line-height: 1.72; }
+  .body p { margin: 0 0 9px; }
+  .body p:last-child { margin-bottom: 0; }
+  .body strong { color: var(--text); font-weight: 600; }
+
+  .modal-footer {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 14px 22px 18px; border-top: 1px solid var(--window-border); background: var(--window-bg);
+  }
+  .footer-left { min-height: 20px; display: flex; align-items: center; gap: 9px; color: var(--text-3); font-size: 12px; }
+  .queue-index { font-variant-numeric: tabular-nums; }
+  .queue-dots { display: inline-flex; gap: 4px; }
+  .queue-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--stroke-strong); }
+  .queue-dot.active { width: 13px; border-radius: 3px; background: var(--accent); }
+  .actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 16px; border: 1px solid transparent; border-radius: 4px;
+    cursor: pointer; font-size: 13px; font-weight: 500; white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: var(--on-accent); }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { border-color: var(--stroke-strong); background: var(--surface); color: var(--text); }
+  .btn-secondary:hover { background: var(--subtle-hover); }
+  .btn .btn-icon { width: 13px; height: 13px; flex: none; }
+
+  .closed-hint { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; }
+  .closed-hint[hidden] { display: none; }
+  .closed-card {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--page-border);
+    border-radius: 8px; background: var(--page-card); color: var(--page-text); font-size: 12.5px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.12);
+  }
+  .closed-card button {
+    height: 28px; padding: 0 12px; border: 1px solid var(--stroke-strong); border-radius: 4px;
+    background: var(--surface); color: var(--page-text); cursor: pointer; font-size: 12px;
+  }
+
+  .specs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 26px; }
+  .spec-card {
+    padding: 16px 18px; border: 1px solid var(--page-border); border-radius: 10px;
+    background: var(--page-card); box-shadow: 0 8px 22px rgba(15,23,42,.04);
+  }
+  .spec-card h3 { margin: 0; font-size: 13px; font-weight: 600; }
+  .spec-card p, .spec-card li { color: var(--page-text-2); font-size: 12.5px; line-height: 1.75; }
+  .spec-card ul { margin: 10px 0 0; padding-left: 18px; }
+  .spec-card li { margin-bottom: 5px; }
+  .spec-card li::marker { color: var(--accent); }
+  .spec-card code {
+    padding: 1px 5px; border-radius: 4px; background: var(--subtle); color: var(--page-text);
+    font: 11px/1.4 Consolas, "Cascadia Mono", monospace;
+  }
+  .spec-wide { grid-column: 1 / -1; }
+  .code-sample {
+    margin: 10px 0 0; padding: 12px 14px; overflow: auto; border: 1px solid var(--page-border);
+    border-radius: 8px; background: var(--subtle); color: var(--page-text);
+    font: 11.5px/1.65 Consolas, "Cascadia Mono", monospace; white-space: pre;
+  }
+  .spec-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 18px; margin-top: 10px; }
+  .spec-pair h4 { margin: 0 0 4px; font-size: 12px; color: var(--page-text); font-weight: 600; }
+  .spec-pair p { margin: 0; }
+
+  .page-foot { margin-top: 22px; color: var(--page-text-2); font-size: 11.5px; line-height: 1.7; }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .specs { grid-template-columns: 1fr; }
+    .stage { height: 620px; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 20px 14px 36px; }
+    .page-head { flex-direction: column; }
+    .mock-app { grid-template-columns: 120px minmax(0,1fr); }
+    .mock-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .spec-pair { grid-template-columns: 1fr; }
+    .modal-footer { align-items: flex-end; flex-direction: column; }
+    .actions { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .modal { transition: none; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="brandMark" x1="14" y1="8" x2="114" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5EEAD4"/>
+      <stop offset="0.55" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#6366F1"/>
+    </linearGradient>
+    <symbol id="brandStar" viewBox="0 0 128 128">
+      <path d="M64 6 Q72.7 55.3 122 64 Q72.7 72.7 64 122 Q55.3 72.7 6 64 Q55.3 55.3 64 6 Z" fill="url(#brandMark)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="page">
+  <header class="page-head">
+    <div>
+      <p class="kicker">启动公告 · UI 设计稿</p>
+      <h1>启动时公告弹窗</h1>
+      <p class="sub">
+        对齐当前 WPF-UI Fluent 风格：正文可为文字、图片或图文组合，底部只保留“关闭”，或增加一个调用系统浏览器的外链按钮。
+        频率与版本条件由公告文件和本地状态控制，不在弹窗里增加配置项。
+      </p>
+    </div>
+    <div class="theme-switch" role="group" aria-label="主题">
+      <button type="button" data-theme-btn="light" class="active">浅色</button>
+      <button type="button" data-theme-btn="dark">深色</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="side-card">
+        <h2>展示场景</h2>
+        <div class="scenario-list" id="scenarioList"></div>
+      </section>
+
+      <section class="side-card">
+        <h2>规则模拟</h2>
+        <div class="rule-row"><span>当前版本</span><code>v4.0.0.0</code></div>
+        <div class="rule-row"><span>版本条件</span><code id="ruleVersion">—</code></div>
+        <div class="rule-row"><span>弹出频率</span><span class="rule-pill" id="ruleFrequency">—</span></div>
+        <div class="rule-row"><span>内容形态</span><span id="ruleContent">—</span></div>
+        <div class="rule-row"><span>动作</span><span id="ruleAction">—</span></div>
+        <p class="rule-note">规则由公告文件决定：版本不匹配或次数用尽时不弹；弹窗本身不显示版本/频率设置。</p>
+      </section>
+
+      <section class="side-card">
+        <h2>演示控制</h2>
+        <p class="side-help">点击弹窗右上角 ×、底部“关闭”、外链按钮或“下一条”查看交互反馈。按 Esc 也可以关闭弹窗。</p>
+        <button type="button" id="reopenBtn" class="ghost-btn" hidden>重新显示弹窗</button>
+        <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+      </section>
+    </aside>
+
+    <section class="stage-wrap">
+      <div class="stage" id="stage">
+        <div class="mock-app" aria-hidden="true">
+          <div class="mock-side">
+            <div class="mock-brand">
+              <svg class="mock-mark"><use href="#brandStar"/></svg>
+              <span>新伊甸漫游指南</span>
+            </div>
+            <div class="mock-nav">
+              <div class="mock-nav-item active">主页</div>
+              <div class="mock-nav-item">角色</div>
+              <div class="mock-nav-item">市场</div>
+              <div class="mock-nav-item">工业</div>
+              <div class="mock-nav-item">频道</div>
+              <div class="mock-nav-item">设置</div>
+            </div>
+          </div>
+          <div class="mock-main">
+            <div class="mock-banner">
+              <div class="mock-banner-copy">
+                <span>新伊甸漫游指南</span>
+                <small>THE GUIDE TO THE NEW EDEN</small>
+              </div>
+              <svg class="mock-banner-mark"><use href="#brandStar"/></svg>
+            </div>
+            <div class="mock-heading"></div>
+            <div class="mock-pills">
+              <div class="mock-pill"></div><div class="mock-pill"></div><div class="mock-pill"></div>
+            </div>
+            <div class="mock-grid">
+              <div class="mock-card"></div><div class="mock-card"></div><div class="mock-card"></div>
+              <div class="mock-card"></div><div class="mock-card"></div><div class="mock-card"></div>
+            </div>
+          </div>
+        </div>
+        <div class="veil"></div>
+
+        <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+          <div class="titlebar">
+            <div class="titlebar-left">
+              <svg class="app-mark" aria-hidden="true"><use href="#brandStar"/></svg>
+              <span class="titlebar-title">新伊甸漫游指南</span>
+            </div>
+            <button type="button" class="icon-btn titlebar-close" id="titleClose" aria-label="关闭公告" title="关闭">×</button>
+          </div>
+
+          <div class="modal-body" id="modalBody">
+            <div class="media" id="media" hidden></div>
+            <div class="content" id="content">
+              <span class="eyebrow" id="tag"></span>
+              <h2 class="modal-title" id="modalTitle"></h2>
+              <div class="body" id="modalText"></div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <div class="footer-left" id="queueInfo"></div>
+            <div class="actions" id="actions"></div>
+          </div>
+        </div>
+
+        <div class="closed-hint" id="closedHint" hidden>
+          <div class="closed-card">
+            <span>公告已关闭（演示）</span>
+            <button type="button" id="reopenStage">重新显示</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-caption">
+        <span>当前场景：<strong id="currentScenarioName">—</strong></span>
+        <span>弹窗标准宽度 560px · 内容区可滚动 · 底部按钮固定</span>
+      </div>
+    </section>
+  </main>
+
+  <section class="specs">
+    <article class="spec-card">
+      <h3>窗口与布局</h3>
+      <ul>
+        <li>标准宽度 <code>560px</code>，窄屏自适应为侧边留白 20px；最大高度跟随当前窗口，内容区内部滚动。</li>
+        <li>标题栏 <code>34px</code>：应用图标 + 应用名 +「公告」标签 + 关闭按钮。</li>
+        <li>内容区左右留白 <code>22px</code>；标题 <code>20px / Semibold</code>，正文 <code>13px / 1.72</code>。</li>
+        <li>图片圆角 <code>8px</code>；图片区域固定 <code>16:9</code>（约 <code>516×290</code>），图文公告和纯图片公告统一按同一比例制作海报。</li>
+        <li>底部按钮栏固定，高 <code>32px</code> 的按钮右对齐；主按钮使用主题强调色，次按钮使用描边样式。</li>
+      </ul>
+    </article>
+
+    <article class="spec-card">
+      <h3>内容形态</h3>
+      <ul>
+        <li><strong>纯文字</strong>：标签（可选）+ 标题 + 正文；通知型底部只有一个“关闭”按钮。</li>
+        <li><strong>纯图片</strong>：仅展示图片，标题栏与底部仍保留关闭入口；可配置外链按钮。</li>
+        <li><strong>图文</strong>：图片在上，标题和正文在下；图片加载失败时自动降级为纯文字。</li>
+        <li><strong>图片适配</strong>：默认 <code>cover</code> 裁切铺满不留空边；可指定 <code>imageFit: contain</code> 保留整张图片并在比例不一致时留白。</li>
+        <li><strong>主题图片</strong>：<code>imageLight</code> / <code>imageDark</code> 分别随浅色/深色主题使用；未设置时回退到通用 <code>image</code>。</li>
+        <li><strong>多图回退</strong>：每个图片字段可配置多张图，按顺序尝试；当前图加载失败自动加载下一张。</li>
+        <li><strong>多语言内容</strong>：<code>languages</code> 字典键为软件语言枚举字符串，例如 <code>zh-CN</code>、<code>en-US</code>，可自由扩展；当前语言未匹配时先回退 <code>en-US</code>，再回退 <code>zh-CN</code>。</li>
+        <li><strong>纯图片加载失败</strong>：整条公告跳过展示，不弹空白窗口。</li>
+        <li><strong>长文本</strong>：内容区独立滚动，底部按钮始终固定可见。</li>
+      </ul>
+    </article>
+
+    <article class="spec-card">
+      <h3>动作类型</h3>
+      <ul>
+        <li><strong>通知型</strong>：只有一个“关闭”按钮；右上角 ×、Esc、Alt+F4 与“关闭”等价。</li>
+        <li><strong>外链型</strong>：“关闭”为次按钮，“查看详情”为主按钮并带外链图标；点击调用系统默认浏览器。</li>
+        <li>外链只允许 <code>http/https</code>；链接文字可由公告文件覆盖，默认“查看详情”。</li>
+        <li><strong>不再显示选项</strong>：默认不显示；公告设置 <code>allowDontShowAgain</code> 后，仅在该公告允许时显示“不再显示此公告”复选框。</li>
+      </ul>
+    </article>
+
+    <article class="spec-card">
+      <h3>频率与版本条件</h3>
+      <ul>
+        <li><strong>最多 N 次</strong>：达到展示次数上限后不再展示。</li>
+        <li><strong>每 N 次启动一次</strong>：按启动次数间隔控制频率。</li>
+        <li><strong>精确版本</strong>：仅指定版本（如 <code>4.0.0.0</code>）展示。</li>
+        <li><strong>大版本</strong>：指定 <code>4</code> / <code>4.*</code>，覆盖 4.x 所有新版本。</li>
+        <li><strong>版本区间</strong>：指定起始/结束版本，支持“某版本之后、某版本之前”。</li>
+        <li><strong>截止时间</strong>：填写 <code>expiresAt</code> 后，超过该时间不再展示；不填写表示长期有效。</li>
+      </ul>
+    </article>
+
+    <article class="spec-card">
+      <h3>启动表现</h3>
+      <ul>
+        <li>主窗口显示后再异步拉取 Gitee 公告文件，不阻塞启动；超时或失败静默忽略。</li>
+        <li>先按版本条件与频率规则过滤，再按公告顺序/优先级展示。</li>
+        <li>公告实际展示时记录展示次数；达到上限或超过截止时间后不再展示。</li>
+        <li>多条匹配公告可排队逐条展示，左下角显示「1 / 3」；每条公告独立记录状态。</li>
+      </ul>
+    </article>
+
+    <article class="spec-card">
+      <h3>交互与无障碍</h3>
+      <ul>
+        <li><kbd>Esc</kbd> 关闭，<kbd>Enter</kbd> 触发主操作，Tab 焦点顺序为“关闭 → 主操作”。</li>
+        <li>外链按钮有外链图标与“将在系统浏览器打开”的提示。</li>
+        <li>纯图片公告提供与正文等价的图片描述；内容区滚动条清晰可见。</li>
+        <li>弹窗出现采用轻微淡入/位移，遵守系统“减少动态效果”设置。</li>
+      </ul>
+    </article>
+
+    <article class="spec-card spec-wide">
+      <h3>公告文件字段建议（示意，最终以实现为准）</h3>
+      <div class="spec-pair">
+        <div>
+          <h4>内容与动作</h4>
+          <p><code>id</code> 唯一标识（用于频率/已读记录）；<code>languages</code> 按语言代码分组保存标签、标题、正文、图片和外链按钮文字；<code>linkUrl</code> 等为通用字段。</p>
+        </div>
+        <div>
+          <h4>生效条件</h4>
+          <p><code>version</code> 支持精确版本、大版本、区间；<code>frequency</code> 支持最多 N 次（<code>maxShows</code>）与每 N 次启动（<code>everyNLaunches</code>）；<code>priority</code> 控制多条公告顺序。</p>
+        </div>
+      </div>
+      <pre class="code-sample">{
+  "id": "release-4-0",
+  "languages": {
+    "zh-CN": {
+      "tag": "版本公告",
+      "title": "《新伊甸漫游指南》4.0 正式版发布",
+      "body": ["新版本已发布，感谢大家一直以来的支持……"],
+      "image": ["https://gitee.com/.../banner.png"],
+      "imageLight": ["https://gitee.com/.../banner-light.png"],
+      "imageDark": ["https://gitee.com/.../banner-dark.png"],
+      "linkText": "查看更新内容"
+    },
+    "en-US": {
+      "tag": "Release",
+      "title": "The Guide to the New Eden 4.0",
+      "body": ["Version 4.0 is now available."],
+      "imageLight": ["https://gitee.com/.../banner-light-en.png"],
+      "imageDark": ["https://gitee.com/.../banner-dark-en.png"]
+    }
+  },
+  "imageFit": "cover",
+  "linkUrl": "https://gitee.com/qedsd/TheGuideToTheNewEden/releases",
+  "allowDontShowAgain": true,
+  "expiresAt": "2026-12-31T23:59:59+08:00",
+  "version": { "major": 4 },
+  "frequency": { "mode": "maxShows", "count": 1 },
+  "priority": 10
+}</pre>
+    </article>
+  </section>
+
+  <footer class="page-foot">
+    说明：本文件是交互预览稿，按钮的“外链”行为只显示演示反馈，不会真的打开浏览器。实际 WPF 实现使用现有 FluentWindow 风格、异步拉取 Gitee 原始文件，状态记录与版本比较复用更新服务同类逻辑。
+  </footer>
+</div>
+
+<script>
+(function () {
+  const scenarios = [
+    {
+      id: 'text-notice',
+      name: '文字通知',
+      tag: '系统公告',
+      title: '关于 4.0 版本启动公告的说明',
+      body: [
+        '《新伊甸漫游指南》4.0 版本已经发布，感谢大家一直以来的支持与反馈。',
+        '本次更新包含市场行情概览、制造计划优化与多项稳定性修复。启动时如收到本公告，可在确认阅读后关闭。'
+      ],
+      image: false,
+      link: false,
+      ruleVersion: 'v4.0.0.0 及以上',
+      frequency: '最多 1 次',
+      content: '纯文字',
+      action: '仅关闭'
+    },
+    {
+      id: 'text-link',
+      name: '文字 + 外链',
+      tag: '版本公告',
+      title: '《新伊甸漫游指南》4.0 正式版发布',
+      body: [
+        '新版本带来全新的市场行情概览、制造计划结果页与更完善的多开体验。',
+        '完整更新说明、已知问题与下载方式请前往发布页面查看。'
+      ],
+      image: false,
+      link: true,
+      linkText: '查看更新内容',
+      linkUrl: 'https://gitee.com/qedsd/TheGuideToTheNewEden/releases',
+      ruleVersion: 'v4.*',
+      frequency: '最多 1 次',
+      content: '纯文字',
+      action: '外链'
+    },
+    {
+      id: 'image-notice',
+      name: '图文通知',
+      tag: '活动公告',
+      title: '星图探索活动开启',
+      body: [
+        '活动期间完成指定星图探索任务，即可领取对应奖励。',
+        '点击“关闭”后本次公告不会再次弹出。'
+      ],
+      image: true,
+      imageVariant: 'hero',
+      link: false,
+      ruleVersion: 'v4.0.0.0 ~ v4.1.0.0',
+      frequency: '只展示 3 次',
+      content: '图片 + 文字',
+      action: '仅关闭'
+    },
+    {
+      id: 'image-link',
+      name: '图文 + 外链',
+      tag: '版本公告',
+      title: '新伊甸漫游指南 4.0 正式发布',
+      body: [
+        '全新的星图体验、更清晰的市场行情与更稳定的多开支持已经上线。',
+        '查看完整更新日志与详细说明。'
+      ],
+      image: true,
+      imageVariant: 'hero',
+      link: true,
+      linkText: '查看更新内容',
+      linkUrl: 'https://gitee.com/qedsd/TheGuideToTheNewEden/releases',
+      ruleVersion: 'v4.*',
+      frequency: '最多 1 次',
+      content: '图片 + 文字',
+      action: '外链'
+    },
+    {
+      id: 'image-only',
+      name: '纯图片广告',
+      tag: '',
+      title: '',
+      body: [],
+      image: true,
+      imageVariant: 'ad',
+      imageOnly: true,
+      link: false,
+      ruleVersion: 'v4.0.0.0 及以上',
+      frequency: '最多 1 次',
+      content: '纯图片',
+      action: '仅关闭'
+    },
+    {
+      id: 'image-link-only',
+      name: '纯图片 + 外链',
+      tag: '',
+      title: '',
+      body: [],
+      image: true,
+      imageVariant: 'ad',
+      imageOnly: true,
+      link: true,
+      linkText: '查看详情',
+      linkUrl: 'https://gitee.com/qedsd/TheGuideToTheNewEden',
+      ruleVersion: 'v4.*',
+      frequency: '每 3 次启动展示一次',
+      content: '纯图片',
+      action: '外链'
+    },
+    {
+      id: 'long-text',
+      name: '长文滚动',
+      tag: '使用说明',
+      title: '关于启动公告功能的说明',
+      body: [
+        '启动公告用于在不打断主流程的前提下，向用户同步版本更新、重要活动与需要提前知晓的注意事项。',
+        '公告内容从 Gitee 仓库中的公告文件获取，应用启动完成后在后台静默拉取，不阻塞主窗口显示。网络不可用或获取失败时不会弹出任何提醒。',
+        '如果公告内容较长，弹窗内容区会独立滚动，底部操作栏始终保持固定，用户可以随时关闭。',
+        '发布方可以按版本号限制公告的生效范围，也可以限制弹出频率。最多展示 N 次的公告会在每次实际展示时累计次数，达到上限后不再展示。',
+        '如果同一次启动匹配到多条公告，将按照文件中的顺序或优先级逐条展示，每条公告的记录相互独立。',
+        '最后，公告文件中的外部链接会在用户点击按钮后交给系统默认浏览器打开，应用内不会加载网页内容。'
+      ],
+      image: false,
+      link: false,
+      ruleVersion: 'v4.0.0.0 及以上',
+      frequency: '最多 1 次',
+      content: '长文本',
+      action: '仅关闭'
+    },
+    {
+      id: 'queue',
+      name: '多公告队列',
+      queue: [
+        {
+          tag: '公告 1 / 3',
+          title: '近期常见问题修复说明',
+          body: ['修复了市场页在切换物品时偶发的订单空白问题，并优化了历史行情的加载速度。'],
+          ruleVersion: 'v4.*',
+          frequency: '逐条展示',
+          content: '纯文字',
+          action: '下一条 / 关闭'
+        },
+        {
+          tag: '公告 2 / 3',
+          title: '制造计划结果页优化',
+          body: ['结果页现在可以更清楚地查看材料、时间和成本汇总；保存的计划会保留上次的计算结果。'],
+          ruleVersion: 'v4.*',
+          frequency: '逐条展示',
+          content: '纯文字',
+          action: '下一条 / 关闭'
+        },
+        {
+          tag: '公告 3 / 3',
+          title: '感谢支持',
+          body: ['感谢大家持续反馈问题与建议，更多功能正在持续更新中。'],
+          ruleVersion: 'v4.*',
+          frequency: '逐条展示',
+          content: '纯文字',
+          action: '关闭'
+        }
+      ],
+      ruleVersion: 'v4.*',
+      frequency: '逐条展示',
+      content: '纯文字',
+      action: '下一条 / 关闭'
+    }
+  ];
+
+  const state = {
+    scenarioId: 'image-link',
+    queueIndex: 0,
+    closed: false
+  };
+
+  const els = {
+    list: document.getElementById('scenarioList'),
+    modal: document.getElementById('modal'),
+    media: document.getElementById('media'),
+    content: document.getElementById('content'),
+    tag: document.getElementById('tag'),
+    title: document.getElementById('modalTitle'),
+    text: document.getElementById('modalText'),
+    actions: document.getElementById('actions'),
+    queueInfo: document.getElementById('queueInfo'),
+    titleClose: document.getElementById('titleClose'),
+    closedHint: document.getElementById('closedHint'),
+    reopenBtn: document.getElementById('reopenBtn'),
+    reopenStage: document.getElementById('reopenStage'),
+    feedback: document.getElementById('feedback'),
+    currentName: document.getElementById('currentScenarioName'),
+    ruleVersion: document.getElementById('ruleVersion'),
+    ruleFrequency: document.getElementById('ruleFrequency'),
+    ruleContent: document.getElementById('ruleContent'),
+    ruleAction: document.getElementById('ruleAction')
+  };
+
+  function currentScenario() {
+    return scenarios.find(s => s.id === state.scenarioId) || scenarios[0];
+  }
+
+  function currentContent() {
+    const scenario = currentScenario();
+    if (scenario.queue) {
+      const item = scenario.queue[state.queueIndex] || scenario.queue[0];
+      return {
+        ...scenario,
+        ...item,
+        queueTotal: scenario.queue.length,
+        queueIndex: state.queueIndex
+      };
+    }
+    return scenario;
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function artSvg(withText) {
+    const text = withText ? `
+      <g font-family="Segoe UI, Microsoft YaHei, sans-serif">
+        <text x="38" y="84" font-size="11" letter-spacing="3.4" fill="#BAE6FD">THE GUIDE TO THE NEW EDEN</text>
+        <text x="36" y="128" font-size="30" font-weight="700" fill="#F8FAFC">新伊甸漫游指南</text>
+        <text x="38" y="160" font-size="17" font-weight="600" fill="#A5F3FC">4.0 正式发布</text>
+      </g>` : '';
+    const stars = [
+      [58, 34, 1.4, .8], [122, 112, 1.1, .6], [166, 46, 1.6, .7], [252, 28, 1.2, .8],
+      [300, 176, 1.4, .55], [372, 54, 1.0, .7], [430, 202, 1.2, .5], [530, 34, 1.6, .8],
+      [565, 174, 1.1, .65], [506, 94, 1.0, .55], [210, 202, 1.2, .5], [330, 108, 1.1, .45]
+    ].map(([x, y, r, o]) => `<circle cx="${x}" cy="${y}" r="${r}" opacity="${o}"/>`).join('');
+    return `<svg viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="公告配图示例：深蓝星空中带渐变罗盘星的宣传图">
+      <defs>
+        <linearGradient id="artBg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#0A0F24"/><stop offset=".55" stop-color="#111B3E"/><stop offset="1" stop-color="#0C1230"/>
+        </linearGradient>
+        <radialGradient id="artGlow" cx="78%" cy="38%" r="55%">
+          <stop offset="0" stop-color="#38BDF8" stop-opacity=".38"/><stop offset=".6" stop-color="#6366F1" stop-opacity=".12"/><stop offset="1" stop-color="#6366F1" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="artMark" x1="14" y1="8" x2="114" y2="118" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#5EEAD4"/><stop offset=".55" stop-color="#38BDF8"/><stop offset="1" stop-color="#6366F1"/>
+        </linearGradient>
+      </defs>
+      <rect width="600" height="240" fill="url(#artBg)"/>
+      <rect width="600" height="240" fill="url(#artGlow)"/>
+      <g fill="#FFFFFF" opacity=".9">${stars}</g>
+      <g fill="none" stroke="#38BDF8">
+        <circle cx="472" cy="118" r="64" stroke-width="1.2" opacity=".45"/>
+        <circle cx="472" cy="118" r="98" stroke-width="1" opacity=".20"/>
+        <path d="M310 166 C378 122 444 164 600 92" stroke-width="1.2" opacity=".26"/>
+        <path d="M286 200 C374 158 476 194 600 128" stroke-width="1" opacity=".18"/>
+      </g>
+      <path d="M472 54 Q480.7 109.3 536 118 Q480.7 126.7 472 182 Q463.3 126.7 408 118 Q463.3 109.3 472 54 Z" fill="url(#artMark)" opacity=".95"/>
+      <path d="M472 78 Q476.6 113.4 512 118 Q476.6 122.6 472 158 Q467.4 122.6 432 118 Q467.4 113.4 472 78 Z" fill="#0A0F24" opacity=".28"/>
+      ${text}
+    </svg>`;
+  }
+
+  function iconSvgExternal() {
+    return '<svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3 7 9"/><path d="M11 8.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3.5"/></svg>';
+  }
+
+  function ruleIconSvg() {
+    return '<svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
+  }
+
+  function renderScenarioList() {
+    els.list.innerHTML = scenarios.map((scenario, index) => `
+      <button type="button" class="scenario-btn${scenario.id === state.scenarioId ? ' active' : ''}" data-scenario="${scenario.id}">
+        <span class="idx">${String(index + 1).padStart(2, '0')}</span>
+        <span>${escapeHtml(scenario.name)}</span>
+      </button>`).join('');
+  }
+
+  function renderModal() {
+    const scenario = currentScenario();
+    const content = currentContent();
+    const hasText = !!(content.tag || content.title || (content.body && content.body.length));
+    state.closed = false;
+
+    els.modal.classList.remove('is-closed');
+    els.closedHint.hidden = true;
+    els.reopenBtn.hidden = true;
+
+    els.currentName.textContent = scenario.name;
+
+    els.ruleVersion.textContent = content.ruleVersion || '—';
+    els.ruleFrequency.textContent = content.frequency || '—';
+    els.ruleContent.textContent = content.content || '—';
+    els.ruleAction.textContent = content.action || '—';
+
+    els.tag.textContent = content.tag || '';
+    els.tag.hidden = !content.tag;
+    els.title.textContent = content.title || '';
+    els.title.hidden = !content.title;
+    els.text.innerHTML = (content.body || []).map(p => `<p>${escapeHtml(p)}</p>`).join('');
+    els.text.hidden = !(content.body && content.body.length);
+    els.content.classList.toggle('is-empty', !hasText);
+
+    els.media.hidden = !content.image;
+    els.media.classList.toggle('image-only', !!content.imageOnly);
+    if (content.image) {
+      els.media.innerHTML = artSvg(content.imageVariant === 'ad');
+    } else {
+      els.media.innerHTML = '';
+    }
+
+    if (content.queueTotal) {
+      const dots = content.queueTotal > 8
+        ? ''
+        : content.queue.map((_, index) => `<span class="queue-dot${index === content.queueIndex ? ' active' : ''}"></span>`).join('');
+      els.queueInfo.innerHTML = `<span class="queue-index">公告 ${content.queueIndex + 1} / ${content.queueTotal}</span><span class="queue-dots">${dots}</span>`;
+    } else {
+      els.queueInfo.innerHTML = '';
+    }
+
+    const buttons = [];
+    if (content.queueTotal) {
+      if (content.queueIndex < content.queueTotal - 1) {
+        buttons.push('<button type="button" class="btn btn-secondary" data-action="close">关闭</button>');
+        buttons.push('<button type="button" class="btn btn-primary" data-action="next">下一条</button>');
+      } else {
+        buttons.push('<button type="button" class="btn btn-primary" data-action="close">关闭</button>');
+      }
+    } else if (content.link) {
+      buttons.push('<button type="button" class="btn btn-secondary" data-action="close">关闭</button>');
+      buttons.push(`<button type="button" class="btn btn-primary" data-action="link" title="将在系统默认浏览器打开">${iconSvgExternal()}${escapeHtml(content.linkText || '查看详情')}</button>`);
+    } else {
+      buttons.push('<button type="button" class="btn btn-primary" data-action="close">关闭</button>');
+    }
+    els.actions.innerHTML = buttons.join('');
+    els.feedback.textContent = '';
+  }
+
+  function closeModal() {
+    state.closed = true;
+    els.modal.classList.add('is-closed');
+    els.closedHint.hidden = false;
+    els.reopenBtn.hidden = false;
+    els.feedback.textContent = '演示：公告已关闭。真实实现会按公告规则记录“已关闭 / 已读 / 展示次数”。';
+  }
+
+  function reopenModal() {
+    renderModal();
+  }
+
+  function selectScenario(id) {
+    state.scenarioId = id;
+    state.queueIndex = 0;
+    renderScenarioList();
+    renderModal();
+  }
+
+  document.getElementById('scenarioList').addEventListener('click', event => {
+    const button = event.target.closest('button[data-scenario]');
+    if (button) {
+      selectScenario(button.dataset.scenario);
+    }
+  });
+
+  els.actions.addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) {
+      return;
+    }
+
+    const action = button.dataset.action;
+    const content = currentContent();
+    if (action === 'close') {
+      closeModal();
+    } else if (action === 'next') {
+      state.queueIndex = Math.min(state.queueIndex + 1, currentScenario().queue.length - 1);
+      renderModal();
+      els.feedback.textContent = `演示：已切换到下一条公告（${state.queueIndex + 1} / ${currentScenario().queue.length}）。`;
+    } else if (action === 'link') {
+      els.feedback.textContent = `演示：实际实现会调用系统默认浏览器打开：${content.linkUrl}`;
+    }
+  });
+
+  els.titleClose.addEventListener('click', closeModal);
+  els.reopenBtn.addEventListener('click', reopenModal);
+  els.reopenStage.addEventListener('click', reopenModal);
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !state.closed) {
+      closeModal();
+    }
+  });
+
+  document.querySelectorAll('[data-theme-btn]').forEach(button => {
+    button.addEventListener('click', () => {
+      document.documentElement.dataset.theme = button.dataset.themeBtn;
+      document.querySelectorAll('[data-theme-btn]').forEach(b => b.classList.toggle('active', b === button));
+    });
+  });
+
+  renderScenarioList();
+  renderModal();
+})();
+</script>
+</body>
+</html>

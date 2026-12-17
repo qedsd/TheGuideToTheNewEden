@@ -1,0 +1,141 @@
+<ui:FluentWindow
+    x:Class="TheGuideToTheNewEden.WPF.Views.Windows.AnnouncementWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="{DynamicResource AppDisplayName}"
+    Width="560"
+    MaxHeight="760"
+    MinWidth="480"
+    ExtendsContentIntoTitleBar="True"
+    Icon="pack://application:,,,/TheGuideToTheNewEden;component/Assets/app.ico"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False"
+    SizeToContent="Height"
+    WindowBackdropType="Mica"
+    WindowStartupLocation="CenterOwner">
+
+    <Grid TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar
+            x:Name="TitleBarHost"
+            Grid.Row="0"
+            Height="34"
+            ShowMaximize="False"
+            ShowMinimize="False"
+            Title="{DynamicResource AppDisplayName}">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="pack://application:,,,/TheGuideToTheNewEden;component/Assets/logo_32.png" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <ScrollViewer
+            x:Name="BodyScroll"
+            Grid.Row="1"
+            MaxHeight="480"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="22,0,22,0">
+                <Border
+                    x:Name="MediaHost"
+                    Height="290"
+                    Margin="0,4,0,0"
+                    Background="#0A0F24"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    ClipToBounds="True"
+                    CornerRadius="8"
+                    Visibility="Collapsed">
+                    <Border
+                        x:Name="ImageLayer"
+                        Background="Transparent"
+                        CornerRadius="7" />
+                </Border>
+
+                <StackPanel
+                    x:Name="TextContent"
+                    Margin="0,14,0,3">
+                    <Border
+                        x:Name="TagBorder"
+                        Padding="8,2"
+                        HorizontalAlignment="Left"
+                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="999"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="TagText"
+                            FontSize="11"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource SystemAccentColorPrimaryBrush}" />
+                    </Border>
+                    <TextBlock
+                        x:Name="TitleText"
+                        Margin="0,9,0,0"
+                        FontSize="20"
+                        FontWeight="SemiBold"
+                        TextWrapping="Wrap"
+                        Visibility="Collapsed" />
+                    <StackPanel
+                        x:Name="BodyPanel"
+                        Margin="0,9,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border
+            Grid.Row="2"
+            Padding="22,14,22,18"
+            BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="0,1,0,0">
+            <DockPanel>
+                <StackPanel
+                    x:Name="QueuePanel"
+                    Margin="0,0,12,0"
+                    DockPanel.Dock="Left"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center" />
+                <CheckBox
+                    x:Name="DontShowAgainCheckBox"
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    Content="{DynamicResource AnnouncementWindow_DontShowAgain}"
+                    FontSize="12"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Visibility="Collapsed" />
+                <StackPanel
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal">
+                    <ui:Button
+                        x:Name="CloseButton"
+                        Margin="0,0,8,0"
+                        Click="OnCloseButtonClick"
+                        Content="{DynamicResource General_Close}" />
+                    <ui:Button
+                        x:Name="LinkButton"
+                        Margin="0,0,8,0"
+                        Appearance="Primary"
+                        Click="OnLinkButtonClick"
+                        Visibility="Collapsed">
+                        <ui:Button.Icon>
+                            <ui:SymbolIcon Symbol="Open24" />
+                        </ui:Button.Icon>
+                    </ui:Button>
+                    <ui:Button
+                        x:Name="NextButton"
+                        Appearance="Primary"
+                        Click="OnNextButtonClick"
+                        Content="{DynamicResource AnnouncementWindow_Next}"
+                        Visibility="Collapsed" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</ui:FluentWindow>
