@@ -2370,14 +2370,11 @@
     <sys:String x:Key="LinksPage_ErrorUrlInvalid">URL must start with http:// or https://</sys:String>
     <sys:String x:Key="LinksPage_Search">Search name, summary, URL or tags</sys:String>
     <sys:String x:Key="LinksPage_AllCategories">All categories</sys:String>
-    <sys:String x:Key="LinksPage_FavoritesOnly">Favorites</sys:String>
-    <sys:String x:Key="LinksPage_FavoritesOnlyTip">Show favorite links only. Star a card to favorite it; favorites stay in their category and are additionally pinned to the "Favorites" group</sys:String>
     <sys:String x:Key="LinksPage_Favorite">Add to favorites</sys:String>
     <sys:String x:Key="LinksPage_Unfavorite">Remove from favorites</sys:String>
     <sys:String x:Key="LinksPage_FavoriteGroup">Favorites</sys:String>
     <sys:String x:Key="LinksPage_FavoriteGroupTip">This group is a pinned copy: favorites also stay in their own category group, so the same card can appear twice</sys:String>
     <sys:String x:Key="LinksPage_Uncategorized">Uncategorized</sys:String>
-    <sys:String x:Key="LinksPage_Summary">{0} links, {1} shown</sys:String>
     <sys:String x:Key="LinksPage_Open">Open link</sys:String>
     <sys:String x:Key="LinksPage_CopyUrl">Copy link</sys:String>
     <sys:String x:Key="LinksPage_CopyDone">Link copied</sys:String>
@@ -2406,7 +2403,6 @@
     <sys:String x:Key="LinksPage_EmptyTip">Click "New link" to add a site, or import a Links.json from "More actions" / restore the bundled defaults.</sys:String>
     <sys:String x:Key="LinksPage_NoMatchTitle">No matching links</sys:String>
     <sys:String x:Key="LinksPage_NoMatchTip">Try another keyword, or clear the search, category and favorites filters.</sys:String>
-    <sys:String x:Key="LinksPage_JumpTip">Click to expand this category and scroll it to the top of the list</sys:String>
     <sys:String x:Key="LinksPage_ClearFilter">Clear filters</sys:String>
     <sys:String x:Key="DEDPage_Drone">Drone</sys:String>
     <sys:String x:Key="DEDPage_Serpentis">Serpentis</sys:String>

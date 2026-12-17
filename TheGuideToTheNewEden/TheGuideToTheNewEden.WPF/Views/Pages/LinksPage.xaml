@@ -7,7 +7,7 @@
     ScrollViewer.CanContentScroll="False">
 
     <!--
-        快速链接页：顶部工具栏（搜索 / 分类 / 只看收藏 / 新建 / 更多），下面是按分类分组的卡片网格。
+        快速链接页：顶部工具栏（搜索 / 分类 / 新建 / 更多），下面是按分类分组的卡片网格。
         与 WinUI 版的差异（见 REFACTORING.md「快速链接」）：
         · **卡片与跳转胶囊都不放图标**（用户要求）：页面上只有"名称 + 概述 + 分类/平台胶囊"这类文字信息。
           - 条目自带的 `IconUrl` 图片图标不用：本地图标目录没链接进本项目、网络图标又要额外引入异步图片控件与缓存，
@@ -67,45 +67,6 @@
             <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
         </Style>
 
-        <!--
-            「分类快捷跳转」的小胶囊按钮：自带模板（不 BasedOn 隐式 Button 样式），因此
-            Foreground / 悬停反馈 / 圆角都要自己写，否则会退回系统色与原生模板（§9 第 18、62 条）。
-            比卡片上的分类标签略大一点，好点。
-        -->
-        <Style x:Key="LinkJumpChip" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border
-                            x:Name="Chip"
-                            Padding="{TemplateBinding Padding}"
-                            Background="{TemplateBinding Background}"
-                            CornerRadius="4">
-                            <ContentPresenter
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Center"
-                                TextElement.Foreground="{TemplateBinding Foreground}" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <Style x:Key="LinkChipText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -122,24 +83,19 @@
     <Grid Margin="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <!--  分类快捷跳转条  -->
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!--
             ============ 工具栏 ============
             页面内不再显示标题：左侧导航已经高亮当前页（用户要求，虫洞页与后续功能同样处理）。
-            「共 N 个链接，当前显示 M 个」原来是标题右侧的统计，标题去掉后挪到本行右侧空档里：
-            它就在动作按钮左边，筛选/搜索后一眼能看到"命中了几条"，也不额外占一行高度。
+            工具栏只保留搜索、分类筛选与右侧动作按钮，不再显示统计文字与收藏快捷筛选。
         -->
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
@@ -158,32 +114,8 @@
                 ItemsSource="{Binding CategoryOptions}"
                 SelectionChanged="OnCategoryChanged" />
 
-            <ui:Button
-                x:Name="FavoriteFilterButton"
-                Grid.Column="2"
-                Margin="8,0,0,0"
-                Appearance="Transparent"
-                Click="OnFavoriteFilterClick"
-                Content="{DynamicResource LinksPage_FavoritesOnly}"
-                ToolTip="{DynamicResource LinksPage_FavoritesOnlyTip}">
-                <ui:Button.Icon>
-                    <ui:SymbolIcon x:Name="FavoriteFilterIcon" Symbol="Star24" />
-                </ui:Button.Icon>
-            </ui:Button>
-
-            <!--  统计：标题去掉后落在这里（本行右侧空档，动作按钮左边）  -->
-            <TextBlock
-                Grid.Column="3"
-                Margin="12,0,14,0"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Center"
-                FontSize="12"
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="{Binding SummaryText}"
-                TextTrimming="CharacterEllipsis" />
-
             <StackPanel
-                Grid.Column="4"
+                Grid.Column="3"
                 VerticalAlignment="Center"
                 Orientation="Horizontal">
                 <ui:Button
@@ -232,48 +164,8 @@
             </StackPanel>
         </Grid>
 
-        <!--  ============ 分类快捷跳转条（点击展开并滚动到该分组）  ============  -->
-        <ItemsControl
-            x:Name="JumpStrip"
-            Grid.Row="1"
-            Margin="0,12,0,0"
-            ItemsSource="{Binding Groups}">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <!--  横向对齐必须显式写 Left：样式不带 BasedOn 时拿不到库隐式样式的 Left，会被 Button 默认的 Stretch 拉开（§9 第 62 条）  -->
-                    <ui:Button
-                        Margin="0,0,6,4"
-                        Padding="9,3"
-                        HorizontalAlignment="Left"
-                        Click="OnJumpClick"
-                        Style="{StaticResource LinkJumpChip}"
-                        Tag="{Binding}"
-                        ToolTip="{DynamicResource LinksPage_JumpTip}">
-                        <StackPanel Orientation="Horizontal">
-                            <!--  不放图标：分类名 + 条数已足够，用户自建分类时也不会有"图标没配对"的问题  -->
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                FontSize="12"
-                                Text="{Binding Title}" />
-                            <TextBlock
-                                Margin="6,0,0,0"
-                                VerticalAlignment="Center"
-                                FontSize="11"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="{Binding CountText}" />
-                        </StackPanel>
-                    </ui:Button>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
         <!--  ============ 内容 ============  -->
-        <Grid Grid.Row="2" Margin="0,4,0,0">
+        <Grid Grid.Row="1" Margin="0,4,0,0">
             <ScrollViewer
                 x:Name="ContentScroll"
                 HorizontalScrollBarVisibility="Disabled"
@@ -490,11 +382,6 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!--
-                        「分类快捷跳转」的补白：靠后的分组下面没有足够内容时，物理上滚不到「标题贴顶」，
-                        跳转时按视口高度动态撑一段出来（高度 0 表示不需要），跳完留在原处、下次刷新归零。
-                    -->
-                    <Border x:Name="BottomSpacer" Height="0" />
                 </StackPanel>
             </ScrollViewer>
 

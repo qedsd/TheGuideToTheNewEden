@@ -9,15 +9,15 @@ using TheGuideToTheNewEden.WPF.Services.Links;
 namespace TheGuideToTheNewEden.WPF.ViewModels.Links;
 
 /// <summary>
-/// 快速链接页：数据编排（读取 / 搜索 / 分类筛选 / 只看收藏 / 分组 / 增删改与落盘）。
+/// 快速链接页：数据编排（读取 / 搜索 / 分类筛选 / 分组 / 增删改与落盘）。
 /// 界面只做绑定与交互，所有筛选规则集中在这里。
 /// </summary>
 /// <remarks>
 /// 相对 WinUI 版的增强（详见 REFACTORING.md）：
-/// ① 搜索（名称/概述/描述/地址/分类/平台/语言）与分类筛选、只看收藏；
-/// ② 收藏置顶（多分组：收藏项**同时**保留在原分类，并额外出现在最上面的「收藏」分组，所以统计要走去重）；
+/// ① 搜索（名称/概述/描述/地址/分类/平台/语言）与分类筛选；
+/// ② 收藏置顶（多分组：收藏项**同时**保留在原分类，并额外出现在最上面的「收藏」分组；非全部分类筛选时不显示收藏组）；
 /// ③ 导入/导出 Links.json、恢复默认、打开配置目录、从磁盘重载；
-/// ④ 分组可折叠、按条数排序、分类快捷跳转；卡片与跳转胶囊都不放图标（见 <see cref="LinkItemViewModel"/>）。
+/// ④ 分组可折叠、按条数排序；卡片与分类胶囊都不放图标（见 <see cref="LinkItemViewModel"/>）。
 /// </remarks>
 public sealed class LinksPageViewModel : INotifyPropertyChanged
 {
@@ -29,7 +29,6 @@ public sealed class LinksPageViewModel : INotifyPropertyChanged
 
     private string _searchText = string.Empty;
     private int _selectedCategoryIndex;
-    private bool _favoritesOnly;
     private bool _isLoaded;
 
     /// <summary>重建分类下拉项期间忽略 ComboBox 回写的 -1（清空集合会让它把选中项置空）。</summary>
@@ -44,9 +43,6 @@ public sealed class LinksPageViewModel : INotifyPropertyChanged
 
     /// <summary>分组显示序号：按条数从多到少（"常用的几组放前面"）。</summary>
     private readonly Dictionary<string, int> _groupOrder = new(StringComparer.Ordinal);
-
-    /// <summary>当前显示的去重条数（见 <see cref="VisibleCount"/>）。</summary>
-    private int _visibleCount;
 
     public LinksPageViewModel()
     {
@@ -94,22 +90,6 @@ public sealed class LinksPageViewModel : INotifyPropertyChanged
         }
     }
 
-    public bool FavoritesOnly
-    {
-        get => _favoritesOnly;
-        set
-        {
-            if (_favoritesOnly == value)
-            {
-                return;
-            }
-
-            _favoritesOnly = value;
-            OnPropertyChanged();
-            Refresh();
-        }
-    }
-
     public bool IsLoaded
     {
         get => _isLoaded;
@@ -125,26 +105,11 @@ public sealed class LinksPageViewModel : INotifyPropertyChanged
         }
     }
 
-    public int TotalCount => _all.Count;
-
-    /// <summary>
-    /// 当前显示的**去重**链接数。收藏项会同时出现在「收藏」组与原分类组（见 <see cref="Refresh"/>），
-    /// 所以不能把各组条数直接相加——那会得到"共 82 个链接，当前显示 85 个"这种自相矛盾的数字。
-    /// 在 <see cref="Refresh"/> 里算好存下来，避免每次绑定取值都跑一遍 LINQ。
-    /// </summary>
-    public int VisibleCount => _visibleCount;
-
     /// <summary>没有任何链接（连数据文件都是空的）：引导用户新建。</summary>
     public bool IsSourceEmpty => _all.Count == 0;
 
     /// <summary>有链接但当前筛选条件下一条都没匹配上。</summary>
     public bool IsFilteredEmpty => _all.Count > 0 && Groups.Count == 0;
-
-    /// <summary>是否显示「分类快捷跳转」条（有分组才显示，空态下不占位置）。</summary>
-    public bool HasJumpTargets => Groups.Count > 0;
-
-    public string SummaryText
-        => string.Format(FindString("LinksPage_Summary"), TotalCount, VisibleCount);
 
     // ---------- 载入与刷新 ----------
 
@@ -183,11 +148,6 @@ public sealed class LinksPageViewModel : INotifyPropertyChanged
     {
         IEnumerable<LinkItemViewModel> query = _all;
 
-        if (_favoritesOnly)
-        {
-            query = query.Where(p => p.IsFavorite);
-        }
-
         if (!string.IsNullOrWhiteSpace(_searchText))
         {
             var keyword = _searchText.Trim().ToLowerInvariant();
@@ -203,49 +163,35 @@ public sealed class LinksPageViewModel : INotifyPropertyChanged
         var visible = query.ToList();
         Groups.Clear();
 
-        if (_favoritesOnly)
+        // 收藏项**同时**留在原分类里（用户要求：支持"一条链接出现在多个分组"）：
+        // 「收藏」组是"置顶常用"的视图，不是把条目从分类里搬走——否则收藏多了以后原分类会"缺人"，
+        // 想按分类看全貌时信息不完整。代价是同一张卡可能出现两次（带星标，不会误认为重复数据）。
+        // 选中非「全部分类」时不再显示收藏组，只展示当前分类自己的内容。
+        if (categoryKey is null)
         {
-            // 此模式下每一条都是收藏，再分「收藏 + 分类」只会重复，直接平铺一组。
-            if (visible.Count > 0)
-            {
-                Groups.Add(CreateGroup(FindString("LinksPage_FavoriteGroup"), visible, isFavoriteGroup: true));
-            }
-        }
-        else
-        {
-            // 收藏项**同时**留在原分类里（用户要求：支持"一条链接出现在多个分组"）：
-            // 「收藏」组是"置顶常用"的视图，不是把条目从分类里搬走——否则收藏多了以后原分类会"缺人"，
-            // 想按分类看全貌时信息不完整。代价是同一张卡可能出现两次（带星标，不会误认为重复数据），
-            // 所以统计口径要走去重（见 VisibleCount）。
             var favorites = visible.Where(p => p.IsFavorite).ToList();
             if (favorites.Count > 0)
             {
                 Groups.Add(CreateGroup(FindString("LinksPage_FavoriteGroup"), favorites, isFavoriteGroup: true));
             }
-
-            // 顺序按 `_all` 里的条数从多到少（"常用的几组放前面"），**不按当前筛选结果的条数**——
-            // 否则每敲一个搜索字，分组顺序都在跳。GroupBy 保持源顺序、OrderBy 是稳定排序，
-            // 所以条数相同的分组仍维持 `Links.json` 里的先后。
-            foreach (var group in visible
-                         .GroupBy(p => p.CategoryKey)
-                         .OrderBy(p => Rank(p.Key)))
-            {
-                var items = group.ToList();
-                var title = group.Key.Length == 0
-                    ? FindString("LinksPage_Uncategorized")
-                    : items[0].CategoryDisplay ?? FindString("LinksPage_Uncategorized");
-                Groups.Add(CreateGroup(title, items));
-            }
         }
 
-        _visibleCount = Groups.SelectMany(p => p.Items).Distinct().Count();
+        // 顺序按 `_all` 里的条数从多到少（"常用的几组放前面"），**不按当前筛选结果的条数**——
+        // 否则每敲一个搜索字，分组顺序都在跳。GroupBy 保持源顺序、OrderBy 是稳定排序，
+        // 所以条数相同的分组仍维持 `Links.json` 里的先后。
+        foreach (var group in visible
+                     .GroupBy(p => p.CategoryKey)
+                     .OrderBy(p => Rank(p.Key)))
+        {
+            var items = group.ToList();
+            var title = group.Key.Length == 0
+                ? FindString("LinksPage_Uncategorized")
+                : items[0].CategoryDisplay ?? FindString("LinksPage_Uncategorized");
+            Groups.Add(CreateGroup(title, items));
+        }
 
-        OnPropertyChanged(nameof(VisibleCount));
-        OnPropertyChanged(nameof(TotalCount));
-        OnPropertyChanged(nameof(SummaryText));
         OnPropertyChanged(nameof(IsSourceEmpty));
         OnPropertyChanged(nameof(IsFilteredEmpty));
-        OnPropertyChanged(nameof(HasJumpTargets));
     }
 
     /// <summary>按 <see cref="_groupOrder"/> 取分组序号；表里没有的排到最后。</summary>

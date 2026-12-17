@@ -12,7 +12,7 @@ using TheGuideToTheNewEden.WPF.Views.Windows;
 namespace TheGuideToTheNewEden.WPF.Views.Pages;
 
 /// <summary>
-/// 快速链接页：工具栏（搜索 / 分类 / 只看收藏 / 新建 / 更多）+ 按分类分组的卡片网格。
+/// 快速链接页：工具栏（搜索 / 分类 / 新建 / 更多）+ 按分类分组的卡片网格。
 /// 对应 WinUI 版 <c>LinksPage</c>，原有操作（打开/复制/编辑/删除/新建）都在卡片右键菜单里，功能有增无减。
 /// </summary>
 public partial class LinksPage : Page
@@ -79,44 +79,6 @@ public partial class LinksPage : Page
         EmptySourceState.Visibility = _viewModel.IsSourceEmpty ? Visibility.Visible : Visibility.Collapsed;
         EmptyFilterState.Visibility = _viewModel.IsFilteredEmpty ? Visibility.Visible : Visibility.Collapsed;
         ContentScroll.Visibility = _viewModel.Groups.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        JumpStrip.Visibility = _viewModel.HasJumpTargets ? Visibility.Visible : Visibility.Collapsed;
-
-        // 数据/筛选变了就把"跳转补白"收回，免得留下上一次跳转撑出来的空白。
-        BottomSpacer.Height = 0;
-    }
-
-    /// <summary>
-    /// 「分类快捷跳转」：展开该分组，并把它对齐到**滚动区顶部**。
-    /// </summary>
-    /// <remarks>
-    /// 不能用 <c>BringIntoView()</c>：它按"最小滚动量"工作——目标在视口下方时只把它的**底边**露出来，
-    /// 观感就是"点了跳转，分组却跑到最下面"（用户实测反馈）。这里直接算出目标在内容坐标系里的位置再
-    /// <c>ScrollToVerticalOffset</c>，正负两个方向都对齐到顶。
-    /// 另外末尾几个分组下面没有足够内容、滚不到顶部，所以跳转前先按视口高度补一段高度（<see cref="BottomSpacer"/>）。
-    /// 展开只推动目标**下面**的内容，目标自己的位置不受影响，因此不必等布局，先展开再算坐标即可。
-    /// </remarks>
-    private void OnJumpClick(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.Tag is not LinkGroupViewModel group)
-        {
-            return;
-        }
-
-        group.IsExpanded = true;
-
-        if (GroupList.ItemContainerGenerator.ContainerFromItem(group) is not FrameworkElement container)
-        {
-            return;
-        }
-
-        // 补白：让"目标标题贴顶"在靠后的分组上也做得到。
-        BottomSpacer.Height = Math.Max(0, ContentScroll.ViewportHeight - container.ActualHeight - 8);
-        ContentScroll.UpdateLayout();
-
-        // 容器坐标 → 内容坐标（视口坐标 + 当前偏移），再滚到该位置即为"标题贴顶"。
-        var topInContent = container.TransformToAncestor(ContentScroll).Transform(new Point(0, 0)).Y
-                           + ContentScroll.VerticalOffset;
-        ContentScroll.ScrollToVerticalOffset(topInContent);
     }
 
     private void SyncCategoryCombo()
@@ -151,35 +113,11 @@ public partial class LinksPage : Page
         }
     }
 
-    private void OnFavoriteFilterClick(object sender, RoutedEventArgs e)
-    {
-        _viewModel.FavoritesOnly = !_viewModel.FavoritesOnly;
-        ApplyFavoriteFilterVisual();
-        UpdateEmptyStates();
-    }
-
-    /// <summary>
-    /// 用 <c>Appearance</c> 表达"筛选已开启"。WPF-UI 4.3 没有可用的 <c>ui:ToggleButton</c>，
-    /// 这里沿用 ToolWindow 置顶按钮的写法（图标 + 外观切换）。
-    /// </summary>
-    private void ApplyFavoriteFilterVisual()
-    {
-        // 不用 using Wpf.Ui.Controls：它也有 MessageBox/MessageBoxButton，会和 System.Windows 撞名。
-        FavoriteFilterButton.Appearance = _viewModel.FavoritesOnly
-            ? Wpf.Ui.Controls.ControlAppearance.Secondary
-            : Wpf.Ui.Controls.ControlAppearance.Transparent;
-        FavoriteFilterIcon.Symbol = _viewModel.FavoritesOnly
-            ? Wpf.Ui.Controls.SymbolRegular.StarEmphasis24
-            : Wpf.Ui.Controls.SymbolRegular.Star24;
-    }
-
     private void OnClearFilterClick(object sender, RoutedEventArgs e)
     {
         SearchBox.Text = string.Empty;
         _viewModel.SearchText = string.Empty;
-        _viewModel.FavoritesOnly = false;
         _viewModel.SelectedCategoryIndex = 0;
-        ApplyFavoriteFilterVisual();
         SyncCategoryCombo();
         UpdateEmptyStates();
     }

@@ -2388,14 +2388,11 @@
     <sys:String x:Key="LinksPage_ErrorUrlInvalid">链接地址需以 http:// 或 https:// 开头</sys:String>
     <sys:String x:Key="LinksPage_Search">搜索名称、概述、地址或标签</sys:String>
     <sys:String x:Key="LinksPage_AllCategories">全部分类</sys:String>
-    <sys:String x:Key="LinksPage_FavoritesOnly">只看收藏</sys:String>
-    <sys:String x:Key="LinksPage_FavoritesOnlyTip">只显示已收藏的链接。卡片右上角的星标用于收藏；收藏项会同时保留在原分类，并额外置顶到「收藏」分组</sys:String>
     <sys:String x:Key="LinksPage_Favorite">收藏</sys:String>
     <sys:String x:Key="LinksPage_Unfavorite">取消收藏</sys:String>
     <sys:String x:Key="LinksPage_FavoriteGroup">收藏</sys:String>
     <sys:String x:Key="LinksPage_FavoriteGroupTip">这里只是把收藏项"置顶"了一份；它们仍然保留在各自的分类分组里，所以同一张卡片可能出现两次</sys:String>
     <sys:String x:Key="LinksPage_Uncategorized">未分类</sys:String>
-    <sys:String x:Key="LinksPage_Summary">共 {0} 个链接，当前显示 {1} 个</sys:String>
     <sys:String x:Key="LinksPage_Open">打开链接</sys:String>
     <sys:String x:Key="LinksPage_CopyUrl">复制链接</sys:String>
     <sys:String x:Key="LinksPage_CopyDone">已复制链接</sys:String>
@@ -2424,7 +2421,6 @@
     <sys:String x:Key="LinksPage_EmptyTip">点「新建链接」添加常用网站；也可以在「更多操作」里从 Links.json 导入，或让软件把默认链接补回来。</sys:String>
     <sys:String x:Key="LinksPage_NoMatchTitle">没有匹配的链接</sys:String>
     <sys:String x:Key="LinksPage_NoMatchTip">换个关键词，或清除搜索、分类与「只看收藏」这几个筛选条件。</sys:String>
-    <sys:String x:Key="LinksPage_JumpTip">点击展开该分类，并把它滚动到列表顶部</sys:String>
     <sys:String x:Key="LinksPage_ClearFilter">清除筛选</sys:String>
     <sys:String x:Key="DEDPage_Drone">无人机</sys:String>
     <sys:String x:Key="DEDPage_Serpentis">天蛇</sys:String>
