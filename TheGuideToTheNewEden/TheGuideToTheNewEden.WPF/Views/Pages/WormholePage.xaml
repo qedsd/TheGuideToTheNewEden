@@ -227,6 +227,43 @@
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
         </Style>
+
+        <!--  虫洞 / 洞口：用两个独立按钮呈现 TabControl 的 Header 切换效果  -->
+        <Style x:Key="WormholeModeTab" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border
+                            x:Name="Bd"
+                            Margin="2,2"
+                            Padding="14,8"
+                            VerticalAlignment="Top"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
+                            BorderThickness="0"
+                            CornerRadius="6">
+                            <ContentPresenter
+                                x:Name="HeaderPresenter"
+                                VerticalAlignment="Center"
+                                TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                <Setter TargetName="HeaderPresenter" Property="TextElement.FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Page.Resources>
 
     <Grid Margin="12,8,12,12">
@@ -237,32 +274,27 @@
 
         <!--
             ============ 顶栏：模式切换 ============
-            页面内不再显示标题（用户要求）：左侧导航已经高亮当前页，这里只留右侧的模式切换（洞系浏览 / 洞口库）。
+            页面内不再显示标题（用户要求）：左侧导航已经高亮当前页，这里在左上角提供两个独立的
+            TabControl Header 风格按钮（虫洞 / 洞口）用于切换模式。
         -->
-        <Grid Grid.Row="0" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <Grid Grid.Row="0" Margin="0,0,0,0">
             <StackPanel
-                Grid.Column="1"
-                HorizontalAlignment="Right"
+                HorizontalAlignment="Left"
                 VerticalAlignment="Center"
                 Orientation="Horizontal">
                 <RadioButton
                     x:Name="ModeBrowserButton"
-                    Margin="0,0,6,0"
                     Checked="OnModeChanged"
+                    Content="{DynamicResource WormholePage_ModeBrowser}"
                     GroupName="WormholeMode"
-                    IsChecked="True">
-                    <TextBlock Text="{DynamicResource WormholePage_ModeBrowser}" />
-                </RadioButton>
+                    IsChecked="True"
+                    Style="{StaticResource WormholeModeTab}" />
                 <RadioButton
                     x:Name="ModePortalLibraryButton"
                     Checked="OnModeChanged"
-                    GroupName="WormholeMode">
-                    <TextBlock Text="{DynamicResource WormholePage_ModePortalLibrary}" />
-                </RadioButton>
+                    Content="{DynamicResource WormholePage_ModePortalLibrary}"
+                    GroupName="WormholeMode"
+                    Style="{StaticResource WormholeModeTab}" />
             </StackPanel>
         </Grid>
 

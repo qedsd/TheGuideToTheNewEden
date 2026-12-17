@@ -198,8 +198,8 @@
     <sys:String x:Key="AppDescription">An all-in-one toolkit for EVE Online</sys:String>
 
     <!--  Wormhole page  -->
-    <sys:String x:Key="WormholePage_ModeBrowser">Systems</sys:String>
-    <sys:String x:Key="WormholePage_ModePortalLibrary">Portal Library</sys:String>
+    <sys:String x:Key="WormholePage_ModeBrowser">Wormhole</sys:String>
+    <sys:String x:Key="WormholePage_ModePortalLibrary">Portal</sys:String>
     <sys:String x:Key="WormholePage_Search">Search for wormholes...</sys:String>
     <sys:String x:Key="WormholePage_LoadFailed">Failed to load wormhole data</sys:String>
     <sys:String x:Key="WormholePage_SystemsCount">systems</sys:String>

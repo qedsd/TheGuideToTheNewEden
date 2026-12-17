@@ -213,8 +213,8 @@
     <sys:String x:Key="AppDescription">EVE Online 的一站式辅助工具集</sys:String>
 
     <!--  虫洞页  -->
-    <sys:String x:Key="WormholePage_ModeBrowser">洞系浏览</sys:String>
-    <sys:String x:Key="WormholePage_ModePortalLibrary">洞口库</sys:String>
+    <sys:String x:Key="WormholePage_ModeBrowser">虫洞</sys:String>
+    <sys:String x:Key="WormholePage_ModePortalLibrary">洞口</sys:String>
     <sys:String x:Key="WormholePage_Search">搜索虫洞...</sys:String>
     <sys:String x:Key="WormholePage_LoadFailed">虫洞数据加载失败</sys:String>
     <sys:String x:Key="WormholePage_SystemsCount">个星系</sys:String>
