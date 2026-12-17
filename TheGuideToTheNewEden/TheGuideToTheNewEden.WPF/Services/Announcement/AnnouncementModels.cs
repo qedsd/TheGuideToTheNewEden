@@ -170,6 +170,9 @@ public sealed class AnnouncementDisplayItem
 
     public required AnnouncementLocalizedContent Content { get; init; }
 
+    /// <summary>发布时间（取公告清单 updatedAt）；为空时不显示发布时间。</summary>
+    public DateTimeOffset? PublishedAt { get; init; }
+
     public int Index { get; init; }
 
     public int Total { get; init; }

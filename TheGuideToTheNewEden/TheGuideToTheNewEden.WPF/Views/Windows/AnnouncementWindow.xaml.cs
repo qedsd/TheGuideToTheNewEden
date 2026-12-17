@@ -1,4 +1,5 @@
 using System.IO;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -60,15 +61,19 @@ public partial class AnnouncementWindow : FluentWindow
     private void BuildContent()
     {
         var content = _display.Content;
-        var hasText = !string.IsNullOrWhiteSpace(content.Tag)
+        var hasContentText = !string.IsNullOrWhiteSpace(content.Tag)
             || !string.IsNullOrWhiteSpace(content.Title)
             || (content.Body?.Any(p => !string.IsNullOrWhiteSpace(p)) == true);
+        var hasTag = !string.IsNullOrWhiteSpace(content.Tag);
+        var hasPublishedAt = _display.PublishedAt is not null;
 
-        if (!string.IsNullOrWhiteSpace(content.Tag))
+        if (hasTag)
         {
             TagText.Text = content.Tag.Trim();
             TagBorder.Visibility = Visibility.Visible;
         }
+
+        MetaPanel.Visibility = hasTag ? Visibility.Visible : Visibility.Collapsed;
 
         if (!string.IsNullOrWhiteSpace(content.Title))
         {
@@ -94,7 +99,23 @@ public partial class AnnouncementWindow : FluentWindow
             }
         }
 
-        TextContent.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
+        if (_display.PublishedAt is { } publishedAt)
+        {
+            BodyPanel.Children.Add(new TextBlock
+            {
+                Text = LanguageService.Format(
+                    "AnnouncementWindow_PublishedAt",
+                    publishedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)),
+                Margin = new Thickness(0, 2, 0, 0),
+                FontSize = 11,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = ResourceBrush("TextFillColorTertiaryBrush"),
+            });
+        }
+
+        TextContent.Visibility = hasContentText || hasPublishedAt
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
         if (_display.ResolvedImageUrls.Count > 0)
         {
@@ -108,7 +129,7 @@ public partial class AnnouncementWindow : FluentWindow
         else
         {
             MediaHost.Visibility = Visibility.Collapsed;
-            if (!hasText)
+            if (!hasContentText)
             {
                 Result = AnnouncementWindowResult.Skip;
                 Dispatcher.BeginInvoke(new Action(Close), DispatcherPriority.ApplicationIdle);

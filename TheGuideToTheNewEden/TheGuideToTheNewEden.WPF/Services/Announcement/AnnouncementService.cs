@@ -77,6 +77,7 @@ public static class AnnouncementService
                 {
                     Item = selection.Item,
                     Content = selection.Content,
+                    PublishedAt = result.Manifest.UpdatedAt,
                     Index = index + 1,
                     Total = selections.Count,
                     ResolvedImageUrls = ResolveImageUrls(result.BaseUri, selection.Content, theme),

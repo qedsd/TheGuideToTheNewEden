@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -58,15 +59,18 @@ public partial class AnnouncementPreviewWindow : Window
 
     private void BuildContent()
     {
-        var hasText = !string.IsNullOrWhiteSpace(_language.Tag)
+        var hasContentText = !string.IsNullOrWhiteSpace(_language.Tag)
             || !string.IsNullOrWhiteSpace(_language.Title)
             || SplitLines(_language.Body).Count > 0;
+        var hasTag = !string.IsNullOrWhiteSpace(_language.Tag);
 
-        if (!string.IsNullOrWhiteSpace(_language.Tag))
+        if (hasTag)
         {
             TagText.Text = _language.Tag.Trim();
             TagBorder.Visibility = Visibility.Visible;
         }
+
+        MetaPanel.Visibility = hasTag ? Visibility.Visible : Visibility.Collapsed;
 
         if (!string.IsNullOrWhiteSpace(_language.Title))
         {
@@ -90,7 +94,17 @@ public partial class AnnouncementPreviewWindow : Window
             BodyPanel.Children.Add(text);
         }
 
-        TextContent.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
+        var publishedAt = new TextBlock
+        {
+            Text = $"发布时间：{DateTimeOffset.Now.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}",
+            Margin = new Thickness(0, 2, 0, 0),
+            FontSize = 11,
+            TextWrapping = TextWrapping.Wrap,
+        };
+        publishedAt.SetResourceReference(TextBlock.ForegroundProperty, "PreviewBodyFg");
+        BodyPanel.Children.Add(publishedAt);
+
+        TextContent.Visibility = Visibility.Visible;
 
         var images = PickImages();
         if (images.Count > 0)
@@ -109,7 +123,7 @@ public partial class AnnouncementPreviewWindow : Window
             }
         }
 
-        if (!hasText && images.Count == 0)
+        if (!hasContentText && images.Count == 0)
         {
             TitleText.Text = "当前主题没有可展示内容";
             TitleText.Visibility = Visibility.Visible;

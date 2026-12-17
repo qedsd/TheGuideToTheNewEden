@@ -224,21 +224,26 @@
                         <StackPanel
                             x:Name="TextContent"
                             Margin="0,14,0,3">
-                            <Border
-                                x:Name="TagBorder"
-                                Padding="8,2"
-                                HorizontalAlignment="Left"
-                                Background="{DynamicResource PreviewTagBg}"
-                                BorderBrush="{DynamicResource PreviewTagBorder}"
-                                BorderThickness="1"
-                                CornerRadius="999"
+                            <StackPanel
+                                x:Name="MetaPanel"
+                                Orientation="Horizontal"
                                 Visibility="Collapsed">
+                                <Border
+                                    x:Name="TagBorder"
+                                    Padding="8,2"
+                                    HorizontalAlignment="Left"
+                                    Background="{DynamicResource PreviewTagBg}"
+                                    BorderBrush="{DynamicResource PreviewTagBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="999"
+                                    Visibility="Collapsed">
                                 <TextBlock
                                     x:Name="TagText"
                                     FontSize="11"
                                     FontWeight="SemiBold"
                                     Foreground="{DynamicResource PreviewAccent}" />
                             </Border>
+                            </StackPanel>
                             <TextBlock
                                 x:Name="TitleText"
                                 Margin="0,9,0,0"

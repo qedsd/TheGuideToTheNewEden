@@ -454,6 +454,7 @@
     <sys:String x:Key="AnnouncementWindow_QueueFormat">Notice {0} / {1}</sys:String>
     <sys:String x:Key="AnnouncementWindow_ImageFallback">Announcement image</sys:String>
     <sys:String x:Key="AnnouncementWindow_DontShowAgain">Don't show this notice again</sys:String>
+    <sys:String x:Key="AnnouncementWindow_PublishedAt">Published: {0}</sys:String>
     <sys:String x:Key="General_ClipboardBusy">Clipboard is busy (another program is holding it), please try again</sys:String>
     <sys:String x:Key="General_Sec">Sec</sys:String>
     <sys:String x:Key="General_Add">Add</sys:String>
