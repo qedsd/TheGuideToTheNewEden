@@ -8,6 +8,11 @@ namespace TheGuideToTheNewEden.SDEBuilder.DeserializeModels
         [JsonProperty("name")]
         public string Name { get; set; }
         public new string Names { get; set; }
+        public List<int> IncludedGroupIDs { get; set; }
+        public List<int> IncludedCategoryIDs { get; set; }
+        public List<int> ExcludedTypeIDs { get; set; }
+        public List<int> ExcludedGroupIDs { get; set; }
+        public List<int> ExcludedCategoryIDs { get; set; }
         public List<int> IncludedTypeIDs { get; set; }
     }
 }

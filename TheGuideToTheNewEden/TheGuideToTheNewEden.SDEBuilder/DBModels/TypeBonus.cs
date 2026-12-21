@@ -10,6 +10,7 @@ namespace TheGuideToTheNewEden.SDEBuilder.DBModels
     public class TypeBonus
     {
         public int TypeID { get; set; }
+        public bool IsMisc { get; set; }
         public int SkillTypeID { get; set; }
         public double Bonus { get; set; }
         public int Importance { get; set; }

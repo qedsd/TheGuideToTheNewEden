@@ -58,6 +58,21 @@ namespace TheGuideToTheNewEden.Core.Models.Indusrty
 
     public sealed class IndustryAssemblyLineInfo
     {
+        internal Dictionary<int, HashSet<int>> TypeLists { get; set; } = new Dictionary<int, HashSet<int>>();
+
+        public IEnumerable<IndustryAssemblyLineDetail> MatchingDetails(int typeId, int groupId, int categoryId)
+        {
+            foreach (var detail in Details)
+            {
+                if (detail.TypeListID is int id)
+                {
+                    if (TypeLists.TryGetValue(id, out var types) && types.Contains(typeId)) yield return detail;
+                }
+                else if (detail.TargetID == (detail.IsCategory ? categoryId : groupId))
+                    yield return detail;
+            }
+        }
+
         public IndustryAssemblyLine Line { get; set; }
         public List<IndustryAssemblyLineDetail> Details { get; set; } = new List<IndustryAssemblyLineDetail>();
     }

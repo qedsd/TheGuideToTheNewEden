@@ -7,6 +7,10 @@ namespace TheGuideToTheNewEden.SDEBuilder.DeserializeModels
     public class Types : BaseModel
     {
         public double BasePrice { get; set; }
+        public int? TechLevel { get; set; }
+        public bool? IsDynamicType { get; set; }
+        public bool? IsRepackable { get; set; }
+        public int? ShipTreeGroupID { get; set; }
         public int GroupID { get; set; }
         public int IconID { get; set; }
         public int? MarketGroupID { get; set; }

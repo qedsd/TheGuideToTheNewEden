@@ -71,6 +71,13 @@ namespace TheGuideToTheNewEden.SDEBuilder
             await WriteTableAsync(db, GetDogmaAttributes(fileDatas, language), true);
             await WriteTableAsync(db, GetDogmaEffects(fileDatas, language), true);
             await WriteTableAsync(db, GetDogmaUnits(fileDatas, language), true);
+            if (fileDatas.TryGetValue("typeDogma", out var dogma))
+            {
+                var effects = dogma.Cast<TypeDogma>().Where(t => t.DogmaEffects != null)
+                    .SelectMany(t => t.DogmaEffects.Select(e => new DBModels.TypeDogmaEffect
+                        { TypeID = t.Id, EffectID = e.EffectID, IsDefault = e.IsDefault }));
+                await WriteTableAsync(db, effects.ToList(), true);
+            }
             await WriteTableAsync(db, GetTypeDogma(fileDatas), true);
 
             var planetSchematics = GetPlanetSchematics(fileDatas, language);
@@ -663,6 +670,21 @@ namespace TheGuideToTheNewEden.SDEBuilder
             foreach (var item in datas)
             {
                 var data = item as TypeMaterials;
+                if (data?.RandomizedMaterials != null)
+                {
+                    foreach (var mat in data.RandomizedMaterials)
+                    {
+                        if (mat.QuantityMin < 0 || mat.QuantityMax < mat.QuantityMin)
+                            throw new InvalidDataException($"Invalid material range for type {data.Id}");
+                        result.Add(new DBModels.TypeMaterials
+                        {
+                            TypeID = data.Id,
+                            MaterialTypeID = mat.MaterialTypeID,
+                            Quantity = mat.QuantityMin,
+                            QuantityMax = mat.QuantityMax
+                        });
+                    }
+                }
                 if (data?.Materials != null)
                 {
                     foreach (var mat in data.Materials)
@@ -711,13 +733,15 @@ namespace TheGuideToTheNewEden.SDEBuilder
                         }
                     }
                 }
-                if (data.RoleBonuses != null)
+                foreach (var entries in new[] { data.RoleBonuses, data.MiscBonuses })
                 {
-                    foreach (var bonus in data.RoleBonuses)
+                    if (entries == null) continue;
+                    foreach (var bonus in entries)
                     {
                         result.Add(new DBModels.TypeBonus()
                         {
                             TypeID = data.Id,
+                            IsMisc = entries == data.MiscBonuses,
                             SkillTypeID = 0,
                             Bonus = bonus.Bonus,
                             Importance = bonus.Importance,
@@ -892,7 +916,29 @@ namespace TheGuideToTheNewEden.SDEBuilder
             {
                 return null;
             }
-            return datas.Select(p => new DBModels.TypeLists(p)).ToList();
+            // 保留原始规则。只有同时具备物品和组数据才能完整展开分类和排除规则。
+            if (!fileDatas.TryGetValue("types", out var types) || !fileDatas.TryGetValue("groups", out var groups))
+                return datas.Select(p => new DBModels.TypeLists(p)).ToList();
+
+            var categories = groups.Cast<Groups>().ToDictionary(g => g.Id, g => g.CategoryID);
+            var byGroup = types.Cast<Types>().ToLookup(t => t.GroupID, t => t.Id);
+            var byCategory = types.Cast<Types>().ToLookup(t => categories.TryGetValue(t.GroupID, out var id) ? id : 0, t => t.Id);
+            IEnumerable<int> Members(List<int> ids, ILookup<int, int> lookup) =>
+                ids == null ? Enumerable.Empty<int>() : ids.SelectMany(id => lookup[id]);
+
+            return datas.Cast<TypeLists>().Select(list =>
+            {
+                var ids = new HashSet<int>(list.IncludedTypeIDs ?? new List<int>());
+                ids.UnionWith(Members(list.IncludedGroupIDs, byGroup));
+                ids.UnionWith(Members(list.IncludedCategoryIDs, byCategory));
+                ids.ExceptWith(Members(list.ExcludedGroupIDs, byGroup));
+                ids.ExceptWith(Members(list.ExcludedCategoryIDs, byCategory));
+                if (list.ExcludedTypeIDs != null) ids.ExceptWith(list.ExcludedTypeIDs);
+                return new DBModels.TypeLists(list)
+                {
+                    ResolvedTypeIDs = JsonConvert.SerializeObject(ids.OrderBy(id => id))
+                };
+            }).ToList();
         }
 
         public static List<DBModels.Masteries> GetMasteries(Dictionary<string, List<BaseModel>> fileDatas)
@@ -979,6 +1025,20 @@ namespace TheGuideToTheNewEden.SDEBuilder
                     BaseMaterialMultiplier = item.BaseMaterialMultiplier,
                     BaseTimeMultiplier = item.BaseTimeMultiplier,
                 });
+                if (item.DetailsPerTypeList != null)
+                {
+                    foreach (var detail in item.DetailsPerTypeList)
+                    {
+                        details.Add(new DBModels.IndustryAssemblyLineDetail
+                        {
+                            AssemblyLineID = item.Id,
+                            TypeListID = detail.TypeListID,
+                            CostMultiplier = detail.CostMultiplier,
+                            MaterialMultiplier = detail.MaterialMultiplier,
+                            TimeMultiplier = detail.TimeMultiplier
+                        });
+                    }
+                }
                 if (item.DetailsPerCategory != null)
                 {
                     foreach (var detail in item.DetailsPerCategory)

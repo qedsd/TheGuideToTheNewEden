@@ -10,6 +10,7 @@ namespace TheGuideToTheNewEden.SDEBuilder.DBModels
     public class TypeMaterials
     {
         public int TypeID { get; set; }
+        public int? QuantityMax { get; set; }
         public int MaterialTypeID { get; set; }
         public int Quantity { get; set; }
         public TypeMaterials() { }

@@ -15,6 +15,10 @@ namespace TheGuideToTheNewEden.SDEBuilder.DBModels
         [SugarColumn(IsPrimaryKey = true)]
         public int Id { get; set; }
         public string Name { get; set; }
+        public int? TechLevel { get; set; }
+        public bool? IsDynamicType { get; set; }
+        public bool? IsRepackable { get; set; }
+        public int? ShipTreeGroupID { get; set; }
         public int GroupID { get; set; }
         [SugarColumn(IsNullable = true)]
         public int? MarketGroupID { get; set; }
@@ -42,6 +46,10 @@ namespace TheGuideToTheNewEden.SDEBuilder.DBModels
             var types = model as DeserializeModels.Types;
             Id = types.Id;
             Name = types.Names?.GetValue(language);
+            TechLevel = types.TechLevel;
+            IsDynamicType = types.IsDynamicType;
+            IsRepackable = types.IsRepackable;
+            ShipTreeGroupID = types.ShipTreeGroupID;
             GroupID = types.GroupID;
             MarketGroupID = types.MarketGroupID;
             Mass = types.Mass;

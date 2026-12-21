@@ -51,7 +51,13 @@ namespace TheGuideToTheNewEden.SDEBuilder.DeserializeModels
     {
         public Activities Activities { get; set; }
 
-        public int BlueprintTypeID { get; set; }
+        // 新版 SDE 仅提供 _key。保留旧版显式 ID，避免依赖 JSON 字段顺序。
+        private int _blueprintTypeID;
+        public int BlueprintTypeID
+        {
+            get => _blueprintTypeID == 0 ? Id : _blueprintTypeID;
+            set => _blueprintTypeID = value;
+        }
 
         public int MaxProductionLimit { get; set; }
     }

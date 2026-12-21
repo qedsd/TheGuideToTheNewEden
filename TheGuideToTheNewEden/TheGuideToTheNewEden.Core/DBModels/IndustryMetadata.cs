@@ -26,12 +26,19 @@ namespace TheGuideToTheNewEden.Core.DBModels
         public double BaseTimeMultiplier { get; set; }
     }
 
+    public class TypeListMembers
+    {
+        public string ResolvedTypeIDs { get; set; }
+        public string IncludedTypeIDs { get; set; }
+    }
+
     [SugarTable("industryAssemblyLineDetails")]
     public class IndustryAssemblyLineDetail
     {
         [SugarColumn(IsPrimaryKey = true, IsIdentity = true)]
         public int Id { get; set; }
         public int AssemblyLineID { get; set; }
+        public int? TypeListID { get; set; }
         public bool IsCategory { get; set; }
         public int TargetID { get; set; }
         public double CostMultiplier { get; set; }
