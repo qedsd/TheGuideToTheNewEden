@@ -882,6 +882,36 @@ public static class UpdateService
         IProgress<UpdateDownloadProgress>? progress,
         CancellationToken cancellationToken)
     {
+        for (var attempt = 1; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                await DownloadPartOnceAsync(part, partPath, receivedBase, total, sourceName, progress, cancellationToken)
+                    .ConfigureAwait(false);
+                return;
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or IOException)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var reason = ex is OperationCanceledException ? "等待响应或接收数据超时" : ex.Message;
+                var saved = File.Exists(partPath) ? new FileInfo(partPath).Length : 0;
+                Core.Log.Warn($"[更新] {sourceName} {part.Name} 第 {attempt} 次下载中断，已保存 {saved}/{part.Size} 字节：{reason}");
+                if (attempt >= 2)
+                    throw new UpdateException(UpdateErrorKind.Network, $"{part.Name}：{reason}", ex);
+
+                progress?.Report(new UpdateDownloadProgress(receivedBase + saved, total, 0, sourceName));
+                await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(20);
+
+    private static async Task DownloadPartOnceAsync(
+        UpdateFilePart part, string partPath, long receivedBase, long total, string sourceName,
+        IProgress<UpdateDownloadProgress>? progress, CancellationToken cancellationToken)
+    {
         if (string.IsNullOrWhiteSpace(part.Url) || !Uri.TryCreate(part.Url, UriKind.Absolute, out var uri))
         {
             throw new UpdateException(UpdateErrorKind.NoAsset, $"下载地址无效：{part.Url}");
@@ -906,7 +936,9 @@ public static class UpdateService
             existing = 0;
         }
 
-        using var timeout = CreateTimeout(cancellationToken, TimeSpan.FromMinutes(30));
+        Core.Log.Info($"[更新] 开始下载 {sourceName} {part.Name}，起点 {existing}/{part.Size} 字节");
+        progress?.Report(new UpdateDownloadProgress(receivedBase + existing, total, 0, sourceName));
+        using var timeout = CreateTimeout(cancellationToken, DownloadIdleTimeout);
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         if (existing > 0)
         {
@@ -916,12 +948,11 @@ public static class UpdateService
         using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
             .ConfigureAwait(false);
 
-        if (existing > 0 && response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
+        if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable ||
+            (response.StatusCode == HttpStatusCode.PartialContent && response.Content.Headers.ContentRange?.From != existing))
         {
             TryDelete(partPath);
-            await DownloadPartAsync(part, partPath, receivedBase, total, sourceName, progress, cancellationToken)
-                .ConfigureAwait(false);
-            return;
+            throw new HttpRequestException("服务器返回的分片范围不匹配，需从头下载");
         }
 
         if (!response.IsSuccessStatusCode)
@@ -951,7 +982,10 @@ public static class UpdateService
 
         while (true)
         {
+            // 每次读取都重新计时，持续有数据的慢速连接不受整包时长限制。
+            timeout.CancelAfter(DownloadIdleTimeout);
             var read = await source.ReadAsync(buffer.AsMemory(), timeout.Token).ConfigureAwait(false);
+            timeout.CancelAfter(Timeout.InfiniteTimeSpan);
             if (read <= 0)
             {
                 break;
@@ -972,6 +1006,9 @@ public static class UpdateService
         await destination.FlushAsync(timeout.Token).ConfigureAwait(false);
         // 校验前必须先释放写入句柄：FileShare.None 会让后面的 File.OpenRead 直接报"文件被占用"。
         await destination.DisposeAsync().ConfigureAwait(false);
+
+        if (part.Size > 0 && partReceived < part.Size)
+            throw new EndOfStreamException($"分片提前结束：{partReceived}/{part.Size}");
 
         var finalSpeed = stopwatch.Elapsed.TotalSeconds > 0 ? sessionBytes / stopwatch.Elapsed.TotalSeconds : 0;
         progress?.Report(new UpdateDownloadProgress(receivedBase + partReceived, total, finalSpeed, sourceName));
