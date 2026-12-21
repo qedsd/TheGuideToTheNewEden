@@ -25,8 +25,6 @@ internal sealed class PreviewThumbnailSurface : IDisposable
     private const int WS_EX_TRANSPARENT = 0x00000020;
     private const int SW_HIDE = 0;
     private const int SW_SHOWNOACTIVATE = 4;
-    private const uint SWP_NOSIZE = 0x0001;
-    private const uint SWP_NOMOVE = 0x0002;
     private const uint SWP_NOZORDER = 0x0004;
     private const uint SWP_NOACTIVATE = 0x0010;
     private const int LWA_ALPHA = 0x00000002;
@@ -37,7 +35,10 @@ internal sealed class PreviewThumbnailSurface : IDisposable
 
     private readonly IntPtr _hwnd;
     private readonly DwmThumbnail _thumbnail = new();
-    private bool _visible;
+    public bool IsAlive => NativeMethods.IsWindow(_hwnd);
+    public bool IsVisibleAndTopmost => IsAlive && NativeMethods.IsWindowVisible(_hwnd) && NativeMethods.IsTopmost(_hwnd);
+    public bool HasValidSource(IntPtr source) =>
+        _thumbnail.SourceWindow == source && _thumbnail.TryGetSourceSize(out _, out _);
 
     public bool IsRegistered => _hwnd != IntPtr.Zero && _thumbnail.IsRegistered;
 
@@ -46,7 +47,7 @@ internal sealed class PreviewThumbnailSurface : IDisposable
         EnsureWindowClass();
 
         _hwnd = CreateWindowEx(
-            WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
+            NativeMethods.WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
             WindowClassName,
             string.Empty,
             WS_POPUP,
@@ -88,14 +89,17 @@ internal sealed class PreviewThumbnailSurface : IDisposable
             return false;
         }
 
-        NativeMethods.SetWindowPos(
+        if (!NativeMethods.SetWindowPos(
             _hwnd,
             IntPtr.Zero,
             x,
             y,
             width,
             height,
-            SWP_NOZORDER | SWP_NOACTIVATE);
+            SWP_NOZORDER | SWP_NOACTIVATE))
+        {
+            return false;
+        }
 
         var alpha = (byte)Math.Clamp(
             (int)Math.Round(opacityPercent * 255.0 / 100.0),
@@ -103,15 +107,15 @@ internal sealed class PreviewThumbnailSurface : IDisposable
             255);
         if (!NativeMethods.SetLayeredWindowAttributes(_hwnd, 0, alpha, LWA_ALPHA))
         {
-            TheGuideToTheNewEden.Core.Log.Warn(
-                $"[预览窗] overlay SetLayeredWindowAttributes 失败：err={Marshal.GetLastWin32Error()} alpha={alpha}");
+            return false;
         }
 
-        if (!_visible)
+        if (!NativeMethods.IsWindowVisible(_hwnd))
         {
             NativeMethods.ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
-            _visible = true;
+            if (!NativeMethods.IsWindowVisible(_hwnd)) return false;
         }
+        if (!NativeMethods.IsTopmost(_hwnd) && !NativeMethods.RestoreTopmost(_hwnd)) return false;
 
         var destination = new NativeMethods.RECT
         {
@@ -120,15 +124,15 @@ internal sealed class PreviewThumbnailSurface : IDisposable
             Right = width,
             Bottom = height,
         };
-        _thumbnail.TryUpdate(destination, source, 255, true);
-        return true;
+        return _thumbnail.TryUpdate(destination, source, 255, true);
     }
 
-    public void SetSource(IntPtr source)
+    public void SetSource(IntPtr source, bool force = false)
     {
         if (_hwnd != IntPtr.Zero)
         {
-            _thumbnail.Rebind(_hwnd, source);
+            if (force) _thumbnail.TryRegister(_hwnd, source);
+            else _thumbnail.Rebind(_hwnd, source);
         }
     }
 
@@ -139,8 +143,6 @@ internal sealed class PreviewThumbnailSurface : IDisposable
             _thumbnail.Hide();
             NativeMethods.ShowWindow(_hwnd, SW_HIDE);
         }
-
-        _visible = false;
     }
 
     public void Dispose()

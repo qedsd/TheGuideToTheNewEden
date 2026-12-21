@@ -45,6 +45,19 @@ internal static class NativeMethods
 
     /// <summary>让预览窗口不进入 Alt+Tab 列表。</summary>
     internal const int GWL_EXSTYLE = -20;
+    internal const int WS_EX_TOPMOST = 0x00000008;
+    internal static bool IsTopmost(IntPtr hwnd) => (GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
+    internal static bool RestoreTopmost(IntPtr hwnd)
+    {
+        const uint flags = SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE;
+        var topmost = new IntPtr(-1);
+        if (SetWindowPos(hwnd, topmost, 0, 0, 0, 0, flags) && IsTopmost(hwnd)) return true;
+
+        // 主窗和从属画面层可能处在不同的置顶组。统一撤销再提升，始终保持焦点不变。
+        SetWindowPos(hwnd, new IntPtr(-2), 0, 0, 0, 0, flags); // HWND_NOTOPMOST
+        return SetWindowPos(hwnd, topmost, 0, 0, 0, 0, flags) && IsTopmost(hwnd);
+    }
+
     internal const int WS_EX_TOOLWINDOW = 0x00000080;
 
     /// <summary>显示/点击预览窗口时不激活它，避免抢走游戏窗口的焦点。</summary>
