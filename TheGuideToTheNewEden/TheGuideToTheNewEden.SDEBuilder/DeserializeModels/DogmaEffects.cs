@@ -53,10 +53,10 @@ namespace TheGuideToTheNewEden.SDEBuilder.DeserializeModels
         public string Name { get; set; }
 
         [JsonProperty("postExpression")]
-        public int PostExpression { get; set; }
+        public int? PostExpression { get; set; }
 
         [JsonProperty("preExpression")]
-        public int PreExpression { get; set; }
+        public int? PreExpression { get; set; }
 
         [JsonProperty("propulsionChance")]
         public bool PropulsionChance { get; set; }

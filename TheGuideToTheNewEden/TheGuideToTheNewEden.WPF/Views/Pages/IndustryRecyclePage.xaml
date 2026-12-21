@@ -212,9 +212,9 @@
                             ItemsSource="{Binding Outputs}">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Binding="{Binding Name}" Header="{DynamicResource IndustryPage_Col_Item}" Width="*" />
-                                <DataGridTextColumn Binding="{Binding Quantity, StringFormat=N0}" Header="{DynamicResource General_Quantity}" Width="140" />
+                                <DataGridTextColumn Binding="{Binding QuantityText}" SortMemberPath="Quantity" Header="{DynamicResource General_Quantity}" Width="Auto" MinWidth="140" />
                                 <DataGridTextColumn Binding="{Binding UnitVolume, StringFormat=0.####}" Header="{DynamicResource IndustryRecycle_UnitVolume}" Width="130" />
-                                <DataGridTextColumn Binding="{Binding TotalVolume, StringFormat=N2}" Header="{DynamicResource IndustryRecycle_TotalVolume}" Width="130" />
+                                <DataGridTextColumn Binding="{Binding VolumeText}" SortMemberPath="TotalVolume" Header="{DynamicResource IndustryRecycle_TotalVolume}" Width="Auto" MinWidth="130" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>

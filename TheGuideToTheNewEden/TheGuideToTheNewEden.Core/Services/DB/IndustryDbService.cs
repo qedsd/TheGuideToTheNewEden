@@ -346,7 +346,8 @@ namespace TheGuideToTheNewEden.Core.Services.DB
             }
             try
             {
-                return db.Queryable<TypeMaterial>().Where(p => p.TypeID == typeId).ToList();
+                // SELECT * 兼容尚无 QuantityMax 的旧库。
+                return db.Ado.SqlQuery<TypeMaterial>("SELECT * FROM typeMaterials WHERE TypeID = @id", new { id = typeId });
             }
             catch (Exception ex)
             {
@@ -366,7 +367,8 @@ namespace TheGuideToTheNewEden.Core.Services.DB
             }
             try
             {
-                var rows = db.Queryable<TypeMaterial>().Where(p => ids.Contains(p.TypeID)).ToList();
+                var rows = db.Ado.SqlQuery<TypeMaterial>(
+                    $"SELECT * FROM typeMaterials WHERE TypeID IN ({string.Join(",", ids)})");
                 foreach (var group in rows.GroupBy(p => p.TypeID))
                 {
                     result[group.Key] = group.ToList();
@@ -667,7 +669,17 @@ ORDER BY CategoryName, GroupName, ProductName";
             }
         }
 
-        /// <summary>装配线及其分类/组倍率明细。</summary>
+        /// <summary>新版库优先使用展开后的成员，旧库只有显式物品 ID。</summary>
+        public static HashSet<int> GetTypeListMembers(int listId)
+        {
+            var db = Db;
+            if (db == null || listId <= 0) return new HashSet<int>();
+            var row = db.Ado.SqlQuery<TypeListMembers>("SELECT * FROM typeLists WHERE Id = @id", new { id = listId }).FirstOrDefault();
+            return Newtonsoft.Json.JsonConvert.DeserializeObject<HashSet<int>>(
+                row?.ResolvedTypeIDs ?? row?.IncludedTypeIDs ?? "[]") ?? new HashSet<int>();
+        }
+
+        /// <summary>装配线及其分类、组、物品列表倍率明细。</summary>
         public static List<IndustryAssemblyLineInfo> GetIndustryAssemblyLines()
         {
             var db = Db;
@@ -675,12 +687,16 @@ ORDER BY CategoryName, GroupName, ProductName";
             try
             {
                 var lines = db.Queryable<IndustryAssemblyLine>().OrderBy(p => p.Id).ToList();
-                var details = db.Queryable<IndustryAssemblyLineDetail>().ToList()
+                var details = db.Ado.SqlQuery<IndustryAssemblyLineDetail>("SELECT * FROM industryAssemblyLineDetails")
                     .GroupBy(p => p.AssemblyLineID)
                     .ToDictionary(p => p.Key, p => p.ToList());
+                var members = details.Values.SelectMany(rows => rows)
+                    .Where(d => d.TypeListID > 0).Select(d => d.TypeListID.Value).Distinct()
+                    .ToDictionary(id => id, GetTypeListMembers);
                 return lines.Select(p => new IndustryAssemblyLineInfo
                 {
                     Line = p,
+                    TypeLists = members,
                     Details = details.TryGetValue(p.Id, out var rows) ? rows : new List<IndustryAssemblyLineDetail>(),
                 }).ToList();
             }

@@ -9,6 +9,7 @@ namespace TheGuideToTheNewEden.SDEBuilder.DeserializeModels
 
     public class IndustryAssemblyLineDetail
     {
+        public int TypeListID { get; set; }
         [JsonProperty("categoryID")]
         public int CategoryID { get; set; }
         [JsonProperty("groupID")]
@@ -31,6 +32,7 @@ namespace TheGuideToTheNewEden.SDEBuilder.DeserializeModels
         public double BaseMaterialMultiplier { get; set; } = 1.0;
         [JsonProperty("baseTimeMultiplier")]
         public double BaseTimeMultiplier { get; set; } = 1.0;
+        public List<IndustryAssemblyLineDetail> DetailsPerTypeList { get; set; }
         [JsonProperty("detailsPerCategory")]
         public List<IndustryAssemblyLineDetail> DetailsPerCategory { get; set; }
         [JsonProperty("detailsPerGroup")]

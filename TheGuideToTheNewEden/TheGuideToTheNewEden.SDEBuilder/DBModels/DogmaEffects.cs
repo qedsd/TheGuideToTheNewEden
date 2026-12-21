@@ -35,8 +35,8 @@ namespace TheGuideToTheNewEden.SDEBuilder.DBModels
         public int IconID { get; set; }
         [SugarColumn(IsNullable = true)]
         public string Guid { get; set; }
-        public int PreExpression { get; set; }
-        public int PostExpression { get; set; }
+        public int? PreExpression { get; set; }
+        public int? PostExpression { get; set; }
         public DogmaEffects() { }
         public DogmaEffects(DeserializeModels.BaseModel model, LanguageEnum language)
         {

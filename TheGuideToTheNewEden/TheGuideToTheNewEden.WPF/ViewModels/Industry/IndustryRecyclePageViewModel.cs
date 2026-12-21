@@ -215,6 +215,7 @@ public sealed class IndustryRecyclePageViewModel : INotifyPropertyChanged
                 {
                     if (merged.TryGetValue(result.TypeID, out var existing))
                     {
+                        existing.QuantityMax = existing.UpperQuantity + result.UpperQuantity;
                         existing.Quantity += result.Quantity;
                     }
                     else

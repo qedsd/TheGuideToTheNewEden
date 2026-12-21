@@ -34,6 +34,7 @@ namespace TheGuideToTheNewEden.SDEBuilder.DBModels
         public int Id { get; set; }
         public int AssemblyLineID { get; set; }
         /// <summary>true = 按分类；false = 按组。</summary>
+        public int? TypeListID { get; set; }
         public bool IsCategory { get; set; }
         public int TargetID { get; set; }
         public double CostMultiplier { get; set; } = 1.0;

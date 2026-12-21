@@ -12,7 +12,7 @@ namespace TheGuideToTheNewEden.SDEBuilder.DBModels
         public string Name { get; set; }
         [SugarColumn(IsNullable = true)]
         public string Description { get; set; }
-        public int DungeonID { get; set; }
+        public int? DungeonID { get; set; }
         public int AnarchyImpact { get; set; }
         public int DevelopmentImpact { get; set; }
         public int InfomorphBonus { get; set; }

@@ -98,8 +98,18 @@ namespace TheGuideToTheNewEden.SDEBuilder.Helpers
             {
                 expanded.AddRange(new[] { "blueprintActivities", "blueprintMaterials", "blueprintProducts", "blueprintSkills" });
             }
-            if (fileDatas.ContainsKey("typeMaterials")) expanded.Add("typeMaterials");
-            if (fileDatas.ContainsKey("typeBonus")) expanded.Add("typeBonus");
+            if (fileDatas.TryGetValue("typeDogma", out var dogma))
+                expected["typeDogmaEffects"] = dogma.Cast<TypeDogma>().Sum(t => t.DogmaEffects?.Count ?? 0);
+            if (fileDatas.TryGetValue("typeMaterials", out var materials))
+                expected["typeMaterials"] = materials.Cast<TypeMaterials>().Sum(t =>
+                    (t.Materials?.Count ?? 0) + (t.RandomizedMaterials?.Count ?? 0));
+            if (fileDatas.TryGetValue("industryAssemblyLines", out var linesData))
+                expected["industryAssemblyLineDetails"] = linesData.Cast<IndustryAssemblyLines>().Sum(t =>
+                    (t.DetailsPerCategory?.Count ?? 0) + (t.DetailsPerGroup?.Count ?? 0) + (t.DetailsPerTypeList?.Count ?? 0));
+            if (fileDatas.TryGetValue("typeBonus", out var bonuses))
+                expected["typeBonus"] = bonuses.Cast<TypeBonus>().Sum(t =>
+                    (t.RoleBonuses?.Count ?? 0) + (t.MiscBonuses?.Count ?? 0)
+                    + (t.Types?.Sum(s => s.Bonuses?.Count ?? 0) ?? 0));
             if (fileDatas.ContainsKey("dogmaAttributeCategories")) expanded.Add("dogmaAttributeCategories");
             if (fileDatas.ContainsKey("dogmaAttributes")) expanded.Add("dogmaAttributes");
             if (fileDatas.ContainsKey("dogmaEffects")) expanded.Add("dogmaEffects");
@@ -107,7 +117,6 @@ namespace TheGuideToTheNewEden.SDEBuilder.Helpers
             if (fileDatas.ContainsKey("typeDogma")) expanded.Add("typeDogma");
             if (fileDatas.ContainsKey("masteries")) expanded.Add("masteries");
             if (fileDatas.ContainsKey("planetSchematics")) expanded.Add("planetSchematicsTypeMap");
-            if (fileDatas.ContainsKey("industryAssemblyLines")) expanded.Add("industryAssemblyLineDetails");
             if (fileDatas.ContainsKey("industryModifierSources")) expanded.Add("industryModifierSources");
             if (fileDatas.ContainsKey("industryTargetFilters"))
             {
@@ -161,6 +170,21 @@ namespace TheGuideToTheNewEden.SDEBuilder.Helpers
                     failures.Add($"{table}: empty");
                 }
                 lines.Add($"{table}: {count}" + (count > 0 ? " OK" : " EMPTY"));
+            }
+
+            if (fileDatas.ContainsKey("blueprints") && tableNames.Contains("blueprints"))
+            {
+                // 行数正确也可能丢失全部蓝图关联。逐表检查空 ID 和孤立记录。
+                foreach (var table in expanded.Where(t => t.StartsWith("blueprint", StringComparison.Ordinal))
+                                              .Prepend("blueprints").Where(tableNames.Contains))
+                {
+                    string invalid = table == "blueprints"
+                        ? "BlueprintTypeID IS NULL OR BlueprintTypeID <= 0"
+                        : "BlueprintTypeID NOT IN (SELECT BlueprintTypeID FROM blueprints) OR BlueprintTypeID IS NULL";
+                    int count = db.Ado.GetInt($"SELECT COUNT(*) FROM {table} WHERE {invalid}");
+                    lines.Add($"{table}: invalid blueprint references = {count}");
+                    if (count != 0) failures.Add($"{table}: {count} invalid blueprint references");
+                }
             }
 
             var parsed = new HashSet<string>(fileDatas.Keys, StringComparer.OrdinalIgnoreCase);

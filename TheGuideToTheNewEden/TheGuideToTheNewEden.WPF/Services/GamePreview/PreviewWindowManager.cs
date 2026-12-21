@@ -208,8 +208,6 @@ public sealed class PreviewWindowManager : IDisposable
                     window.ShowWindow();
                     window.SetHighlight(window.Setting.Highlight);
                 }
-
-                window.Recover();
             }
             else
             {

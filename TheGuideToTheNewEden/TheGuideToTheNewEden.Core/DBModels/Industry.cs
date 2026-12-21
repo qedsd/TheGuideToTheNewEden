@@ -85,6 +85,7 @@ namespace TheGuideToTheNewEden.Core.DBModels
     public class TypeMaterial
     {
         public int TypeID { get; set; }
+        public int? QuantityMax { get; set; }
         public int MaterialTypeID { get; set; }
         public int Quantity { get; set; }
     }

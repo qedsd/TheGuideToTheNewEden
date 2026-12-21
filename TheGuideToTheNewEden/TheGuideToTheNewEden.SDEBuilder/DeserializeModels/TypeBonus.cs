@@ -27,6 +27,7 @@ namespace TheGuideToTheNewEden.SDEBuilder.DeserializeModels
 
     public class TypeBonus : BaseModel
     {
+        public List<TypeBonusEntry> MiscBonuses { get; set; }
         [JsonProperty("roleBonuses")]
         public List<TypeBonusEntry> RoleBonuses { get; set; }
 

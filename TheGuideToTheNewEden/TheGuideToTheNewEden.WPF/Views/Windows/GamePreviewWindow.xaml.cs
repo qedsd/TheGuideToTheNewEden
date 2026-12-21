@@ -131,6 +131,10 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
     /// <summary>最近一次观察到的"源窗口已最小化"状态。</summary>
     private bool _sourceMinimized;
+    private bool _hiddenByPolicy;
+    private long _nextHealthCheck;
+    private long _nextRecoveryLog;
+    private bool _refreshAfterClick;
 
     /// <summary>最近一次观察到的源窗口客户区尺寸（用于发现游戏侧改分辨率/窗口比例变化）。</summary>
     private int _lastSourceWidth;
@@ -354,6 +358,14 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
         try
         {
+            // 允许点击继续传递，但不让预览窗成为前台窗口。
+            const int WM_MOUSEACTIVATE = 0x0021;
+            if (msg == WM_MOUSEACTIVATE)
+            {
+                handled = true;
+                return new IntPtr(3); // MA_NOACTIVATE
+            }
+
             if (msg == WM_MOVE)
             {
                 // 原生画面层是独立顶层窗口，移动主窗口时要立即跟随（只在 WM_MOVE 里同步位置）。
@@ -692,6 +704,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
         ApplyPreviewPlaceholder();
         _minimizeWatchTimer.Start();
+        if (_isSourceForeground && Setting.HideOnForeground) HideWindow();
 
         // 阶段 346：首帧布局完成后再允许回写位置尺寸（Loaded 优先级在布局之后）
         Dispatcher.BeginInvoke(
@@ -706,6 +719,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
         }
 
         _stopped = true;
+        ResetGesture();
         _isShowing = false;
         _boundsReady = false;
         _globalSetting.PropertyChanged -= GlobalSetting_PropertyChanged;
@@ -756,6 +770,8 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
     public void ShowWindow()
     {
+        if (_stopped) return;
+        _hiddenByPolicy = false;
         if (!_isShowing || !IsVisible)
         {
             Show();
@@ -781,12 +797,15 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
     public void HideWindow()
     {
-        if (_isShowing && IsVisible)
+        _hiddenByPolicy = true;
+        _refreshAfterClick = false;
+        _minimizeWatchTimer.Stop();
+        ResetGesture();
+        if (_isShowing)
         {
             HideOverlayDetails();
             _thumbnailOverlay?.Hide();
             _thumbnail.Hide();
-            _minimizeWatchTimer.Stop();
             _nameOverlay?.Hide();
             Hide();
         }
@@ -932,7 +951,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
         }
         catch (Exception ex)
         {
-            Core.Log.Error(ex);
+            LogRecovery($"创建原生画面层失败：{ex.Message}");
         }
     }
 
@@ -1028,7 +1047,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
     public void Recover()
     {
-        if (!_isShowing)
+        if (!_isShowing || _stopped || _hiddenByPolicy)
         {
             return;
         }
@@ -1451,6 +1470,15 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
     private void Setting_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(PreviewItem.HideOnForeground) && _isShowing && !_stopped)
+        {
+            if (Setting.HideOnForeground && Process.MainWindowHandle != IntPtr.Zero
+                && Process.MainWindowHandle == NativeMethods.GetForegroundWindow())
+                HideWindow();
+            else if (_hiddenByPolicy)
+                ShowWindow();
+        }
+
         if (e.PropertyName == nameof(PreviewItem.ShowIntelAlert)
             || e.PropertyName == nameof(PreviewItem.ShowCombatInfo))
         {
@@ -1709,7 +1737,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
     private void UpdateThumbnailDestination()
     {
-        if (!_isShowing || !IsVisible || _hwnd == IntPtr.Zero)
+        if (_hiddenByPolicy || !_isShowing || !IsVisible || _hwnd == IntPtr.Zero)
         {
             return;
         }
@@ -1781,15 +1809,21 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
                 return;
             }
 
-            _thumbnailOverlay!.ShowAt(
+            useOverlay = _thumbnailOverlay!.ShowAt(
                 screenPoint.X,
                 screenPoint.Y,
                 destination.Right - destination.Left,
                 destination.Bottom - destination.Top,
                 Setting.OverlapOpacity,
                 sourceRect);
+            if (!useOverlay)
+            {
+                LogRecovery("原生画面层更新失败，切换备用缩略图");
+                _thumbnailOverlay.Dispose();
+                _thumbnailOverlay = null;
+            }
         }
-        else
+        if (!useOverlay)
         {
             _thumbnailOverlay?.Hide();
             if (!_thumbnail.IsRegistered)
@@ -1801,7 +1835,12 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
                 (int)Math.Round(Setting.OverlapOpacity * 255.0 / 100.0),
                 0,
                 255);
-            _thumbnail.TryUpdate(destination, sourceRect, opacity, true);
+            if (!_thumbnail.TryUpdate(destination, sourceRect, opacity, true))
+            {
+                LogRecovery("DWM 更新失败，重新注册");
+                if (_thumbnail.TryRegister(_hwnd, Process.MainWindowHandle))
+                    _thumbnail.TryUpdate(destination, sourceRect, opacity, true);
+            }
         }
 
         // 角色名叠加窗跟随预览窗口的位置/高亮留白
@@ -1845,6 +1884,87 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
         return source != IntPtr.Zero && NativeMethods.IsWindow(source) && NativeMethods.IsIconic(source);
     }
 
+    private void LogRecovery(string reason)
+    {
+        var now = Environment.TickCount64;
+        if (now < _nextRecoveryLog) return;
+        _nextRecoveryLog = now + 10000;
+        NativeMethods.GetWindowRect(_hwnd, out var bounds);
+        Core.Log.Warn($"[预览窗恢复] {reason} pid={Process.ProcessId} hwnd={_hwnd} source={Process.MainWindowHandle} " +
+            $"foreground={NativeMethods.GetForegroundWindow()} visible={NativeMethods.IsWindowVisible(_hwnd)} " +
+            $"topmost={NativeMethods.IsTopmost(_hwnd)} bounds={bounds.Left},{bounds.Top},{bounds.Width}x{bounds.Height}");
+    }
+
+    // 复用最小化监视器。只在确实丢失置顶时调整层级，避免多个预览互相抢占。
+    private void CheckPreviewHealth()
+    {
+        var now = Environment.TickCount64;
+        if (!_refreshAfterClick && now < _nextHealthCheck) return;
+        _nextHealthCheck = now + 1200;
+        var refresh = _refreshAfterClick;
+        _refreshAfterClick = false;
+        var source = Process.MainWindowHandle;
+        if (!NativeMethods.IsWindow(source) || !NativeMethods.IsWindow(_hwnd)
+            || (Setting.HideOnForeground && source == NativeMethods.GetForegroundWindow())) return;
+
+        if (!IsVisible || !NativeMethods.IsWindowVisible(_hwnd))
+        {
+            LogRecovery("窗口意外隐藏");
+            if (!IsVisible) ShowWindow();
+            else NativeMethods.ShowWindow(_hwnd, 4); // SW_SHOWNOACTIVATE
+            refresh = true;
+        }
+        if (!NativeMethods.IsTopmost(_hwnd))
+        {
+            LogRecovery(NativeMethods.RestoreTopmost(_hwnd) ? "已恢复置顶" : "恢复置顶失败，将重试");
+            refresh = true;
+        }
+        if (NativeMethods.MonitorFromWindow(_hwnd, 0) == IntPtr.Zero
+            && NativeMethods.TryGetMonitorWorkArea(source, out _))
+        {
+            LogRecovery("窗口完全离屏");
+            var rect = ResolveStartBounds();
+            NativeMethods.SetWindowBounds(_hwnd, rect.Left, rect.Top, rect.Width, rect.Height);
+            refresh = true;
+        }
+
+        if (IsSourceMinimized() || _thumbnailUpdateQueued || !TryGetSourceSize(out _, out _)) return;
+        if (UseNativeOverlay)
+        {
+            if (_thumbnailOverlay?.IsAlive != true)
+            {
+                LogRecovery("原生画面层丢失，重新创建");
+                _thumbnailOverlay?.Dispose();
+                _thumbnailOverlay = null;
+                EnsureThumbnailOverlay();
+                refresh = true;
+            }
+            else if (!_thumbnailOverlay.HasValidSource(source))
+            {
+                LogRecovery("原生缩略图注册失效");
+                _thumbnailOverlay.SetSource(source, force: true);
+                refresh = true;
+            }
+            else if (!_thumbnailOverlay.IsVisibleAndTopmost)
+            {
+                LogRecovery("原生画面层隐藏或失去置顶");
+                refresh = true;
+            }
+        }
+        else if (_thumbnail.SourceWindow != source || !_thumbnail.TryGetSourceSize(out _, out _))
+        {
+            LogRecovery("备用缩略图注册失效");
+            _thumbnail.TryRegister(_hwnd, source);
+            refresh = true;
+        }
+        if (refresh)
+        {
+            ApplyPreviewPlaceholder();
+            ShowNameOverlayIfNeeded();
+            ScheduleThumbnailUpdate();
+        }
+    }
+
     /// <summary>
     /// 轮询源窗口的"最小化/还原"与"客户区尺寸"并据此刷新预览窗。
     /// <para>
@@ -1861,9 +1981,19 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
     /// </summary>
     private void MinimizeWatchTick(object? sender, EventArgs e)
     {
-        if (_stopped || !_isShowing)
+        if (_stopped || !_isShowing || _hiddenByPolicy)
         {
             return;
+        }
+
+        if (_gestureButton is { } button && !ThumbnailFrame.IsMouseCaptured &&
+            (button == MouseButton.Right ? Mouse.RightButton : Mouse.LeftButton) == MouseButtonState.Released)
+            ResetGesture();
+
+        if (!_inSizeMove && _gestureButton == null && _boundsReady)
+        {
+            try { CheckPreviewHealth(); }
+            catch (Exception ex) { LogRecovery($"检查异常：{ex.Message}"); }
         }
 
         // 用户正在拖动/缩放（系统模态循环）时不插手，等 WM_EXITSIZEMOVE 之后再对账
@@ -2173,6 +2303,28 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
         element.MouseDown += OnPointerDown;
         element.MouseMove += OnPointerMove;
         element.MouseUp += OnPointerUp;
+        element.LostMouseCapture += (_, _) => ResetGesture();
+        element.MouseLeave += (_, _) =>
+        {
+            if (!element.IsMouseCaptured) ResetGesture();
+        };
+    }
+
+    private void ResetGesture()
+    {
+        _dragCandidate = false;
+        _activateCandidate = false;
+        _dragging = false;
+        _gestureButton = null;
+        _snapSession.Reset();
+        if (ThumbnailFrame.IsMouseCaptured) ThumbnailFrame.ReleaseMouseCapture();
+    }
+
+    private void ActivateFromClick()
+    {
+        ResetGesture();
+        _refreshAfterClick = true;
+        ActivateSource();
     }
 
     /// <summary>设置值 0=左键、1=右键。</summary>
@@ -2193,7 +2345,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
         {
             if (isActivateButton)
             {
-                ActivateSource();
+                ActivateFromClick();
                 e.Handled = true;
             }
 
@@ -2215,6 +2367,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
             _snapSession.Reset();
         }
 
+        // 非激活窗口可能无法捕获鼠标。保留原地抬键激活，离开画面则取消手势。
         ((UIElement)sender).CaptureMouse();
         e.Handled = true;
     }
@@ -2281,24 +2434,9 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
             return;
         }
 
-        var element = (UIElement)sender;
-        if (element.IsMouseCaptured)
-        {
-            element.ReleaseMouseCapture();
-        }
-
-        var wasDragging = _dragging;
-        var shouldActivate = _activateCandidate;
-        _dragCandidate = false;
-        _activateCandidate = false;
-        _dragging = false;
-        _gestureButton = null;
-        _snapSession.Reset();
-
-        if (!wasDragging && shouldActivate)
-        {
-            ActivateSource();
-        }
+        // ReleaseMouseCapture 会同步触发 LostMouseCapture，先判断手势。
+        if (!_dragging && _activateCandidate) ActivateFromClick();
+        else ResetGesture();
     }
 
     private void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
