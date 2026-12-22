@@ -25,7 +25,7 @@ public partial class App : Application
     /// 会被当成"第二个实例"转交命令行后直接退出，结果新旧都没了。因此更新走等待 PID 退出的脚本。
     /// </para>
     /// </summary>
-    private static bool _waitForExitBeforeRestart;
+    private static string? _updatedExecutablePath;
 
     /// <summary>请求退出并重新启动应用。</summary>
     public static void RequestRestart()
@@ -35,9 +35,9 @@ public partial class App : Application
     }
 
     /// <summary>自更新完成后请求重启：等本进程退出后再拉起（避免与单实例机制抢跑）。</summary>
-    public static void RequestRestartAfterUpdate()
+    public static void RequestRestartAfterUpdate(string executablePath)
     {
-        _waitForExitBeforeRestart = true;
+        _updatedExecutablePath = executablePath;
         _restartPending = true;
         Current?.Shutdown();
     }
@@ -196,13 +196,13 @@ public partial class App : Application
     {
         try
         {
-            var exe = Environment.ProcessPath;
+            var exe = _updatedExecutablePath ?? Environment.ProcessPath;
             if (string.IsNullOrWhiteSpace(exe))
             {
                 return;
             }
 
-            if (_waitForExitBeforeRestart && TryStartRestartAfterExit(exe))
+            if (_updatedExecutablePath != null && TryStartRestartAfterExit(exe))
             {
                 return;
             }
@@ -234,7 +234,8 @@ public partial class App : Application
             var escapedExe = EscapeBatchPath(exe);
             var content = $"""
                 @echo off
-                setlocal
+                setlocal DisableDelayedExpansion
+                chcp 65001 >nul
                 set tries=0
                 :wait
                 tasklist /FI "PID eq {pid}" 2>nul | find "{pid}" >nul

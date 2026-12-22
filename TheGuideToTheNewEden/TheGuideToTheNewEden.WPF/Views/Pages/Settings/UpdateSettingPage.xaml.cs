@@ -378,7 +378,7 @@ public partial class UpdateSettingPage : Page
             if (install.Mode == UpdateRelaunchMode.ByApp)
             {
                 // 文件已就地替换；等本进程真正退出后再拉起新版本（避免与单实例机制抢跑）。
-                App.RequestRestartAfterUpdate();
+                App.RequestRestartAfterUpdate(install.ExecutablePath);
             }
             else
             {
