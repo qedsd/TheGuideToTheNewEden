@@ -1564,7 +1564,7 @@
     <sys:String x:Key="GamePreviewPage_ProcessKeywordsTip">默认 exefile，匹配进程名（不区分大小写）</sys:String>
     <sys:String x:Key="GamePreviewPage_SwitchHotkey">全局快捷键</sys:String>
     <sys:String x:Key="GamePreviewPage_SwitchHotkeyTip">按下快捷键时，按切换顺序依次激活对应的游戏窗口</sys:String>
-    <sys:String x:Key="GamePreviewPage_ActivationMode">激活模式</sys:String>
+    <sys:String x:Key="GamePreviewPage_ActivationMode">快捷键激活模式</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_0">模式1（标准）</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_1">模式2（兼容，AttachThreadInput）</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_2">模式3（SwitchToThisWindow）</sys:String>
@@ -1592,7 +1592,7 @@
     <sys:String x:Key="GamePreviewPage_DragMouseButton">拖动窗口使用</sys:String>
     <sys:String x:Key="GamePreviewPage_DragMouseButtonTip">按住该键并移动即可拖动预览浮窗；不移动只点击时按下一行的设置激活游戏窗口。</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivateMouseButton">点击激活窗口使用</sys:String>
-    <sys:String x:Key="GamePreviewPage_ActivateMouseButtonTip">不拖动的情况下点击浮窗，用该键激活对应的游戏窗口（会按上面的“激活方式”执行）。</sys:String>
+    <sys:String x:Key="GamePreviewPage_ActivateMouseButtonTip">点击使用标准窗口激活方式，快捷键激活模式仅用于快捷键切换。</sys:String>
     <sys:String x:Key="GamePreviewPage_MouseButton_Left">左键</sys:String>
     <sys:String x:Key="GamePreviewPage_MouseButton_Right">右键</sys:String>
     <sys:String x:Key="GamePreviewPage_Transparency">透明效果</sys:String>

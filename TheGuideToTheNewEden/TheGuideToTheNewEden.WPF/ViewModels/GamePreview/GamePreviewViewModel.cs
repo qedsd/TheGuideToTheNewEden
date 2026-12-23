@@ -481,7 +481,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
     // ---------- 进程列表 ----------
 
     /// <summary>
-    /// 连续多少轮扫描没看到某个客户端才判定它已退出（1 秒一轮）。
+    /// 未找到窗口时的宽限轮数，已启用且进程存活的客户端继续保留（1 秒一轮）。
     /// <para>
     /// 不能"这一轮没看到就拆"：游戏切前台、切全屏、改分辨率、换显示器、客户端重建窗口时，
     /// `Process.MainWindowHandle` 可能一瞬间读不到或换成同进程的另一个窗口。
@@ -489,6 +489,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
     /// </para>
     /// </summary>
     private const int MissingToleranceTicks = 3;
+    private readonly Dictionary<string, long> _retryAfter = new();
 
     /// <summary>刷新进程列表；同一进程（PID 相同）复用原有条目与配置。</summary>
     public async Task RefreshAsync()
@@ -504,6 +505,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
         {
             var keywords = _setting.ProcessKeywords;
             var found = await Task.Run(() => GameClientService.FindClients(keywords));
+            var filters = GameClientService.SplitKeywords(keywords);
 
             var byPid = new Dictionary<int, ProcessInfo>();
             var byHandle = new Dictionary<IntPtr, ProcessInfo>();
@@ -530,6 +532,8 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
 
                 if (matched && fresh is not null)
                 {
+                    if (existing.MissingTicks >= MissingToleranceTicks)
+                        Core.Log.Info($"[多开] 重新发现客户端 pid={existing.ProcessId} missed={existing.MissingTicks}");
                     existing.MissingTicks = 0;
                     // 同一份扫描结果必须从**两个**字典里都摘掉：否则它会在下面"新客户端"那一轮
                     // 被当成新增条目再加一遍（表现为列表里同一个客户端重复出现）。
@@ -542,6 +546,13 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
                 // 这一轮没看到：先宽限几轮，进程确实退出了才立即清掉
                 existing.MissingTicks++;
                 var exited = HasExited(existing);
+                if (!exited && existing.PreviewExpected && existing.Process != null
+                    && GameClientService.Matches(existing.ProcessName, filters))
+                {
+                    if (existing.MissingTicks == MissingToleranceTicks)
+                        Core.Log.Warn($"[多开] 暂未找到窗口，保留已启用角色 pid={existing.ProcessId} hwnd={existing.MainWindowHandle}");
+                    continue;
+                }
                 if (!exited && existing.MissingTicks < MissingToleranceTicks)
                 {
                     continue;
@@ -549,6 +560,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
 
                 Core.Log.Warn($"[多开] 客户端已退出，从列表移除：{existing.WindowTitle} (pid={existing.ProcessId})，"
                               + $"连续 {existing.MissingTicks} 轮未发现，进程已退出={exited}");
+                _retryAfter.Remove(existing.GUID);
                 _manager.Stop(existing);
                 Processes.Remove(existing);
                 existing.Setting = null;
@@ -697,7 +709,8 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
 
             // 没人叫它停、预览却没了 → 当成异常丢失，重新拉起。
             // 用户主动停止的条目 PreviewExpected=false，不会被打扰。
-            if (!process.PreviewExpected || process.Setting is not { } setting)
+            if (!process.PreviewExpected || process.MissingTicks != 0 || process.Setting is not { } setting
+                || (_retryAfter.TryGetValue(process.GUID, out var retry) && Environment.TickCount64 < retry))
             {
                 continue;
             }
@@ -708,12 +721,15 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
                 setting.ProcessInfo = null;
             }
 
-            Core.Log.Warn($"[多开] 状态对账：{process.WindowTitle} 的预览意外丢失，已重新开始");
-            if (!StartProcess(process))
+            if (_manager.Start(process, setting))
             {
-                // 起不来就别每秒重试（会刷日志、反复建窗）：撤销期望，等用户手动开始
-                process.PreviewExpected = false;
-                Core.Log.Error($"[多开] 状态对账：重新开始 {process.WindowTitle} 的预览失败，已停止重试");
+                _retryAfter.Remove(process.GUID);
+                Core.Log.Info($"[多开] 已恢复预览 pid={process.ProcessId}");
+            }
+            else
+            {
+                _retryAfter[process.GUID] = Environment.TickCount64 + 10000;
+                Core.Log.Warn($"[多开] 恢复失败，10 秒后重试 pid={process.ProcessId}");
             }
         }
     }
@@ -1370,6 +1386,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
         }
 
         // 用户主动停止：清掉"期望预览"标记，每轮对账不会把它又拉起来
+        _retryAfter.Remove(process.GUID);
         _manager.Stop(process, byUser: true);
 
         // 停止后重新挂上"该角色的已保存配置"：否则设置面板会变成空白，
@@ -1413,9 +1430,11 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
     public void StopAll()
     {
         // 用户主动"停止全部"：清掉期望标记，避免每轮对账把它们又拉起来
+        _retryAfter.Clear();
         _manager.StopAll(byUser: true);
         foreach (var process in Processes)
         {
+            process.PreviewExpected = false;
             process.Running = false;
             process.Setting = ResolveSetting(process);
         }

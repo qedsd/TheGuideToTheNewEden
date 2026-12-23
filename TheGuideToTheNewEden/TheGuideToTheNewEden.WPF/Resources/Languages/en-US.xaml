@@ -1552,7 +1552,7 @@
     <sys:String x:Key="GamePreviewPage_ProcessKeywordsTip">Default 'exefile'; matches process name (case-insensitive)</sys:String>
     <sys:String x:Key="GamePreviewPage_SwitchHotkey">Global hotkey</sys:String>
     <sys:String x:Key="GamePreviewPage_SwitchHotkeyTip">Press to activate game windows in switch order</sys:String>
-    <sys:String x:Key="GamePreviewPage_ActivationMode">Activation mode</sys:String>
+    <sys:String x:Key="GamePreviewPage_ActivationMode">Hotkey activation mode</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_0">Mode 1 (Standard)</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_1">Mode 2 (Compatible, AttachThreadInput)</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_2">Mode 3 (SwitchToThisWindow)</sys:String>
@@ -1580,7 +1580,7 @@
     <sys:String x:Key="GamePreviewPage_DragMouseButton">Drag preview with</sys:String>
     <sys:String x:Key="GamePreviewPage_DragMouseButtonTip">Hold this button and move to drag the preview window; a click without moving activates the game window using the setting below.</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivateMouseButton">Activate window with</sys:String>
-    <sys:String x:Key="GamePreviewPage_ActivateMouseButtonTip">Clicking (without dragging) the preview with this button activates the matching game window.</sys:String>
+    <sys:String x:Key="GamePreviewPage_ActivateMouseButtonTip">Clicks use standard window activation independently of the hotkey mode.</sys:String>
     <sys:String x:Key="GamePreviewPage_MouseButton_Left">Left button</sys:String>
     <sys:String x:Key="GamePreviewPage_MouseButton_Right">Right button</sys:String>
     <sys:String x:Key="GamePreviewPage_Transparency">Transparency</sys:String>

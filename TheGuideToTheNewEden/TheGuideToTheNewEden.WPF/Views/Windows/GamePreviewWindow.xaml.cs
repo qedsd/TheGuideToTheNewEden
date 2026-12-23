@@ -78,7 +78,9 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
     private int MinPreviewHeightPx => Math.Max(
         1,
         (int)Math.Ceiling(SystemParameters.MinimumWindowHeight * VisualTreeHelper.GetDpi(this).DpiScaleY));
-    private const int DragThreshold = 4;
+    private const int SharedDragDelayMs = 150;
+    private const double SharedDragDip = 8;
+    private const double FastDragDip = 20;
 
     /// <summary>
     /// 尺寸校正的死区（物理像素）。校正的基准量全是 Win32 整数矩形，因此收敛是精确的
@@ -144,7 +146,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
     /// <summary>用户正在拖动/缩放窗口（系统模态循环 WM_ENTERSIZEMOVE 期间）——此时不做兜底校正，免得打架。</summary>
     private bool _inSizeMove;
 
-    /// <summary>正在走"关闭窗口"流程（用户点 X）：此时不能再对任何窗口调用 Close()。</summary>
+    /// <summary>正在走关闭窗口流程：此时不能再对任何窗口调用 Close()。</summary>
     private bool _closing;
 
     /// <summary>左上角角色名叠加窗（必须在预览窗口之上，见 <see cref="CreateNameOverlay"/>）。</summary>
@@ -182,6 +184,8 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
     private bool _activateCandidate;
     /// <summary>阶段 345：本次手势按下的鼠标键（左/右由全局设置决定）。</summary>
     private MouseButton? _gestureButton;
+    private int _gestureStartTime;
+    private DpiScale _gestureDpi;
     private NativeMethods.POINT _dragStartCursor;
     private NativeMethods.RECT _dragStartRect;
 
@@ -237,7 +241,12 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
         };
         _minimizeWatchTimer.Tick += MinimizeWatchTick;
 
-        TitleBar.CloseClicked += (_, _) => StopRequested?.Invoke(Setting);
+        TitleBar.CloseClicked += (_, _) =>
+        {
+            if (_stopped) return;
+            Core.Log.Info($"[多开] 标题栏主动关闭 pid={Process.ProcessId} hwnd={_hwnd}");
+            StopRequested?.Invoke(Setting);
+        };
         PreviewMouseWheel += OnPreviewMouseWheel;
         AttachDragHandlers(ThumbnailFrame);
 
@@ -359,6 +368,10 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
         try
         {
             // 允许点击继续传递，但不让预览窗成为前台窗口。
+            const int WM_CLOSE = 0x0010, WM_SYSCOMMAND = 0x0112, SC_CLOSE = 0xF060;
+            if (msg == WM_CLOSE || (msg == WM_SYSCOMMAND && (wParam.ToInt64() & 0xFFF0) == SC_CLOSE))
+                Core.Log.Debug($"[多开] 收到关闭消息 msg=0x{msg:X} pid={Process.ProcessId} hwnd={hwnd} foreground={NativeMethods.GetForegroundWindow()}");
+
             const int WM_MOUSEACTIVATE = 0x0021;
             if (msg == WM_MOUSEACTIVATE)
             {
@@ -736,7 +749,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
         _thumbnail.Unregister();
         DestroyNameOverlay();
 
-        // 用户点 X 的路径：Stop 是在 OnClosing 里被回调进来的，此时窗口正在关闭，
+        // 应用退出时窗口可能已在关闭流程中，
         // 再调 Close() 会抛「在窗口关闭期间，无法……调用 Close」（VerifyNotClosing）。
         if (!_closing)
         {
@@ -754,15 +767,15 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        // 用户点关闭键：不直接关，交给管理器走统一的 Stop 流程（避免重复 Stop 与悬空引用）
-        if (!_stopped)
+        // 只有管理器 Stop 才能关闭预览。普通 WM_CLOSE 不代表用户撤销了预览。
+        if (!_stopped && !Dispatcher.HasShutdownStarted)
         {
             e.Cancel = true;
-            _closing = true;
-            StopRequested?.Invoke(Setting);
+            Core.Log.Warn($"[多开] 拦截意外关闭 pid={Process.ProcessId} hwnd={_hwnd} source={Process.MainWindowHandle} foreground={NativeMethods.GetForegroundWindow()}");
             return;
         }
 
+        _closing = true;
         base.OnClosing(e);
     }
 
@@ -2310,21 +2323,31 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
         };
     }
 
-    private void ResetGesture()
+    private void ResetGesture(bool commit = false)
     {
+        var rollback = _dragging && !commit;
         _dragCandidate = false;
         _activateCandidate = false;
         _dragging = false;
         _gestureButton = null;
         _snapSession.Reset();
         if (ThumbnailFrame.IsMouseCaptured) ThumbnailFrame.ReleaseMouseCapture();
+        if (rollback && !_stopped)
+        {
+            NativeMethods.MoveWindow(_hwnd, _dragStartRect.Left, _dragStartRect.Top);
+            MoveNameOverlay(_dragStartRect.Left, _dragStartRect.Top);
+            Core.Log.Debug($"[预览手势] 中断回退 hwnd={_hwnd} pos={_dragStartRect.Left},{_dragStartRect.Top}");
+        }
     }
 
     private void ActivateFromClick()
     {
         ResetGesture();
         _refreshAfterClick = true;
-        ActivateSource();
+        var source = Process.MainWindowHandle;
+        var before = NativeMethods.GetForegroundWindow();
+        var activated = GameClientService.ActivateFromClick(source);
+        Core.Log.Debug($"[多开] 鼠标激活 pid={Process.ProcessId} source={source} foreground={before}->{NativeMethods.GetForegroundWindow()} result={activated}");
     }
 
     /// <summary>设置值 0=左键、1=右键。</summary>
@@ -2341,17 +2364,9 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
             return;
         }
 
-        if (e.ClickCount >= 2)
-        {
-            if (isActivateButton)
-            {
-                ActivateFromClick();
-                e.Handled = true;
-            }
-
-            return;
-        }
-
+        // 双击也按两次完整的按下/抬起处理，避免第二次按下时提前切走游戏。
+        if (_gestureButton != null) ResetGesture();
+        _gestureStartTime = e.Timestamp;
         _gestureButton = e.ChangedButton;
         _dragCandidate = isDragButton;
         _activateCandidate = isActivateButton;
@@ -2362,8 +2377,9 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
         if (isDragButton)
         {
-            NativeMethods.GetCursorPos(out _dragStartCursor);
-            NativeMethods.GetWindowRect(_hwnd, out _dragStartRect);
+            _gestureDpi = VisualTreeHelper.GetDpi(this);
+            _dragCandidate = NativeMethods.GetCursorPos(out _dragStartCursor)
+                && NativeMethods.GetWindowRect(_hwnd, out _dragStartRect);
             _snapSession.Reset();
         }
 
@@ -2387,17 +2403,27 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
             return;
         }
 
-        NativeMethods.GetCursorPos(out var cursor);
-        var dx = cursor.X - _dragStartCursor.X;
-        var dy = cursor.Y - _dragStartCursor.Y;
+        if (NativeMethods.GetCursorPos(out var cursor))
+            MoveGesture(cursor.X - _dragStartCursor.X, cursor.Y - _dragStartCursor.Y, e.Timestamp);
+    }
 
-        // 位移超过阈值才算拖动，否则视为"点击激活"
-        if (!_dragging && (Math.Abs(dx) + Math.Abs(dy)) < DragThreshold)
+    private void MoveGesture(int dx, int dy, int timestamp)
+    {
+        if (!_dragging)
         {
-            return;
-        }
+            var elapsed = unchecked((uint)(timestamp - _gestureStartTime));
+            var xDip = dx / _gestureDpi.DpiScaleX;
+            var yDip = dy / _gestureDpi.DpiScaleY;
+            var distance = Math.Sqrt(xDip * xDip + yDip * yDip);
+            // 共用按键先过滤快速点击时的手抖。独立拖动键保持原有灵敏度。
+            if (_activateCandidate
+                ? distance < (elapsed < SharedDragDelayMs ? FastDragDip : SharedDragDip)
+                : Math.Abs(dx) + Math.Abs(dy) < 4)
+                return;
 
-        _dragging = true;
+            _dragging = true;
+            Core.Log.Debug($"[预览手势] 开始拖动 hwnd={_hwnd} button={_gestureButton} elapsed={elapsed}ms delta={dx},{dy} start={_dragStartRect.Left},{_dragStartRect.Top}");
+        }
 
         var x = _dragStartRect.Left + dx;
         var y = _dragStartRect.Top + dy;
@@ -2424,7 +2450,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
         NativeMethods.MoveWindow(_hwnd, x, y);
         MoveNameOverlay(x, y);
-        PersistBounds();
+        // WM_MOVE 已同步画面层，拖动期间不回写配置。
     }
 
     private void OnPointerUp(object sender, MouseButtonEventArgs e)
@@ -2435,7 +2461,18 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
         }
 
         // ReleaseMouseCapture 会同步触发 LostMouseCapture，先判断手势。
-        if (!_dragging && _activateCandidate) ActivateFromClick();
+        if (_dragging)
+        {
+            if (NativeMethods.MonitorFromWindow(_hwnd, 0) == IntPtr.Zero)
+            {
+                ResetGesture();
+                return;
+            }
+            ResetGesture(commit: true);
+            PersistBounds();
+            Core.Log.Debug($"[预览手势] 保存拖动 hwnd={_hwnd} pos={Setting.WinX},{Setting.WinY}");
+        }
+        else if (_activateCandidate) ActivateFromClick();
         else ResetGesture();
     }
 
@@ -2504,7 +2541,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
     {
         // 阶段 346（修复 2）：布局未就绪 / 正在程序化摆放时不回写。
         // 这条堵死"窗口刚以默认矩形建出来就把默认值覆盖进已保存配置"的路径。
-        if (!_boundsReady || _boundsPersistLock > 0)
+        if (_dragging || !_boundsReady || _boundsPersistLock > 0)
         {
             return;
         }
