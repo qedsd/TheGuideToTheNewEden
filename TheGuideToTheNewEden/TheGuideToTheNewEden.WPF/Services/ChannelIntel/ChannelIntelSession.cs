@@ -226,6 +226,9 @@ public sealed class ChannelIntelSession
                 // 跳数变化时同步增删每跳的声音配置（0..IntelJumps 共 IntelJumps+1 项）
                 Setting.EnsureSounds();
                 break;
+            case nameof(ChannelIntelSetting.PlaySoundForOwnMessages):
+                IntelSettingService.SetValue(Setting);
+                break;
             case nameof(EarlyWarningSetting.MakeSound):
                 Setting.EnsureSounds();
                 if (Running)
@@ -478,7 +481,8 @@ public sealed class ChannelIntelSession
                 if (ch.IntelType == IntelChatType.Intel)
                 {
                     var soundSetting = GetSoundSetting(ch.Jumps);
-                    IntelWarningService.Current.Notify(observer.ChatChanelInfo.Listener, soundSetting, Setting.SystemNotify, observer.ChatChanelInfo.ChannelName, ch);
+                    IntelWarningService.Current.Notify(Setting.Listener, soundSetting, Setting.SystemNotify,
+                        observer.ChatChanelInfo.ChannelName, ch, Setting.PlaySoundForOwnMessages);
                 }
             }
         });

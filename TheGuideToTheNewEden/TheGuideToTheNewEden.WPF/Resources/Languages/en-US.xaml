@@ -1327,6 +1327,7 @@
     <sys:String x:Key="ChannelIntelPage_KeywordSetting">Keywords</sys:String>
     <sys:String x:Key="ChannelIntelPage_OtherSetting">Others</sys:String>
     <sys:String x:Key="ChannelIntelPage_Notify_Overlap">Overlap</sys:String>
+    <sys:String x:Key="ChannelIntelPage_SoundForOwnMessages">Play alerts for my own messages</sys:String>
     <sys:String x:Key="ChannelIntelPage_Notify_Sound">Sound</sys:String>
     <sys:String x:Key="ChannelIntelPage_Notify_System">System</sys:String>
     <sys:String x:Key="ChannelIntelPage_SubZKB">ZKB Intel</sys:String>
