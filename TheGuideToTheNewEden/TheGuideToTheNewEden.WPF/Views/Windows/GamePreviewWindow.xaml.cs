@@ -2344,10 +2344,46 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
     {
         ResetGesture();
         _refreshAfterClick = true;
+        _ = ActivateClickAsync(GameClientService.ActivateFromClick);
+    }
+
+    private async Task ActivateClickAsync(Func<IntPtr, bool> firstAttempt)
+    {
+        var id = GameClientService.BeginActivation();
         var source = Process.MainWindowHandle;
         var before = NativeMethods.GetForegroundWindow();
-        var activated = GameClientService.ActivateFromClick(source);
-        Core.Log.Debug($"[多开] 鼠标激活 pid={Process.ProcessId} source={source} foreground={before}->{NativeMethods.GetForegroundWindow()} result={activated}");
+        if (source == IntPtr.Zero || source == before) return;
+
+        var started = Environment.TickCount64;
+        var input = NativeMethods.LastInputTime();
+        var activated = firstAttempt(source);
+        var after = NativeMethods.GetForegroundWindow();
+        Core.Log.Debug($"[多开] 鼠标激活 id={id} pid={Process.ProcessId} source={source} foreground={before}->{after} result={activated}");
+
+        // 成功时不等待也不再次激活。若焦点在点击过程中已经转移，尊重新的前台。
+        if (activated || after == source || before == IntPtr.Zero || before != after || input == null) return;
+
+        // 回到原 UI 线程后检查最新意图。调度拥堵时丢弃过期请求，不补抢焦点。
+        await Task.Delay(60).ConfigureAwait(false);
+        if (Dispatcher.HasShutdownStarted) return;
+        await Dispatcher.InvokeAsync(() =>
+        {
+            var current = NativeMethods.GetForegroundWindow();
+            if (!GameClientService.IsLatestActivation(id) || Environment.TickCount64 - started > 200
+                || _stopped || _hiddenByPolicy || !IsVisible || Dispatcher.HasShutdownStarted
+                || Process.MainWindowHandle != source || !NativeMethods.IsWindowVisible(source)
+                || NativeMethods.IsIconic(source) || current != before || NativeMethods.LastInputTime() != input
+                || NativeMethods.GetWindowOwner(source, out var pid) == 0
+                || (Process.ProcessId > 0 && pid != Process.ProcessId))
+            {
+                Core.Log.Debug($"[多开] 跳过过期或状态已变化的激活重试 id={id} source={source} foreground={current}");
+                return;
+            }
+
+            // 仅请求一次标准前台切换，不再还原窗口、不附加输入队列、不强制置顶。
+            var result = NativeMethods.SetForegroundWindow(source);
+            Core.Log.Debug($"[多开] 鼠标激活重试 id={id} source={source} foreground={current}->{NativeMethods.GetForegroundWindow()} result={result}");
+        }, DispatcherPriority.Background);
     }
 
     /// <summary>设置值 0=左键、1=右键。</summary>
@@ -2356,6 +2392,7 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
 
     private void OnPointerDown(object sender, MouseButtonEventArgs e)
     {
+        GameClientService.BeginActivation();
         var isDragButton = IsConfiguredButton(e.ChangedButton, _globalSetting.DragMouseButton);
         var isActivateButton = IsConfiguredButton(e.ChangedButton, _globalSetting.ActivateMouseButton);
         if (!isDragButton && !isActivateButton)

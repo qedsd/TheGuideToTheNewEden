@@ -12,7 +12,7 @@ using TheGuideToTheNewEden.WPF.Services.GamePreview;
 using TheGuideToTheNewEden.WPF.Views.Windows;
 
 // Run on an interactive Windows desktop with DWM enabled. Only manipulates the probe's own windows.
-internal static class Program
+internal static partial class Program
 {
     [DllImport("user32.dll")] static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool IsWindowVisible(nint h);
@@ -100,6 +100,41 @@ internal static class Program
             }
             Check(manager.RunningCount == windows.Length && activated == 90, $"90 rapid clicks, stable windows and stored positions, foreground matches {activated}/90");
             var first = windows[0];
+            // 注入首次失败，重试仍调用真实的 SetForegroundWindow。
+            var click = typeof(GamePreviewWindow).GetMethod("ActivateClickAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            Task FailClick() => (Task)click.Invoke(first, new object[] { new Func<nint, bool>(_ => false) })!;
+            void SetSource(int index)
+            {
+                sources[index].Activate();
+                Wait(40);
+                Check(GetForegroundWindow() == windows[index].Process.MainWindowHandle, $"source {index} active");
+            }
+            SetSource(1);
+            var retry = FailClick();
+            Check(!retry.IsCompleted && GetForegroundWindow() == windows[1].Process.MainWindowHandle, "failure does not retry inline");
+            Wait(140);
+            Check(retry.IsCompletedSuccessfully && GetForegroundWindow() == first.Process.MainWindowHandle, "retry after failure");
+            SetSource(1);
+            retry = FailClick();
+            Button(windows[2], true, MouseButton.Left, Environment.TickCount);
+            Wait(140);
+            Check(retry.IsCompletedSuccessfully && GetForegroundWindow() == windows[1].Process.MainWindowHandle, "new press cancels earlier retry");
+            Button(windows[2], false, MouseButton.Left, Environment.TickCount);
+            SetSource(1);
+            retry = FailClick();
+            windows[1].ActivateSource();
+            Wait(140);
+            Check(retry.IsCompletedSuccessfully && GetForegroundWindow() == windows[1].Process.MainWindowHandle, "hotkey path cancels earlier retry");
+            retry = FailClick();
+            sources[2].Activate();
+            Wait(140);
+            Check(retry.IsCompletedSuccessfully && GetForegroundWindow() == windows[2].Process.MainWindowHandle, "foreground change wins");
+            retry = FailClick();
+            first.HideWindow();
+            Wait(140);
+            Check(retry.IsCompletedSuccessfully && GetForegroundWindow() == windows[2].Process.MainWindowHandle, "hidden preview cannot retry");
+            first.ShowWindow();
+            Wait(100);
             settings.DragMouseButton = 0;
             settings.SnapEnabled = false;
             int start = Environment.TickCount;
@@ -130,8 +165,9 @@ internal static class Program
     }
 
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--client") { Client(args[1]); return; }
         TheGuideToTheNewEden.Core.Config.AppDataPath = AppContext.BaseDirectory;
         var root = Directory.CreateTempSubdirectory("PreviewGesture-");
         typeof(DataPathService).GetProperty("Current")!.SetValue(null, root.FullName);
@@ -148,6 +184,7 @@ internal static class Program
         config.Delete();
         root.Delete();
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        if (args.Contains("--stress")) { Stress(args.Contains("--local")); return; }
         var source = new Window { Title = "Preview test", ShowActivated = false, ShowInTaskbar = false,
             Width = 320, Height = 180, Left = 0, Top = 0 };
         source.Show();
