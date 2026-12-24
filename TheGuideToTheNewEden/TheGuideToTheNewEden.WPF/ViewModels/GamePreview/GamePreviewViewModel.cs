@@ -471,6 +471,13 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
         _setting.AutoLayoutAnchor = Math.Clamp(_setting.AutoLayoutAnchor, 0, 2);
         _setting.SnapDistance = Math.Clamp(_setting.SnapDistance <= 0 ? 12 : _setting.SnapDistance, 1, 64);
         _setting.NameOverlayPosition = (int)PreviewNamePositionHelper.Normalize(_setting.NameOverlayPosition);
+
+        // 旧版本在窗口标题暂时没有角色名时会把配置改名成 *Untitled[角色名]。
+        // 若只剩这种遗留项、没有正式同名配置，启动时直接接回正式角色名，避免下次预览把它当成“无配置”用默认值。
+        if (PreviewSettingRecovery.PromoteOrphanedSettings(_setting.PreviewItems))
+        {
+            GamePreviewSettingService.Current.ScheduleSave();
+        }
     }
 
     private static IntPtr GetMainWindowHandle()
@@ -1129,10 +1136,15 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
             return process.Setting;
         }
 
-        var name = process.GetCharacterName();
-        if (!string.IsNullOrEmpty(name))
+        var name = PreviewSettingRecovery.NormalizeCharacterName(process.GetCharacterName());
+        if (name is not null)
         {
-            var saved = _setting.PreviewItems.FirstOrDefault(p => p.Name == name && p.ProcessInfo is null);
+            var saved = PreviewSettingRecovery.FindSaved(_setting.PreviewItems, name, out var promoted);
+            if (promoted)
+            {
+                Save();
+            }
+
             return saved ?? new PreviewItem { Name = name };
         }
 
@@ -1158,41 +1170,9 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
             return;
         }
 
-        // 先解绑：否则这条配置的 ProcessInfo 一直非空，之后再也匹配不到，配置会越积越多
-        previous.ProcessInfo = null;
-
-        var name = process.GetCharacterName();
-        PreviewItem next;
-        if (string.IsNullOrEmpty(name))
-        {
-            // 回到选择角色的界面：保留外观设置，标记为未识别名称（不参与持久化匹配）
-            if (previous.Name?.StartsWith('*') != true)
-            {
-                previous.Name = $"*Untitled[{previous.Name}]";
-            }
-
-            next = previous;
-        }
-        else if (_setting.SwitchCharacterKeepSetting)
-        {
-            var saved = _setting.PreviewItems.FirstOrDefault(p => p.Name == name && p.ProcessInfo is null);
-            next = saved ?? CopyVisualSettings(previous, name);
-            if (!_setting.PreviewItems.Contains(next))
-            {
-                _setting.PreviewItems.Add(next);
-            }
-        }
-        else
-        {
-            // 不沿用设置：改用"该角色自己的已保存配置"，没有就新建一份默认配置。
-            // 注意是**换绑**（Rebind），不是停止预览——窗口、Running、快捷键轮次都保持。
-            var saved = _setting.PreviewItems.FirstOrDefault(p => p.Name == name && p.ProcessInfo is null);
-            next = saved ?? new PreviewItem { Name = name };
-            if (!_setting.PreviewItems.Contains(next))
-            {
-                _setting.PreviewItems.Add(next);
-            }
-        }
+        // 标题解析、暂无名时保持配置名、同角色回来复用当前配置 / 切换角色继承等规则都在纯逻辑里，
+        // 便于探针覆盖“EVE → EVE - QEDSD → EVE → EVE - QEDSD”这条导致默认值复现的路径。
+        var next = PreviewSettingRecovery.SwitchActiveSetting(_setting, previous, process.GetCharacterName());
 
         _manager.Rebind(process, next);
         OnPropertyChanged(nameof(SelectedSetting));
@@ -1200,36 +1180,6 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
                 OnPropertyChanged(nameof(SelectedCombatFeedRunning));
         Save();
     }
-
-    private static PreviewItem CopyVisualSettings(PreviewItem source, string name) => new()
-    {
-        Name = name,
-        OverlapOpacity = source.OverlapOpacity,
-        WinX = source.WinX,
-        WinY = source.WinY,
-        WinW = source.WinW,
-        WinH = source.WinH,
-        HideOnForeground = source.HideOnForeground,
-        Highlight = source.Highlight,
-        HighlightColor = source.HighlightColor,
-        TitleHighlightColor = source.TitleHighlightColor,
-        TitleNormalColor = source.TitleNormalColor,
-        HighlightMarginLeft = source.HighlightMarginLeft,
-        HighlightMarginTop = source.HighlightMarginTop,
-        HighlightMarginRight = source.HighlightMarginRight,
-        HighlightMarginBottom = source.HighlightMarginBottom,
-        RespondGlobalHotKey = source.RespondGlobalHotKey,
-        ShowPreviewWindow = source.ShowPreviewWindow,
-        ShowPreviewWindowMode = source.ShowPreviewWindowMode,
-        LockAspectRatio = source.LockAspectRatio,
-        ShowIntelAlert = source.ShowIntelAlert,
-        ShowCombatInfo = source.ShowCombatInfo,
-        AlertOverlayFontFamily = source.AlertOverlayFontFamily,
-        AlertOverlayFontSize = source.AlertOverlayFontSize,
-        AlertOverlayFollowScale = source.AlertOverlayFollowScale,
-        AlertOverlayScaleFactor = source.AlertOverlayScaleFactor,
-        HotKey = source.HotKey,
-    };
 
     // ---------- 启停 ----------
 
@@ -1410,8 +1360,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
 
             // StartAllWithNoneSetting=false 时跳过没有已保存配置的进程
             var name = process.GetCharacterName();
-            var hasSaved = !string.IsNullOrEmpty(name)
-                && _setting.PreviewItems.Any(p => p.Name == name && p.ProcessInfo is null);
+            var hasSaved = PreviewSettingRecovery.HasSaved(_setting.PreviewItems, name);
 
             if (!_setting.StartAllWithNoneSetting && !hasSaved)
             {

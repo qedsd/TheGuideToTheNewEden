@@ -49,6 +49,7 @@ internal static class Program
             RunChipOverlayChecks();
             RunNamePositionChecks();
             RunNamePositionPreviewChecks();
+            RunPreviewSettingRecoveryChecks();
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "probe.log"), Log.ToString());
             Console.WriteLine(Log.ToString());
             Console.WriteLine($"PNG: {png}");
@@ -1059,6 +1060,188 @@ internal static class Program
             source.Close();
             Wait(80);
         }
+    }
+
+    /// <summary>
+    /// 第三轮问题复现：EVE 标题短暂变成 "EVE"（解析不出角色名）后配置被改名成 *Untitled，
+    /// 再启动时按正式角色名找不到最新配置 / 拿到旧副本，于是位置尺寸“恢复默认”。
+    /// </summary>
+    private static void RunPreviewSettingRecoveryChecks()
+    {
+        Log.AppendLine();
+        Log.AppendLine("=== 配置恢复：EVE → EVE - QEDSD 不再丢最新设置 ===");
+
+        Check("旧占位名解析：*Untitled[QEDSD] → QEDSD",
+            PreviewSettingRecovery.TryGetUntitledOrigin("*Untitled[QEDSD]", out var origin) && origin == "QEDSD",
+            $"ok={PreviewSettingRecovery.TryGetUntitledOrigin("*Untitled[QEDSD]", out origin)}, origin={origin}");
+        Check("普通角色名 / 非法占位名不会被误判",
+            !PreviewSettingRecovery.TryGetUntitledOrigin("QEDSD", out _)
+            && !PreviewSettingRecovery.TryGetUntitledOrigin("*Untitled[]", out _)
+            && !PreviewSettingRecovery.TryGetUntitledOrigin("*Untitled[*Nested]", out _),
+            "QEDSD / 空 / 嵌套");
+        Check("角色名比较忽略首尾空白与大小写",
+            PreviewSettingRecovery.NamesEqual("  qedsd ", "QEDSD"), "trim + ignore case");
+
+        var source = new PreviewItem
+        {
+            Name = "QEDSD",
+            OverlapOpacity = 73,
+            WinX = 1689,
+            WinY = 200,
+            WinW = 484,
+            WinH = 331,
+            CropEnabled = true,
+            CropX = 17,
+            CropY = 23,
+            CropW = 301,
+            CropH = 177,
+            LockAspectRatio = false,
+            HotKey = "Ctrl+Shift+7",
+            HideOnForeground = true,
+            Highlight = false,
+            HighlightColor = System.Drawing.Color.FromArgb(255, 12, 34, 56),
+            TitleHighlightColor = System.Drawing.Color.FromArgb(255, 65, 43, 21),
+            TitleNormalColor = System.Drawing.Color.FromArgb(255, 7, 8, 9),
+            HighlightMarginLeft = 1.5,
+            HighlightMarginTop = 2.5,
+            HighlightMarginRight = 3.5,
+            HighlightMarginBottom = 4.5,
+            NameOverlayFontFamily = "Consolas",
+            NameOverlayFontSize = 33.5,
+            NameOverlayFollowScale = false,
+            NameOverlayScaleFactor = 1.75,
+            NameOverlayBackgroundColor = System.Drawing.Color.FromArgb(140, 10, 20, 30),
+            NameOverlayBackgroundColorHighlight = System.Drawing.Color.FromArgb(160, 40, 50, 60),
+            NameOverlayForegroundColor = System.Drawing.Color.FromArgb(255, 220, 210, 200),
+            RespondGlobalHotKey = false,
+            ShowPreviewWindow = false,
+            ShowPreviewWindowMode = 0,
+            ShowIntelAlert = true,
+            ShowCombatInfo = true,
+            AlertOverlayFontFamily = "Segoe UI",
+            AlertOverlayFontSize = 27.5,
+            AlertOverlayFollowScale = false,
+            AlertOverlayScaleFactor = 0.8,
+        };
+        var setting = new PreviewSetting { SwitchCharacterKeepSetting = true, PreviewItems = [source] };
+        var active = PreviewSettingRecovery.SwitchActiveSetting(setting, source, null);
+        Check("标题变成 EVE（无名）时：配置不改名、不新增、不丢最新设置",
+            ReferenceEquals(active, source) && source.Name == "QEDSD" && setting.PreviewItems.Count == 1,
+            $"name={source.Name}, count={setting.PreviewItems.Count}");
+
+        // 模仿用户在标题显示 "EVE" 期间拖动了窗口 / 改了叠加设置。
+        source.WinX = 1900;
+        source.WinY = 260;
+        source.NameOverlayFontSize = 39.5;
+        source.CropX = 33;
+
+        active = PreviewSettingRecovery.SwitchActiveSetting(setting, active, "QEDSD");
+        Check("标题恢复 EVE - QEDSD：继续用包含最新修改的当前配置，不新建副本",
+            ReferenceEquals(active, source)
+            && active.WinX == 1900 && active.WinY == 260
+            && Math.Abs(active.NameOverlayFontSize - 39.5) < 0.01
+            && active.CropX == 33
+            && setting.PreviewItems.Count == 1,
+            $"same={ReferenceEquals(active, source)}, pos=({active.WinX},{active.WinY}), font={active.NameOverlayFontSize}, cropX={active.CropX}, count={setting.PreviewItems.Count}");
+
+        // 等价于重启软件后从 JSON 重新加载（对象体系换一份，但内容相同）。
+        var reloaded = new PreviewSetting { PreviewItems = [source] };
+        var resolved = PreviewSettingRecovery.FindSaved(reloaded.PreviewItems, "  qedsd ", out var promoted);
+        Check("重启后按 EVE - QEDSD 解析到同一份已保存的最新配置",
+            ReferenceEquals(resolved, source) && !promoted
+            && resolved.WinX == 1900 && resolved.WinY == 260
+            && Math.Abs(resolved.NameOverlayFontSize - 39.5) < 0.01
+            && resolved.CropX == 33,
+            $"resolved={resolved?.Name}, promoted={promoted}, pos=({resolved?.WinX},{resolved?.WinY}), font={resolved?.NameOverlayFontSize}");
+        Check("没有已保存配置的陌生角色仍返回 null（走新建默认）",
+            PreviewSettingRecovery.FindSaved(reloaded.PreviewItems, "Nobody", out _) is null,
+            "Nobody");
+        Check("HasSaved 同时识别正式名与旧 *Untitled 名",
+            PreviewSettingRecovery.HasSaved([new PreviewItem { Name = "*Untitled[QEDSD2]" }], "qedsd2")
+            && !PreviewSettingRecovery.HasSaved([new PreviewItem { Name = "*Untitled[QEDSD2]" }], "Other"),
+            "*Untitled[QEDSD2]");
+
+        // 保持“同进程切换角色沿用设置”的语义：目标角色没有保存项时，完整复制当前配置。
+        var switched = PreviewSettingRecovery.SwitchActiveSetting(setting, source, "QEDSD2");
+        var ignored = new HashSet<string> { nameof(PreviewItem.ProcessInfo), nameof(PreviewItem.Name) };
+        var mismatches = typeof(PreviewItem).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.CanRead && p.CanWrite && !ignored.Contains(p.Name))
+            .Where(p => !Equals(p.GetValue(source), p.GetValue(switched)))
+            .Select(p => p.Name)
+            .ToList();
+        Check("切换到无保存配置的角色且沿用设置：完整复制（含裁剪 / 角色名外观 / 战斗设置）",
+            !ReferenceEquals(switched, source)
+            && switched.Name == "QEDSD2"
+            && setting.PreviewItems.Contains(switched)
+            && switched.ProcessInfo is null
+            && mismatches.Count == 0,
+            $"name={switched.Name}, count={setting.PreviewItems.Count}, mismatches=[{string.Join(",", mismatches)}]");
+
+        // 目标角色已有保存配置：优先使用该角色自己的那份（不复制当前角色）。
+        var savedB = new PreviewItem { Name = "QEDSD2", WinX = 42, NameOverlayFontSize = 21 };
+        var targetSetting = new PreviewSetting { PreviewItems = [source, savedB] };
+        var targetB = PreviewSettingRecovery.SwitchActiveSetting(targetSetting, source, "QEDSD2");
+        Check("切换到已有保存配置的角色：使用该角色自己的配置",
+            ReferenceEquals(targetB, savedB) && targetB.WinX == 42 && Math.Abs(targetB.NameOverlayFontSize - 21) < 0.01,
+            $"same={ReferenceEquals(targetB, savedB)}, x={targetB.WinX}, font={targetB.NameOverlayFontSize}");
+
+        // 不沿用设置：目标角色无保存项时应新建默认配置，不能复制前一个角色的设置。
+        var noInherit = new PreviewSetting { SwitchCharacterKeepSetting = false, PreviewItems = [source] };
+        var fresh = PreviewSettingRecovery.SwitchActiveSetting(noInherit, source, "Fresh Pilot");
+        Check("不沿用设置：新角色得到默认配置而不是复制旧外观",
+            !ReferenceEquals(fresh, source) && fresh.Name == "Fresh Pilot" && fresh.WinX == 100
+            && noInherit.PreviewItems.Count == 2,
+            $"name={fresh.Name}, x={fresh.WinX}, count={noInherit.PreviewItems.Count}");
+
+        // 当前活动配置与旧同名副本共存时，回来必须选活动这份（旧代码按列表顺序会拿到旧的）。
+        var stale = new PreviewItem { Name = "QEDSD", WinX = 100, NameOverlayFontSize = 46 };
+        var activeSame = new PreviewItem { Name = "QEDSD", WinX = 1900, NameOverlayFontSize = 39.5 };
+        var duplicateSetting = new PreviewSetting { PreviewItems = [stale, activeSame] };
+        var kept = PreviewSettingRecovery.SwitchActiveSetting(duplicateSetting, activeSame, "QEDSD");
+        Check("同角色从无名回来：当前运行配置优先并清掉同名旧副本",
+            ReferenceEquals(kept, activeSame)
+            && duplicateSetting.PreviewItems.Count == 1
+            && duplicateSetting.PreviewItems[0] == activeSame
+            && activeSame.WinX == 1900,
+            $"same={ReferenceEquals(kept, activeSame)}, count={duplicateSetting.PreviewItems.Count}");
+
+        // 旧版遗留：当前运行的是 *Untitled[QEDSD]，同时列表里还有一份旧的 QEDSD。
+        var legacyActive = new PreviewItem { Name = "*Untitled[QEDSD]", WinX = 1910, NameOverlayFontSize = 41 };
+        var legacyStale = new PreviewItem { Name = "QEDSD", WinX = 100, NameOverlayFontSize = 46 };
+        var legacySetting = new PreviewSetting { PreviewItems = [legacyStale, legacyActive] };
+        var adopted = PreviewSettingRecovery.SwitchActiveSetting(legacySetting, legacyActive, "QEDSD");
+        Check("旧版 *Untitled 活动配置回到正式角色名，并替换旧同名副本",
+            ReferenceEquals(adopted, legacyActive)
+            && adopted.Name == "QEDSD"
+            && legacySetting.PreviewItems.Count == 1
+            && adopted.WinX == 1910
+            && Math.Abs(adopted.NameOverlayFontSize - 41) < 0.01,
+            $"name={adopted.Name}, count={legacySetting.PreviewItems.Count}, x={adopted.WinX}, font={adopted.NameOverlayFontSize}");
+
+        // 旧配置刚加载时：只有 *Untitled 没有正式名（上次退出 / 停预览时标题正好无名）→ 启动自动接回最近一份。
+        var orphanOld = new PreviewItem { Name = "*Untitled[QEDSD]", WinX = 100, OverlapOpacity = 100 };
+        var orphanLatest = new PreviewItem { Name = "*Untitled[QEDSD]", WinX = 1900, OverlapOpacity = 73 };
+        var orphanSetting = new PreviewSetting { PreviewItems = [orphanOld, orphanLatest] };
+        var changed = PreviewSettingRecovery.PromoteOrphanedSettings(orphanSetting.PreviewItems);
+        var promotedSaved = PreviewSettingRecovery.FindSaved(orphanSetting.PreviewItems, "QEDSD", out var promotedAgain);
+        Check("启动迁移：只有 *Untitled 时把列表最后（最近活动）的那份接回正式角色名",
+            changed && !promotedAgain
+            && ReferenceEquals(promotedSaved, orphanLatest)
+            && orphanLatest.Name == "QEDSD"
+            && orphanLatest.WinX == 1900
+            && orphanOld.Name == "*Untitled[QEDSD]",
+            $"changed={changed}, latestName={orphanLatest.Name}, latestX={orphanLatest.WinX}, oldName={orphanOld.Name}");
+        Check("启动迁移幂等，且不会用遗留项覆盖已有正式同名配置",
+            !PreviewSettingRecovery.PromoteOrphanedSettings(orphanSetting.PreviewItems)
+            && !PreviewSettingRecovery.PromoteOrphanedSettings([new PreviewItem { Name = "QEDSD" }, new PreviewItem { Name = "*Untitled[QEDSD]" }]),
+            "idempotent / canonical wins");
+
+        var oldOrphan = new PreviewItem { Name = "*Untitled[QEDSD]", WinX = 1900 };
+        var canonical = new PreviewItem { Name = "QEDSD", WinX = 500 };
+        var withCanonical = PreviewSettingRecovery.FindSaved([oldOrphan, canonical], "QEDSD", out var promotedCanonical);
+        Check("已有正式同名配置时优先正式配置（遗留项仅作兼容）",
+            ReferenceEquals(withCanonical, canonical) && !promotedCanonical,
+            $"sameCanonical={ReferenceEquals(withCanonical, canonical)}, promoted={promotedCanonical}");
     }
 
     /// <summary>收集当前可见的文字（用来断言"哪几枚胶囊被折叠了"）。</summary>

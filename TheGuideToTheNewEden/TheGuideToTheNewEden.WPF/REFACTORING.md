@@ -15170,6 +15170,56 @@ ERROR: System.Exception: 添加预警服务失败
 - 实跑：**155 项全 PASS，0 FAIL**（原 69 项 + 新增 86 项）；生成 `chips-bottom-right.png` 供人工核对。
 - 备注：探针的 Application 加载了 WPF-UI 主题，普通 `Window` 会被隐式样式改写 `AllowsTransparency` 抛异常；预览探针因此用一个 `PreviewNameOverlayWindow` 充当被预览源窗口（只使用其 HWND）。Core 为 netstandard2.1/C# 8，未使用 C# 9 模式语法。
 
+## 阶段 399：修复多开预览每次启动恢复默认配置（角色名短暂无名导致配置改名 / 副本失联，2026-12-24）
+
+### 现象与根因
+
+> "多开预览每次启动都会恢复默认配置是为什么，我现在后台有游戏窗口EVE-QEDSD"
+
+实机 `GamePreviewSetting.json`（`%LocalAppData%\TheGuideToTheNewEden\Configs\`）里有 3 份
+`*Untitled[QEDSD]` 遗留项和 1 份同名旧配置 `QEDSD`（默认位置 100,100 / 533×365，预警与战斗都关闭）；
+而最后拖动保存的最新状态（1689,200 / 484×331，预警与战斗都开启）在最后一份 `*Untitled[QEDSD]` 里。
+当天日志 17:31:49~50 的“保存拖动 pos=1689,200”与这条遗留项完全对应；17:32:06 的“停止预览：EVE (pid=24656)”
+说明当时窗口标题确实短暂变成过 `EVE`（解析不出角色名）。
+
+旧逻辑的问题链：
+
+1. `OnCharacterSwitched` 在窗口标题变成没有角色名的 `EVE` 时，把当前活动配置（如 `QEDSD`）**原地改名**
+   为 `*Untitled[QEDSD]`；而标题恢复 `EVE - QEDSD` 时只看 `PreviewItems.FirstOrDefault(p.Name == "QEDSD")`。
+   如果此时列表里还有一份旧的 `QEDSD`（旧版本/前几次启动/重复项），就换回旧配置，最新修改留在 `*Untitled` 里。
+2. 如果停止预览或退出程序时标题正好是 `EVE`，最新配置只剩 `*Untitled[QEDSD]`，下次启动 `ResolveSetting`
+   只按正式角色名匹配 → 找不到 → 新建 `new PreviewItem { Name = name }`（默认位置 / 大小 / 开关）并写入列表。
+3. `CopyVisualSettings` 还漏复制了显示区域裁剪（`Crop*`）与全部角色名叠加外观（字体 / 字号 / 缩放 / 三种颜色），
+   即使切换角色时走“沿用设置”，这些也可能回到默认。
+
+### 修复
+
+- 新增 `Services/GamePreview/PreviewSettingRecovery.cs`（纯逻辑，可探针覆盖）：
+  - `TryGetUntitledOrigin` / `NamesEqual` / `NormalizeCharacterName`：识别旧版 `*Untitled[角色名]`，角色名比较 trim + 不区分大小写。
+  - `SwitchActiveSetting(setting, previous, characterName)`：`null` / 空白角色名时 **保持 `previous.Name` 不变**（不再改名）；
+    同一角色回来（含旧版 `*Untitled[该角色]` 的活动项）继续用当前活动配置并清除同名旧副本；
+    换成别的角色仍按原语义：有已保存配置优先用它，否则按 `SwitchCharacterKeepSetting` 复制当前外观或新建默认。
+  - `FindSaved` / `HasSaved` / `PromoteOrphanedSettings`：兼容旧版遗留项。没有正式同名配置时把列表最后（最近活动）的
+    `*Untitled[角色名]` 接回正式名（启动 `NormalizeSettings` 会先跑一次，`ResolveSetting` / `HasSaved` 也兜底）；
+    已有正式配置时仍优先正式项。改名只发生在“只有遗留项”的情况下，不覆盖已有正式配置。
+  - `RemoveOtherSaved`：同角色回来时只移除无运行态绑定的同名旧副本，不影响其它正在运行的角色配置。
+  - `CopyVisualSettings`：补全 `CropEnabled/X/Y/W/H` 与 `NameOverlayFontFamily/Size/FollowScale/ScaleFactor/BackgroundColor/BackgroundColorHighlight/ForegroundColor`；通过反射逐属性断言与源一致。
+- `GamePreviewViewModel.OnCharacterSwitched` 改为委托 `PreviewSettingRecovery.SwitchActiveSetting`；`ResolveSetting` / `StartAll` 的已保存判断改用恢复助手；
+  `NormalizeSettings` 跑 `PromoteOrphanedSettings` 并在发生迁移时安排保存（启动即可把旧遗留项接回正式角色名）。
+- 本机当前用户配置已**先备份再修复**：备份 `Configs/GamePreviewSetting.json.bak-20261224-174708`，把最后一份
+  `*Untitled[QEDSD]`（1689,200 / 484×331，intel=true, combat=true）改回正式名 `QEDSD` 并清理同角色旧副本；
+  未改全局设置与其它字段。修复后当前配置只有 1 个 `QEDSD`（pos 1689,200 / 484×331）。
+
+### 验证
+
+- `dotnet build TheGuideToTheNewEden.WPF.csproj`：0 错误；`dotnet build probe/OverlayProbe`：0 错误。
+- `probe/OverlayProbe` 新增 `RunPreviewSettingRecoveryChecks()`：角色名解析 / 大小写 trim / 无名期间保持配置名 /
+  无名期间修改的最新位置外观在标题恢复后仍保留 / 重启解析 / 切换角色完整复制（反射逐属性对比无缺项）/
+  已有配置优先 / 不沿用设置新建默认 / 同名旧副本清理 / 旧 `*Untitled` 接回正式名 / 启动迁移幂等与 canonical 优先。
+- `OverlayProbe` 实跑：**171 项全 PASS，0 FAIL**（原 155 + 新增 16）。`PreviewRecoveryProbe` 在阶段 398 改完后跑过 47 PASS（exit 0）；
+  阶段 399 改动不触及焦点逻辑，复跑时在焦点的 `recovery preserves focus` 断言处因桌面实际前台句柄变化中止（尚未进入本阶段改动的 VM 路径）。
+- 备注：这次修复的恢复逻辑是纯数据层，不改全局角色名位置（阶段 398）行为；WinUI 共用的 Core 模型未改。
+
 ## 8. 已知限制与待办
 
 - **物品详情（阶段 283）还没做的两块**：
