@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
+using TheGuideToTheNewEden.Core.Models.GamePreviews;
 using TheGuideToTheNewEden.WPF.Helpers.Interop;
 using TheGuideToTheNewEden.WPF.Services.GamePreview;
 using TheGuideToTheNewEden.WPF.Services.GamePreview.Overlay;
@@ -10,7 +11,7 @@ using TheGuideToTheNewEden.WPF.Services.GamePreview.Overlay;
 namespace TheGuideToTheNewEden.WPF.Views.Windows;
 
 /// <summary>
-/// 预览窗口左上角的"角色名 + 信息叠加层"叠加窗。
+/// 预览窗口的"角色名 + 信息叠加层"叠加窗（位置由全局设置指定，左上角为默认值）。
 /// <para>
 /// <b>为什么必须是独立窗口</b>：DWM 缩略图由系统在窗口自身内容之上合成，
 /// 画在预览窗口里的任何 WPF 元素都会被缩略图盖住（实测：样式 1 的名称条与样式 0 的角标都看不见）。
@@ -52,6 +53,16 @@ public sealed partial class PreviewNameOverlayWindow : Window
         new PropertyMetadata(new FontFamily("Microsoft YaHei UI")));
 
     /// <summary>
+    /// 叠加内容的横向对齐（由 <see cref="SetNamePosition"/> 根据全局位置同步）。
+    /// 模板里的文本行绑定到它，居中 / 靠右时每一行都跟着角色名对齐。
+    /// </summary>
+    public static readonly DependencyProperty OverlayHorizontalAlignmentProperty = DependencyProperty.Register(
+        nameof(OverlayHorizontalAlignment),
+        typeof(HorizontalAlignment),
+        typeof(PreviewNameOverlayWindow),
+        new PropertyMetadata(HorizontalAlignment.Left));
+
+    /// <summary>
     /// 悬停详情用的 ToolTip（阶段 356）。
     /// <para>
     /// 叠加窗是鼠标穿透的、自己收不到 hover：由下面的预览窗检测光标后调 <see cref="SetDetails"/> 打开。
@@ -73,9 +84,13 @@ public sealed partial class PreviewNameOverlayWindow : Window
     /// <summary>叠加层内容的可用高度（DIP，0 = 不限制）。胶囊按它铺满，放不下才折叠成 +N。</summary>
     private double _maxContentHeight;
 
+    /// <summary>角色名叠加的锚点位置（全局设置同步过来；默认左上，兼容旧行为）。</summary>
+    private PreviewNamePosition _namePosition = PreviewNamePosition.TopLeft;
+
     public PreviewNameOverlayWindow()
     {
         InitializeComponent();
+        UpdateStackLayout();
 
         _detailText = new TextBlock
         {
@@ -99,7 +114,7 @@ public sealed partial class PreviewNameOverlayWindow : Window
         UpdateChipFontMetrics(InfoFontSize);
     }
 
-    /// <summary>左上角显示的角色名；传空则隐藏名字（只留信息行，用于"带标题栏"样式）。</summary>
+    /// <summary>显示的角色名；传空则隐藏名字（只留信息行，用于"带标题栏"样式）。</summary>
     public string DisplayName
     {
         get => NameText.Text;
@@ -113,6 +128,45 @@ public sealed partial class PreviewNameOverlayWindow : Window
         if (Badge.Visibility != next)
         {
             Badge.Visibility = next;
+            UpdateStackLayout();
+        }
+    }
+
+    /// <summary>当前叠加内容的横向对齐（主要供模板绑定 / 探针核对）。</summary>
+    public HorizontalAlignment OverlayHorizontalAlignment
+    {
+        get => (HorizontalAlignment)GetValue(OverlayHorizontalAlignmentProperty);
+        set => SetValue(OverlayHorizontalAlignmentProperty, value);
+    }
+
+    /// <summary>当前角色名位置（测试 / 排查用）。</summary>
+    public PreviewNamePosition NamePosition => _namePosition;
+
+    /// <summary>
+    /// 套用全局「角色名位置」。
+    /// <para>
+    /// 上、下两组不只是移位：上方组维持「名字 → 信息」的自上而下顺序，
+    /// 下方组把整块信息翻到名字上方（名字在最下），这样信息永远紧挨角色名，
+    /// 并随内容增多向远离名字的方向展开。左右 / 居中同时作用于名字、信息行与每行胶囊。
+    /// </para>
+    /// </summary>
+    public void SetNamePosition(PreviewNamePosition position)
+    {
+        var normalized = PreviewNamePositionHelper.Normalize(position);
+        if (_namePosition == normalized)
+        {
+            return;
+        }
+
+        _namePosition = normalized;
+        UpdateStackLayout();
+
+        // 详情浮层的位置也跟名字走（上方位置在信息下方，下方位置在信息上方）
+        if (_detailTip.IsOpen)
+        {
+            _detailTip.IsOpen = false;
+            ApplyDetailPlacement();
+            _detailTip.IsOpen = true;
         }
     }
 
@@ -192,6 +246,7 @@ public sealed partial class PreviewNameOverlayWindow : Window
             InfoList.Visibility = Visibility.Collapsed;
         }
 
+        UpdateStackLayout();
         RebuildChips();
     }
 
@@ -233,12 +288,29 @@ public sealed partial class PreviewNameOverlayWindow : Window
 
         if (!_detailTip.IsOpen)
         {
-            // 出现在信息行正下方，左对齐
-            _detailTip.PlacementTarget = Plate.Visibility == Visibility.Visible ? Plate : InfoList;
-            _detailTip.Placement = PlacementMode.Relative;
-            _detailTip.HorizontalOffset = 0;
-            _detailTip.VerticalOffset = (Plate.Visibility == Visibility.Visible ? Plate.ActualHeight : InfoList.ActualHeight) + 6;
+            ApplyDetailPlacement();
             _detailTip.IsOpen = true;
+        }
+    }
+
+    /// <summary>
+    /// 详情浮层相对信息的出现方向：上方位置在信息下方（原行为），
+    /// 下方位置改到信息上方，避免名字贴近窗口下沿时浮层被挤出预览窗。
+    /// </summary>
+    private void ApplyDetailPlacement()
+    {
+        FrameworkElement target = Plate.Visibility == Visibility.Visible ? Plate : InfoList;
+        _detailTip.PlacementTarget = target;
+        _detailTip.HorizontalOffset = 0;
+        if (PreviewNamePositionHelper.IsBottom(_namePosition))
+        {
+            _detailTip.Placement = PlacementMode.Top;
+            _detailTip.VerticalOffset = -6;
+        }
+        else
+        {
+            _detailTip.Placement = PlacementMode.Relative;
+            _detailTip.VerticalOffset = target.ActualHeight + 6;
         }
     }
 
@@ -261,6 +333,44 @@ public sealed partial class PreviewNameOverlayWindow : Window
 
     /// <summary>测试 / 排查用：HUD 底板的实际宽度 / 高度（DIP）。</summary>
     public (double Width, double Height) GetPlateSize() => (Plate.ActualWidth, Plate.ActualHeight);
+
+    /// <summary>测试 / 排查用：叠加元素的纵向排列顺序（从上到下；隐藏元素不列出）。</summary>
+    public IReadOnlyList<string> GetVisibleStackOrder()
+    {
+        var order = new List<string>();
+        foreach (var child in RootPanel.Children.OfType<FrameworkElement>())
+        {
+            if (child.Visibility != Visibility.Visible)
+            {
+                continue;
+            }
+
+            order.Add(ReferenceEquals(child, Badge) ? "Name"
+                : ReferenceEquals(child, InfoList) ? "Info"
+                : "Plate");
+        }
+
+        return order;
+    }
+
+    /// <summary>测试 / 排查用：角色名徽标 / 文本行 / 胶囊底板在叠加窗内的矩形（DIP）。</summary>
+    public Rect GetElementBounds(string element)
+    {
+        FrameworkElement target = element switch
+        {
+            "Name" => Badge,
+            "Info" => InfoList,
+            _ => Plate,
+        };
+
+        if (target.Visibility != Visibility.Visible || target.ActualWidth <= 0 || target.ActualHeight <= 0)
+        {
+            return Rect.Empty;
+        }
+
+        return target.TransformToAncestor(RootPanel)
+            .TransformBounds(new Rect(0, 0, target.ActualWidth, target.ActualHeight));
+    }
 
 
     /// <summary>测试 / 排查用：各枚预警胶囊的透明度（降级预警应为 0.55）。</summary>
@@ -457,6 +567,7 @@ public sealed partial class PreviewNameOverlayWindow : Window
         {
             UpdateZoneLayout();
             Plate.Visibility = Visibility.Collapsed;
+            UpdateStackLayout();
             return;
         }
 
@@ -474,6 +585,10 @@ public sealed partial class PreviewNameOverlayWindow : Window
         {
             ValuePanel.Children.Add(CreateChip(item));
         }
+
+        // 先按当前有几个区块刷新顺序、间距（Plate 刚从隐藏变可见时旧 Margin 不能再用），
+        // 再量非胶囊部分占掉的高度，剩下的才是可用预算。
+        UpdateStackLayout();
 
         // 阶段 388：不限制行数——按可用高度依次铺满 预警 → 状态 → 数值；
         // 前一段用掉的高度从预算里扣掉，最后剩下的才给数值区，放不下折叠成 +N。
@@ -494,6 +609,7 @@ public sealed partial class PreviewNameOverlayWindow : Window
 
         UpdateZoneLayout();
         Plate.Visibility = HasChips ? Visibility.Visible : Visibility.Collapsed;
+        UpdateStackLayout();
     }
 
     private bool HasChips
@@ -735,6 +851,86 @@ public sealed partial class PreviewNameOverlayWindow : Window
         return brush;
     }
 
+    /// <summary>
+    /// 按全局位置重排叠加内容：顺序、每个元素的上间距与横向对齐都从这里统一落。
+    /// <para>
+    /// 上方组：Badge → InfoList → Plate（与阶段 355 的布局相同，信息向下展开）；
+    /// 下方组：Plate → InfoList → Badge（整块信息翻到名字上方，名字在最下，向上展开）。
+    /// 下方组内部仍保持 预警 → 状态 → 数值 的自上而下顺序，因此最靠近名字的是
+    /// 数值 / 战斗胶囊；所有内容都紧贴名字这一侧。
+    /// </para>
+    /// <para>
+    /// 间距只在“相邻的两个可见元素”之间加，避免隐藏某个区块后留下双倍空隙；
+    /// 名字与普通文本行之间是 3 DIP，其余相邻元素之间是 4 DIP（与旧布局的 3 / 4 一致）。
+    /// </para>
+    /// </summary>
+    private void UpdateStackLayout()
+    {
+        var alignment = HorizontalAlignment.Left;
+        switch (PreviewNamePositionHelper.GetHorizontalSlot(_namePosition))
+        {
+            case 1:
+                alignment = HorizontalAlignment.Center;
+                break;
+            case 2:
+                alignment = HorizontalAlignment.Right;
+                break;
+        }
+
+        OverlayHorizontalAlignment = alignment;
+        Badge.HorizontalAlignment = alignment;
+        InfoList.HorizontalAlignment = alignment;
+        Plate.HorizontalAlignment = alignment;
+        IntelPanel.ItemHorizontalAlignment = alignment;
+        StatePanel.ItemHorizontalAlignment = alignment;
+        ValuePanel.ItemHorizontalAlignment = alignment;
+
+        var order = PreviewNamePositionHelper.IsBottom(_namePosition)
+            ? new FrameworkElement[] { Plate, InfoList, Badge }
+            : new FrameworkElement[] { Badge, InfoList, Plate };
+
+        // 只调整这三个元素的相对顺序，不清空集合（避免反复卸载再挂载 InfoList 的项模板）。
+        for (var i = 0; i < order.Length; i++)
+        {
+            var index = RootPanel.Children.IndexOf(order[i]);
+            if (index == i)
+            {
+                continue;
+            }
+
+            if (index >= 0)
+            {
+                RootPanel.Children.RemoveAt(index);
+            }
+
+            RootPanel.Children.Insert(i, order[i]);
+        }
+
+        FrameworkElement? previous = null;
+        foreach (var child in order)
+        {
+            if (child.Visibility != Visibility.Visible)
+            {
+                child.Margin = new Thickness(0);
+                continue;
+            }
+
+            if (previous is null)
+            {
+                child.Margin = new Thickness(0);
+            }
+            else
+            {
+                // 名字 ↔ 文本行是 3；名字 ↔ 胶囊底板、文本行 ↔ 胶囊底板都是 4。
+                var isNamePair = (ReferenceEquals(previous, Badge) && ReferenceEquals(child, InfoList))
+                                 || (ReferenceEquals(previous, InfoList) && ReferenceEquals(child, Badge));
+                child.Margin = new Thickness(0, isNamePair ? 3 : 4, 0, 0);
+            }
+
+            previous = child;
+        }
+    }
+
 
     /// <summary>zone 显隐与间距：第一个可见的 zone 不要上间距。</summary>
     private void UpdateZoneLayout()
@@ -834,7 +1030,10 @@ public sealed partial class PreviewNameOverlayWindow : Window
         return panel.DesiredSize.Height;
     }
 
-    /// <summary>胶囊可用高度 = 内容上限 − 名字 − 文本行 − 间距；未设置上限时返回无穷。</summary>
+    /// <summary>
+    /// 胶囊可用高度 = 内容上限 − 名字 − 文本行 − 间距；未设置上限时返回无穷。
+    /// 这里按实际 Margin 统计，上方组 / 下方组都能得到同一份真实预算（下方组只是顺序翻转）。
+    /// </summary>
     private double AvailableChipHeight()
     {
         if (_maxContentHeight <= 0)
@@ -843,17 +1042,16 @@ public sealed partial class PreviewNameOverlayWindow : Window
         }
 
         var width = PanelWidth();
-        var used = 4d; // Plate 上边距
-        if (Badge.Visibility == Visibility.Visible)
+        var used = Plate.Visibility == Visibility.Visible ? Plate.Margin.Top : 0d;
+        foreach (var child in new FrameworkElement[] { Badge, InfoList })
         {
-            Badge.Measure(new Size(width, double.PositiveInfinity));
-            used += Badge.DesiredSize.Height;
-        }
+            if (child.Visibility != Visibility.Visible)
+            {
+                continue;
+            }
 
-        if (InfoList.Visibility == Visibility.Visible)
-        {
-            InfoList.Measure(new Size(width, double.PositiveInfinity));
-            used += InfoList.DesiredSize.Height + 3;
+            child.Measure(new Size(width, double.PositiveInfinity));
+            used += child.Margin.Top + child.DesiredSize.Height;
         }
 
         return Math.Max(0, _maxContentHeight - used);

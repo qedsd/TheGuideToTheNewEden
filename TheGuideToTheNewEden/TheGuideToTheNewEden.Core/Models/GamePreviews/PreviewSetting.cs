@@ -285,6 +285,24 @@ namespace TheGuideToTheNewEden.Core.Models.GamePreviews
             get => _showCombatInfo;
             set => SetProperty(ref _showCombatInfo, value);
         }
+
+        private int _nameOverlayPosition;
+        /// <summary>
+        /// 多开预览角色名叠加层的**全局位置**（阶段 398）：
+        /// 0 = 左上、1 = 顶部居中、2 = 右上、3 = 左下、4 = 底部居中、5 = 右下。
+        /// <para>
+        /// 前三个是「上面」组：角色名在上，预警 / 战斗信息紧接其下往下展开；
+        /// 后三个是「下面」组：角色名在下，信息在名字上方并向上展开（战斗信息紧邻名字）。
+        /// 旧配置缺少本字段时默认为 0（左上），保持原有行为。
+        /// </para>
+        /// </summary>
+        public int NameOverlayPosition
+        {
+            get => _nameOverlayPosition;
+            set => SetProperty(
+                ref _nameOverlayPosition,
+                (int)PreviewNamePositionHelper.Normalize(value));
+        }
     }
     public class PreviewHotKeyGroup : ObservableObject
     {

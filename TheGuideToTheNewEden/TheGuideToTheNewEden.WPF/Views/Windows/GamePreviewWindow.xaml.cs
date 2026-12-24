@@ -991,6 +991,13 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
             // 全局总开关：立即重排叠加层（关掉即覆盖所有单项设置）
             ScheduleOverlayRefresh();
         }
+        else if (e.PropertyName == nameof(PreviewSetting.NameOverlayPosition))
+        {
+            // 角色名位置是全局设置：所有已打开的预览窗立即重新对齐（不需要重建叠加数据）
+            HideOverlayDetails();
+            UpdateNameOverlayBounds();
+            BringNameOverlayToFront();
+        }
     }
 
     /// <summary>在“原生 layered 画面层”和旧版 DWM 缩略图透明之间切换，立即生效。</summary>
@@ -1623,7 +1630,11 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
             baseSize * MaxNameOverlayScale);
     }
 
-    /// <summary>把角色名叠加窗摆到画面左上角（物理像素，随高亮留白内缩），并同步外观。</summary>
+    /// <summary>角色名叠加位置（全局设置，越界值按左上处理）。</summary>
+    private PreviewNamePosition GetNameOverlayPosition()
+        => PreviewNamePositionHelper.Normalize(_globalSetting.NameOverlayPosition);
+
+    /// <summary>把角色名叠加窗摆到全局设置指定的位置（物理像素，随高亮留白内缩），并同步外观。</summary>
     private void UpdateNameOverlayBounds()
     {
         if (_hwnd == IntPtr.Zero || !NativeMethods.GetWindowRect(_hwnd, out var window))
@@ -1657,6 +1668,9 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
             contentHeight -= GetChromeHeight() / dpi.DpiScaleY;
         }
 
+        var position = GetNameOverlayPosition();
+        // 必须先套位置再做高度预算 / 重建胶囊：上下两组的子元素顺序与间距不同。
+        _nameOverlay.SetNamePosition(position);
         _nameOverlay.SetMaxContentWidth(Math.Max(160, contentWidth - 12));
         _nameOverlay.SetMaxContentHeight(Math.Max(80, contentHeight - 12));
 
@@ -1668,13 +1682,31 @@ public sealed partial class GamePreviewWindow : Wpf.Ui.Controls.FluentWindow, IP
             Setting.AlertOverlayFontFamily,
             GetAlertOverlayFontSize(window.Width));
 
-        // 带标题栏样式：名字在标题栏里，叠加窗（只画信息行）要落到标题栏**下方**的画面左上角，
-        // 视觉上仍然是"角色名下方"。GetChromeHeight() 给的是物理像素，正好可以直接相加。
-        var topOffset = (int)Math.Round(thickness.Top * dpi.DpiScaleY) + (HasTitleBar ? GetChromeHeight() : 0);
-        var left = window.Left + (int)Math.Round(thickness.Left * dpi.DpiScaleX);
-        var top = window.Top + topOffset;
         var width = (int)Math.Ceiling(_nameOverlay.ActualWidth * dpi.DpiScaleX);
         var height = (int)Math.Ceiling(_nameOverlay.ActualHeight * dpi.DpiScaleY);
+
+        // 可用画面区（物理像素）：左右扣高亮留白，带标题栏时上沿再让出标题栏（GetChromeHeight 已是物理像素）。
+        // 带标题栏样式下角色名在标题栏里、叠加窗只画信息行，但仍跟随全局位置（底部位置时贴着画面下沿向上展开）。
+        var contentLeft = window.Left + (int)Math.Round(thickness.Left * dpi.DpiScaleX);
+        var contentTop = window.Top + (int)Math.Round(thickness.Top * dpi.DpiScaleY)
+            + (HasTitleBar ? GetChromeHeight() : 0);
+        var contentRight = window.Right - (int)Math.Round(thickness.Right * dpi.DpiScaleX);
+        var contentBottom = window.Bottom - (int)Math.Round(thickness.Bottom * dpi.DpiScaleY);
+
+        // 水平：左 / 居中 / 右都贴齐画面区的对应边；窗口极小、叠加层比画面还宽时至少保住左沿。
+        var left = PreviewNamePositionHelper.GetHorizontalSlot(position) switch
+        {
+            1 => contentLeft + Math.Max(0, (contentRight - contentLeft - width) / 2),
+            2 => Math.Max(contentLeft, contentRight - width),
+            _ => contentLeft,
+        };
+
+        // 上方组：名字在上、信息向下展开，固定上沿；下方组：名字在下、信息向上展开，固定下沿。
+        // 位置变化 / 内容变多时，下方组通过改变窗口 top 让下沿保持不动（而不是把名字推出去）。
+        var top = PreviewNamePositionHelper.IsBottom(position)
+            ? Math.Max(contentTop, contentBottom - height)
+            : contentTop;
+
         _nameOverlay.SetBounds(left, top, width, height);
         _overlayRect = new NativeMethods.RECT
         {

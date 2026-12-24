@@ -1522,6 +1522,15 @@
     <sys:String x:Key="GamePreviewPage_NameOverlayBackgroundHighlight">Background color (highlighted)</sys:String>
     <sys:String x:Key="GamePreviewPage_NameOverlayForeground">Text color</sys:String>
     <sys:String x:Key="GamePreviewPage_NameOverlayTip">Both colors support transparency (#AARRGGBB; e.g. #99000000 is translucent black, #FFFFFFFF is opaque white). The first background is always shown; the "highlighted" one takes over when the highlight border appears (same trigger). When "Scale with window" is off the font size stays fixed; when on it scales with the window width, multiplied by the scale factor.</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPositionGroup">Character name position</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition">Overlay position</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPositionTip">Global: applies to every preview window. At the top positions, intel and combat info flow downward from the name. At the bottom positions, info sits above the name and grows upward, with combat info next to the name. Windows with a title bar keep the name in the title bar; their info overlay still follows this position.</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_0">Top left</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_1">Top center</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_2">Top right</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_3">Bottom left</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_4">Bottom center</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_5">Bottom right</sys:String>
     <sys:String x:Key="GamePreviewPage_Margin_Left">Left</sys:String>
     <sys:String x:Key="GamePreviewPage_Margin_Top">Top</sys:String>
     <sys:String x:Key="GamePreviewPage_Margin_Right">Right</sys:String>

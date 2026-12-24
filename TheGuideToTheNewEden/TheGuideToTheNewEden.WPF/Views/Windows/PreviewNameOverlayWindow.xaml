@@ -2,6 +2,7 @@
     x:Class="TheGuideToTheNewEden.WPF.Views.Windows.PreviewNameOverlayWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:TheGuideToTheNewEden.WPF.Controls"
     Title="PreviewName"
     AllowsTransparency="True"
     Background="Transparent"
@@ -17,8 +18,10 @@
         角色名 + 信息叠加层（阶段 355 起；阶段 382 改为"胶囊 HUD"）。
         信息行由 PreviewOverlayHub 的 provider 产出：
         ① 带 Chip 的（频道预警 / 战斗信息）→ 画进下面的底板，分三个 zone：预警 → 状态 → 数值；
-        ② 不带 Chip 的（日志监控命中等低频文本行）→ 仍按旧样式逐行显示在名字下面。
+        ② 不带 Chip 的（日志监控命中等低频文本行）→ 仍按旧样式逐行显示在名字旁边。
         本窗口点击穿透（WS_EX_TRANSPARENT），所以只做展示，tooltip 由预览窗按光标位置触发。
+        子元素顺序、间距与横向对齐由代码按全局「角色名位置」设置（SetNamePosition）决定：
+        上方三个位置是 名字 → 信息；下方三个位置反过来（信息在名字上方，且战斗信息紧邻名字）。
     -->
     <StackPanel
         x:Name="RootPanel"
@@ -44,6 +47,7 @@
                     <Border
                         Margin="0,0,0,2"
                         Padding="6,1"
+                        HorizontalAlignment="{Binding OverlayHorizontalAlignment, RelativeSource={RelativeSource AncestorType=Window}}"
                         Background="#99000000"
                         CornerRadius="4">
                         <TextBlock
@@ -96,9 +100,9 @@
             BorderThickness="0"
             Visibility="Collapsed">
             <StackPanel>
-                <WrapPanel x:Name="IntelPanel" Orientation="Horizontal" />
-                <WrapPanel x:Name="StatePanel" Orientation="Horizontal" />
-                <WrapPanel x:Name="ValuePanel" Orientation="Horizontal" />
+                <controls:PreviewChipWrapPanel x:Name="IntelPanel" Orientation="Horizontal" />
+                <controls:PreviewChipWrapPanel x:Name="StatePanel" Orientation="Horizontal" />
+                <controls:PreviewChipWrapPanel x:Name="ValuePanel" Orientation="Horizontal" />
             </StackPanel>
         </Border>
     </StackPanel>
