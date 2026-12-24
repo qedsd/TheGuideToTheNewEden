@@ -68,7 +68,8 @@ public sealed class GamePreviewSettingService
             Core.Log.Error(ex);
         }
 
-        return new PreviewSetting();
+        // 只改变新建配置，旧 JSON（包括缺少按键字段的版本）仍按原规则读取。
+        return new PreviewSetting { ActivateMouseButton = 0, DragMouseButton = 1 };
     }
 
     /// <summary>

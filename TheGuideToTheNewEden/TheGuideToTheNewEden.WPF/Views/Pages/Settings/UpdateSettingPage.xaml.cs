@@ -68,7 +68,7 @@ public partial class UpdateSettingPage : Page
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         _checkCts?.Cancel();
-        _downloadCts?.Cancel();
+        // 设置页会缓存并重复挂载。切换分类或页面时继续下载，仅由“停止”主动取消。
     }
 
     // ==================================================================
@@ -208,6 +208,7 @@ public partial class UpdateSettingPage : Page
         _downloadCts?.Cancel();
         _downloadCts?.Dispose();
         _downloadCts = new CancellationTokenSource();
+        _downloadedPath = null;
         var token = _downloadCts.Token;
 
         SetBusy(true, downloading: true);
@@ -218,17 +219,20 @@ public partial class UpdateSettingPage : Page
         StatusText.Text = FindString("Settings.Update.Downloading");
         DetailText.Visibility = Visibility.Collapsed;
 
-        var progress = new Progress<UpdateDownloadProgress>(OnDownloadProgress);
+        // Progress 回调通过 Dispatcher 排队，退出本次下载后不能再覆盖最终状态。
+        var session = _downloadCts;
+        var progress = new Progress<UpdateDownloadProgress>(value =>
+        {
+            if (_downloadCts == session && !token.IsCancellationRequested) OnDownloadProgress(value);
+        });
 
         UpdateService.SourceFailed += OnDownloadSourceFailed;
         try
         {
             _downloadedPath = await UpdateService.DownloadAsync(_latest, progress, token);
-            if (token.IsCancellationRequested)
-            {
-                return;
-            }
+            token.ThrowIfCancellationRequested();
 
+            DetailText.Visibility = Visibility.Collapsed;
             ProgressBar.Ratio = 100;
             ProgressText.Text = FindString("Settings.Update.DownloadedVerified");
             SpeedText.Text = string.Empty;
@@ -237,6 +241,7 @@ public partial class UpdateSettingPage : Page
         }
         catch (OperationCanceledException)
         {
+            Core.Log.Info("[更新] 用户停止下载，保留分片供下次续传");
             StatusText.Text = FindString("Settings.Update.Cancelled");
         }
         catch (UpdateException ex)
@@ -257,6 +262,12 @@ public partial class UpdateSettingPage : Page
         }
         finally
         {
+            SpeedText.Text = string.Empty;
+            if (token.IsCancellationRequested || string.IsNullOrWhiteSpace(_downloadedPath))
+            {
+                ProgressPanel.Visibility = Visibility.Collapsed;
+                ProgressText.Text = string.Empty;
+            }
             UpdateService.SourceFailed -= OnDownloadSourceFailed;
             _downloadCts?.Dispose();
             _downloadCts = null;
@@ -268,9 +279,10 @@ public partial class UpdateSettingPage : Page
     /// <summary>某个源失败（含 SHA 校验失败）时，右下角提示，再自动换下一个源。</summary>
     private void OnDownloadSourceFailed(object? sender, UpdateSourceFailedEventArgs e)
     {
-        // 事件可能来自线程池；本地化资源查找/通知都放回 UI 线程。
+        var session = _downloadCts;
         Dispatcher.BeginInvoke(new Action(() =>
         {
+            if (session == null || session != _downloadCts || session.IsCancellationRequested) return;
             var key = e.IsChecksumFailure
                 ? "Settings.Update.SourceChecksumFailed"
                 : "Settings.Update.SourceFailed";
@@ -366,7 +378,7 @@ public partial class UpdateSettingPage : Page
             if (install.Mode == UpdateRelaunchMode.ByApp)
             {
                 // 文件已就地替换；等本进程真正退出后再拉起新版本（避免与单实例机制抢跑）。
-                App.RequestRestartAfterUpdate();
+                App.RequestRestartAfterUpdate(install.ExecutablePath);
             }
             else
             {

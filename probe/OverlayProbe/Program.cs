@@ -1,10 +1,14 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using TheGuideToTheNewEden.Core.Enums;
 using TheGuideToTheNewEden.Core.Models;
 using TheGuideToTheNewEden.Core.Models.ChannelIntel;
@@ -13,6 +17,7 @@ using TheGuideToTheNewEden.Core.Models.GamePreviews;
 using TheGuideToTheNewEden.Core.Services.CombatLog;
 using TheGuideToTheNewEden.WPF.Services.ChannelIntel;
 using TheGuideToTheNewEden.WPF.Services.CombatLog;
+using TheGuideToTheNewEden.WPF.Services.GamePreview;
 using TheGuideToTheNewEden.WPF.Services.GamePreview.Overlay;
 using TheGuideToTheNewEden.WPF.Views.Windows;
 
@@ -42,6 +47,9 @@ internal static class Program
             var png = RunOverlayWindowChecks();
             RunProviderChipChecks();
             RunChipOverlayChecks();
+            RunNamePositionChecks();
+            RunNamePositionPreviewChecks();
+            RunPreviewSettingRecoveryChecks();
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "probe.log"), Log.ToString());
             Console.WriteLine(Log.ToString());
             Console.WriteLine($"PNG: {png}");
@@ -615,6 +623,625 @@ internal static class Program
         Check("空状态不占高度", window.GetPlateSize().Height < 0.5, $"{window.GetPlateSize().Height:F1}");
 
         window.Close();
+    }
+
+    /// <summary>
+    /// 阶段 398：全局角色名位置——六个锚点、上下两套布局、对齐与高度预算。
+    /// </summary>
+    private static void RunNamePositionChecks()
+    {
+        Log.AppendLine();
+        Log.AppendLine("=== 阶段 398：角色名位置（六个锚点 + 上下两套布局） ===");
+
+        Check("枚举：位置共 6 个、默认左上、越界归一",
+            PreviewNamePositionHelper.Count == 6
+            && PreviewNamePositionHelper.Normalize(0) == PreviewNamePosition.TopLeft
+            && PreviewNamePositionHelper.Normalize(99) == PreviewNamePosition.TopLeft
+            && PreviewNamePositionHelper.Normalize(-1) == PreviewNamePosition.TopLeft
+            && PreviewNamePositionHelper.Normalize(5) == PreviewNamePosition.BottomRight,
+            $"count={PreviewNamePositionHelper.Count}, 99→{PreviewNamePositionHelper.Normalize(99)}");
+        Check("枚举：上 / 下分组与横向槽位",
+            !PreviewNamePositionHelper.IsBottom(PreviewNamePosition.TopLeft)
+            && !PreviewNamePositionHelper.IsBottom(PreviewNamePosition.TopCenter)
+            && !PreviewNamePositionHelper.IsBottom(PreviewNamePosition.TopRight)
+            && PreviewNamePositionHelper.IsBottom(PreviewNamePosition.BottomLeft)
+            && PreviewNamePositionHelper.IsBottom(PreviewNamePosition.BottomCenter)
+            && PreviewNamePositionHelper.IsBottom(PreviewNamePosition.BottomRight)
+            && PreviewNamePositionHelper.GetHorizontalSlot(PreviewNamePosition.BottomRight) == 2,
+            "top 0..2 / bottom 3..5");
+
+        var global = new PreviewSetting();
+        Check("设置模型：旧配置默认左上", global.NameOverlayPosition == 0, $"实际 {global.NameOverlayPosition}");
+        global.NameOverlayPosition = 4;
+        global.NameOverlayPosition = 99;
+        Check("设置模型：越界值归一为左上", global.NameOverlayPosition == 0, $"实际 {global.NameOverlayPosition}");
+
+        var window = new PreviewNameOverlayWindow { DisplayName = "Position Pilot" };
+        window.ApplyAppearance("Microsoft YaHei UI", 30,
+            System.Drawing.Color.FromArgb(255, 255, 255, 255),
+            System.Drawing.Color.FromArgb(153, 0, 0, 0),
+            "Microsoft YaHei UI", 14);
+        window.SetMaxContentWidth(300);
+        window.SetMaxContentHeight(480);
+        window.Show();
+        Pump();
+
+        var items = new List<PreviewOverlayItem>
+        {
+            new("intel.nearest", "最近 3 跳 · 2min", PreviewOverlaySeverity.Critical, 0,
+                "最近预警详情", Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Intel, "最近", "3", "跳", "2min", "alert")),
+            new("intel.latest", "最新 5 跳 · 0min", PreviewOverlaySeverity.Caution, 1,
+                "最新预警详情", Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Intel, "最新", "5", "跳", "0min", "alert")),
+            new("intel.extra.1", "预警 6 跳 · 1min", PreviewOverlaySeverity.Caution, 2,
+                null, Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Intel, "预警", "6", "跳", "1min", "alert")),
+            new("intel.extra.2", "预警 7 跳 · 2min", PreviewOverlaySeverity.Caution, 3,
+                null, Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Intel, "预警", "7", "跳", "2min", "alert")),
+            new("intel.extra.3", "预警 8 跳 · 3min", PreviewOverlaySeverity.Caution, 4,
+                null, Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Intel, "预警", "8", "跳", "3min", "alert")),
+            new("combat:scram", "跃迁扰频器", PreviewOverlaySeverity.Critical, 110,
+                "跃迁扰频器详情", Chip: new PreviewOverlayChip(PreviewOverlayChipKind.State, "跃迁扰频器", Tone: "harm", Outgoing: false)),
+            new("combat:web", "停滞缠绕光束", PreviewOverlaySeverity.Critical, 111,
+                null, Chip: new PreviewOverlayChip(PreviewOverlayChipKind.State, "停滞缠绕光束", Tone: "harm", Outgoing: false)),
+            new("combat:damage", "伤害 209 HP 41.8 HP/s", PreviewOverlaySeverity.Critical, 112,
+                "伤害详情", Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Damage, "伤害", "209", "HP", "41.8/s", "harm", Outgoing: false)),
+            new("combat:neut", "能量中和器 45 GJ 22.5 GJ/s", PreviewOverlaySeverity.Critical, 120,
+                null, Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Value, "能量中和器", "45", "GJ", "22.5/s", "harm", Outgoing: false)),
+            new("combat:rep", "远程维修器 123 HP 41 HP/s", PreviewOverlaySeverity.Normal, 140,
+                "遥修详情", Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Rep, "远程维修器", "123", "HP", "41/s", "benefit", [0.4, 0.6, 0], Outgoing: false)),
+            new("combat:cap", "远程电容传输装置 12 GJ 4 GJ/s", PreviewOverlaySeverity.Normal, 150,
+                null, Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Value, "远程电容传输装置", "12", "GJ", "4/s", "benefit", Outgoing: false)),
+        };
+        window.SetInfoItems(items);
+        Pump();
+
+        var positions = new[]
+        {
+            PreviewNamePosition.TopLeft, PreviewNamePosition.TopCenter, PreviewNamePosition.TopRight,
+            PreviewNamePosition.BottomLeft, PreviewNamePosition.BottomCenter, PreviewNamePosition.BottomRight,
+        };
+
+        foreach (var position in positions)
+        {
+            window.SetNamePosition(position);
+            Pump();
+
+            var bottom = PreviewNamePositionHelper.IsBottom(position);
+            var slot = PreviewNamePositionHelper.GetHorizontalSlot(position);
+            var order = window.GetVisibleStackOrder();
+            var expectedOrder = bottom ? "Plate,Name" : "Name,Plate";
+            Check($"位置 {position}：上下顺序", string.Join(",", order) == expectedOrder,
+                string.Join(",", order));
+
+            var root = (FrameworkElement)window.Content;
+            var badge = window.GetElementBounds("Name");
+            var plate = window.GetElementBounds("Plate");
+            var gap = bottom ? badge.Top - plate.Bottom : plate.Top - badge.Bottom;
+            Check($"位置 {position}：信息紧贴角色名（{(bottom ? "在名字上方" : "在名字下方")}）",
+                Math.Abs(gap - 4) < 0.6,
+                $"gap={gap:F2}, badge={badge}, plate={plate}");
+
+            var horizontal = slot switch
+            {
+                0 => badge.Left <= 0.6,
+                1 => Math.Abs((badge.Left + badge.Right) / 2 - root.ActualWidth / 2) <= 0.8,
+                _ => Math.Abs(root.ActualWidth - badge.Right) <= 0.8,
+            };
+            Check($"位置 {position}：角色名横向对齐", horizontal,
+                $"slot={slot} badge=[{badge.Left:F1},{badge.Right:F1}] rootW={root.ActualWidth:F1}");
+
+            var plateElement = (FrameworkElement)window.FindName("Plate")!;
+            var intel = (FrameworkElement)window.FindName("IntelPanel")!;
+            var state = (FrameworkElement)window.FindName("StatePanel")!;
+            var value = (FrameworkElement)window.FindName("ValuePanel")!;
+            var intelOrigin = intel.TranslatePoint(new System.Windows.Point(0, 0), plateElement);
+            var stateOrigin = state.TranslatePoint(new System.Windows.Point(0, 0), plateElement);
+            var valueOrigin = value.TranslatePoint(new System.Windows.Point(0, 0), plateElement);
+            Check($"位置 {position}：预警 → 状态 → 数值顺序稳定",
+                intelOrigin.Y < stateOrigin.Y && stateOrigin.Y < valueOrigin.Y,
+                $"intel={intelOrigin.Y:F1}, state={stateOrigin.Y:F1}, value={valueOrigin.Y:F1}");
+            Check($"位置 {position}：战斗数值位于靠名字一侧",
+                bottom
+                    ? Math.Abs(valueOrigin.Y + value.ActualHeight - plateElement.ActualHeight) < 0.8
+                    : intelOrigin.Y < 0.8,
+                bottom
+                    ? $"valueBottom={valueOrigin.Y + value.ActualHeight:F1}, plateH={plateElement.ActualHeight:F1}"
+                    : $"intelTop={intelOrigin.Y:F1}");
+
+            Check($"位置 {position}：每行胶囊横向对齐",
+                PanelLinesAligned(intel, slot) && PanelLinesAligned(state, slot) && PanelLinesAligned(value, slot),
+                $"intel lines={DescribePanelLines(intel, slot)} | value lines={DescribePanelLines(value, slot)}");
+        }
+
+        var bottomPng = Path.Combine(AppContext.BaseDirectory, "chips-bottom-right.png");
+        window.SetNamePosition(PreviewNamePosition.BottomRight);
+        Pump();
+        SavePng(window, bottomPng);
+        Log.AppendLine($"  右下位置截图：{bottomPng}");
+
+        // 下方组：高度预算仍生效，放不下时仍折叠成 +N（且不会把名字推离下沿的锚定；窗口整体高度受限）
+        window.SetMaxContentHeight(190);
+        foreach (var position in positions)
+        {
+            window.SetNamePosition(position);
+            Pump();
+            var counts = window.GetChipCounts();
+            var root = (FrameworkElement)window.Content;
+            Check($"位置 {position}：矮窗下折叠正常且不超高",
+                counts.Overflow > 0 && root.ActualHeight <= 190.5,
+                $"overflow={counts.Overflow}, rootH={root.ActualHeight:F1}");
+        }
+
+        window.SetMaxContentHeight(480);
+        window.SetNameVisible(false);
+        window.SetNamePosition(PreviewNamePosition.BottomCenter);
+        Pump();
+        Check("带标题栏（名字隐藏）时下方位置仍只留信息底板",
+            string.Join(",", window.GetVisibleStackOrder()) == "Plate",
+            string.Join(",", window.GetVisibleStackOrder()));
+
+        window.Close();
+    }
+
+    private static bool PanelLinesAligned(FrameworkElement panel, int slot)
+    {
+        var children = panel is Panel p
+            ? p.Children.OfType<Border>().Where(c => c.Visibility == Visibility.Visible).Cast<FrameworkElement>().ToList()
+            : [];
+        if (children.Count == 0)
+        {
+            return true;
+        }
+
+        var panelWidth = panel.ActualWidth;
+        foreach (var line in children.GroupBy(c => Math.Round(c.TranslatePoint(new System.Windows.Point(0, 0), panel).Y, 1)))
+        {
+            var rects = line.Select(c =>
+            {
+                var point = c.TranslatePoint(new System.Windows.Point(0, 0), panel);
+                // 胶囊右侧带 4 DIP Margin；行宽按包含 Margin 的占位算。
+                return (Left: point.X, Right: point.X + c.ActualWidth + 4);
+            }).ToList();
+            var left = rects.Min(p => p.Left);
+            var right = rects.Max(p => p.Right);
+            var ok = slot switch
+            {
+                0 => Math.Abs(left) < 1.0,
+                1 => Math.Abs((left + right) / 2 - panelWidth / 2) < 1.6,
+                _ => Math.Abs(right - panelWidth) < 1.6,
+            };
+            if (!ok)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static string DescribePanelLines(FrameworkElement panel, int slot)
+    {
+        if (panel is not Panel p)
+        {
+            return "n/a";
+        }
+
+        var children = p.Children.OfType<Border>().Where(c => c.Visibility == Visibility.Visible).Cast<FrameworkElement>().ToList();
+        var lines = children.GroupBy(c => Math.Round(c.TranslatePoint(new System.Windows.Point(0, 0), panel).Y, 1))
+            .Select(g =>
+            {
+                var rects = g.Select(c =>
+                {
+                    var point = c.TranslatePoint(new System.Windows.Point(0, 0), panel);
+                    return (Left: point.X, Right: point.X + c.ActualWidth + 4);
+                }).ToList();
+                return $"y={g.Key:F1} [{rects.Min(x => x.Left):F1},{rects.Max(x => x.Right):F1}]";
+            });
+        return $"w={panel.ActualWidth:F1},slot={slot} " + string.Join("; ", lines);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ProbeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+        public int Width => Right - Left;
+        public int Height => Bottom - Top;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hWnd, out ProbeRect rect);
+
+    private static void Wait(int milliseconds)
+    {
+        var frame = new DispatcherFrame();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(milliseconds) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            frame.Continue = false;
+        };
+        timer.Start();
+        Dispatcher.PushFrame(frame);
+    }
+
+    /// <summary>
+    /// 阶段 398：真实预览窗上的全局定位——切换全局设置即时生效、上下沿锚定、内容增多方向正确。
+    /// </summary>
+    private static void RunNamePositionPreviewChecks()
+    {
+        Log.AppendLine();
+        Log.AppendLine("=== 阶段 398：预览窗上的角色名定位 ===");
+
+        // 本探针的 Application 挂载了 WPF-UI 主题：普通 Window 会被隐式样式改写 AllowsTransparency，
+        // 显示时抛异常。这里借一个已配置透明窗口样式的叠加窗当“被预览的源窗口”（只用到它的 HWND）。
+        var source = new PreviewNameOverlayWindow
+        {
+            Title = "EVE - Position Pilot",
+            DisplayName = "Source Pilot",
+        };
+        source.Show();
+        Pump();
+        var sourceHandle = new WindowInteropHelper(source).Handle;
+        var settings = new PreviewSetting
+        {
+            UseNativeThumbnailOverlay = true,
+            NameOverlayPosition = 0,
+        };
+        using var keys = new GlobalHotkeyService(sourceHandle);
+        using var manager = new PreviewWindowManager(settings, keys);
+        try
+        {
+            var item = new PreviewItem
+            {
+                Name = "Position Pilot",
+                ShowPreviewWindow = true,
+                ShowPreviewWindowMode = 1,
+                WinX = 120,
+                WinY = 100,
+                WinW = 600,
+                WinH = 320,
+                LockAspectRatio = false,
+                Highlight = false,
+                OverlapOpacity = 100,
+                ShowIntelAlert = false,
+                ShowCombatInfo = false,
+            };
+            var process = new ProcessInfo { MainWindowHandle = sourceHandle, WindowTitle = source.Title };
+            Check("预览窗启动（真实 GamePreviewWindow）", manager.Start(process, item), "manager.Start=false");
+            Wait(700);
+            Pump();
+
+            var windows = manager.Windows.Cast<GamePreviewWindow>().ToArray();
+            Check("只有一个测试预览窗", windows.Length == 1, $"windows={windows.Length}");
+            var preview = windows[0];
+            var overlayField = typeof(GamePreviewWindow).GetField("_nameOverlay", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var overlay = (PreviewNameOverlayWindow?)overlayField.GetValue(preview);
+            Check("预览窗已创建角色名叠加窗", overlay is not null, "overlay=null");
+            if (overlay is null)
+            {
+                return;
+            }
+
+            var overlayHwnd = new WindowInteropHelper(overlay).Handle;
+            var updateBounds = typeof(GamePreviewWindow).GetMethod(
+                "UpdateNameOverlayBounds",
+                BindingFlags.NonPublic | BindingFlags.Instance,
+                null,
+                Type.EmptyTypes,
+                null)!;
+            var positions = new[]
+            {
+                PreviewNamePosition.TopLeft, PreviewNamePosition.TopCenter, PreviewNamePosition.TopRight,
+                PreviewNamePosition.BottomLeft, PreviewNamePosition.BottomCenter, PreviewNamePosition.BottomRight,
+            };
+
+            bool TryGetOverlayRect(out ProbeRect overlayRect)
+                => GetWindowRect(overlayHwnd, out overlayRect);
+
+            foreach (var position in positions)
+            {
+                // 预览窗本身不重建；改全局设置应当立即驱动已存在的叠加窗重新贴边。
+                settings.NameOverlayPosition = (int)position;
+                Wait(160);
+                Pump();
+
+                var previewRect = preview.GetRect();
+                Check($"预览窗 {position}：能读到叠加窗矩形", TryGetOverlayRect(out var r), "GetWindowRect=false");
+                var expectedLeft = PreviewNamePositionHelper.GetHorizontalSlot(position) switch
+                {
+                    1 => previewRect.X + (previewRect.Width - r.Width) / 2,
+                    2 => previewRect.X + previewRect.Width - r.Width,
+                    _ => previewRect.X,
+                };
+                Check($"预览窗 {position}：横向贴齐左侧 / 居中 / 右侧",
+                    Math.Abs(r.Left - expectedLeft) <= 1,
+                    $"overlay=[{r.Left},{r.Top},{r.Width}x{r.Height}] preview=[{previewRect.X},{previewRect.Y},{previewRect.Width}x{previewRect.Height}] expectedLeft={expectedLeft}");
+
+                if (PreviewNamePositionHelper.IsBottom(position))
+                {
+                    Check($"预览窗 {position}：下沿贴住画面底边",
+                        Math.Abs(r.Bottom - (previewRect.Y + previewRect.Height)) <= 1,
+                        $"overlayBottom={r.Bottom} previewBottom={previewRect.Y + previewRect.Height}");
+                }
+                else
+                {
+                    Check($"预览窗 {position}：上沿贴住画面上沿",
+                        Math.Abs(r.Top - previewRect.Y) <= 1,
+                        $"overlayTop={r.Top} previewTop={previewRect.Y}");
+                }
+
+                Check($"预览窗 {position}：叠加窗内部位置与全局设置一致",
+                    overlay.NamePosition == position && overlay.OverlayHorizontalAlignment ==
+                        (PreviewNamePositionHelper.GetHorizontalSlot(position) switch
+                        {
+                            1 => HorizontalAlignment.Center,
+                            2 => HorizontalAlignment.Right,
+                            _ => HorizontalAlignment.Left,
+                        }),
+                    $"actual={overlay.NamePosition}, align={overlay.OverlayHorizontalAlignment}");
+            }
+
+            var chipRows = new List<PreviewOverlayItem>
+            {
+                new("combat:damage", "伤害 209 HP 41.8 HP/s", PreviewOverlaySeverity.Critical, 112,
+                    "伤害详情", Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Damage, "伤害", "209", "HP", "41.8/s", "harm", Outgoing: false)),
+                new("combat:rep", "远程维修器 123 HP 41 HP/s", PreviewOverlaySeverity.Normal, 140,
+                    "遥修详情", Chip: new PreviewOverlayChip(PreviewOverlayChipKind.Rep, "远程维修器", "123", "HP", "41/s", "benefit", [0.4, 0.6, 0], Outgoing: false)),
+            };
+
+            // 下方位置：内容从名字往上长——下沿固定，上沿随内容上移。
+            settings.NameOverlayPosition = (int)PreviewNamePosition.BottomRight;
+            Wait(160);
+            Pump();
+            Check("下方测试前能读到叠加窗矩形", TryGetOverlayRect(out var beforeBottom), "GetWindowRect=false");
+            overlay.SetInfoItems(chipRows);
+            overlay.UpdateLayout();
+            updateBounds.Invoke(preview, null);
+            Pump();
+            Check("下方测试后能读到叠加窗矩形", TryGetOverlayRect(out var afterBottom), "GetWindowRect=false");
+            var bottomPreviewRect = preview.GetRect();
+            Check("下方位置：内容增多时向上长（下沿不动、上沿上移）",
+                afterBottom.Bottom == beforeBottom.Bottom && afterBottom.Top < beforeBottom.Top,
+                $"before=[top={beforeBottom.Top},bottom={beforeBottom.Bottom}] after=[top={afterBottom.Top},bottom={afterBottom.Bottom}]");
+            Check("下方位置：内容增多后仍贴住画面下沿",
+                Math.Abs(afterBottom.Bottom - (bottomPreviewRect.Y + bottomPreviewRect.Height)) <= 1,
+                $"overlayBottom={afterBottom.Bottom} previewBottom={bottomPreviewRect.Y + bottomPreviewRect.Height}");
+            Check("下方位置：战斗信息在角色名上方（叠加窗排版）",
+                overlay.GetVisibleStackOrder().SequenceEqual(new[] { "Plate", "Name" })
+                && overlay.GetElementBounds("Plate").Bottom <= overlay.GetElementBounds("Name").Top,
+                $"order={string.Join(",", overlay.GetVisibleStackOrder())}");
+
+            // 上方位置：内容向下长——上沿固定，下沿变大。
+            settings.NameOverlayPosition = (int)PreviewNamePosition.TopLeft;
+            Wait(160);
+            overlay.SetInfoItems([]);
+            overlay.UpdateLayout();
+            updateBounds.Invoke(preview, null);
+            Pump();
+            Check("上方测试前能读到叠加窗矩形", TryGetOverlayRect(out var beforeTop), "GetWindowRect=false");
+            overlay.SetInfoItems(chipRows);
+            overlay.UpdateLayout();
+            updateBounds.Invoke(preview, null);
+            Pump();
+            Check("上方测试后能读到叠加窗矩形", TryGetOverlayRect(out var afterTop), "GetWindowRect=false");
+            var topPreviewRect = preview.GetRect();
+            Check("上方位置：内容增多时向下长（上沿不动、下沿下移）",
+                afterTop.Top == beforeTop.Top && afterTop.Bottom > beforeTop.Bottom,
+                $"before=[top={beforeTop.Top},bottom={beforeTop.Bottom}] after=[top={afterTop.Top},bottom={afterTop.Bottom}]");
+            Check("上方位置：内容增多后仍贴住画面上沿",
+                Math.Abs(afterTop.Top - topPreviewRect.Y) <= 1,
+                $"overlayTop={afterTop.Top} previewTop={topPreviewRect.Y}");
+
+            // 移动预览窗：下方位置的下沿跟随移动后的窗口。
+            settings.NameOverlayPosition = (int)PreviewNamePosition.BottomCenter;
+            Wait(160);
+            var oldRect = preview.GetRect();
+            preview.SetPosition(oldRect.X + 37, oldRect.Y - 23);
+            Wait(160);
+            Pump();
+            var movedPreview = preview.GetRect();
+            Check("移动预览窗后叠加窗能读到矩形", TryGetOverlayRect(out var movedOverlay), "GetWindowRect=false");
+            Check("拖动预览窗后下方居中位置仍贴着移动后的画面下沿",
+                Math.Abs(movedOverlay.Bottom - (movedPreview.Y + movedPreview.Height)) <= 1,
+                $"overlayBottom={movedOverlay.Bottom} previewBottom={movedPreview.Y + movedPreview.Height}");
+            var movedExpectedLeft = movedPreview.X + (movedPreview.Width - movedOverlay.Width) / 2;
+            Check("拖动预览窗后居中对齐仍成立",
+                Math.Abs(movedOverlay.Left - movedExpectedLeft) <= 1,
+                $"overlayLeft={movedOverlay.Left} expected={movedExpectedLeft}");
+
+            Log.AppendLine($"  预览窗最终矩形：{movedPreview.X},{movedPreview.Y} {movedPreview.Width}x{movedPreview.Height}；" +
+                           $"叠加窗：{movedOverlay.Left},{movedOverlay.Top} {movedOverlay.Width}x{movedOverlay.Height}");
+        }
+        finally
+        {
+            manager.Dispose();
+            source.Close();
+            Wait(80);
+        }
+    }
+
+    /// <summary>
+    /// 第三轮问题复现：EVE 标题短暂变成 "EVE"（解析不出角色名）后配置被改名成 *Untitled，
+    /// 再启动时按正式角色名找不到最新配置 / 拿到旧副本，于是位置尺寸“恢复默认”。
+    /// </summary>
+    private static void RunPreviewSettingRecoveryChecks()
+    {
+        Log.AppendLine();
+        Log.AppendLine("=== 配置恢复：EVE → EVE - QEDSD 不再丢最新设置 ===");
+
+        Check("旧占位名解析：*Untitled[QEDSD] → QEDSD",
+            PreviewSettingRecovery.TryGetUntitledOrigin("*Untitled[QEDSD]", out var origin) && origin == "QEDSD",
+            $"ok={PreviewSettingRecovery.TryGetUntitledOrigin("*Untitled[QEDSD]", out origin)}, origin={origin}");
+        Check("普通角色名 / 非法占位名不会被误判",
+            !PreviewSettingRecovery.TryGetUntitledOrigin("QEDSD", out _)
+            && !PreviewSettingRecovery.TryGetUntitledOrigin("*Untitled[]", out _)
+            && !PreviewSettingRecovery.TryGetUntitledOrigin("*Untitled[*Nested]", out _),
+            "QEDSD / 空 / 嵌套");
+        Check("角色名比较忽略首尾空白与大小写",
+            PreviewSettingRecovery.NamesEqual("  qedsd ", "QEDSD"), "trim + ignore case");
+
+        var source = new PreviewItem
+        {
+            Name = "QEDSD",
+            OverlapOpacity = 73,
+            WinX = 1689,
+            WinY = 200,
+            WinW = 484,
+            WinH = 331,
+            CropEnabled = true,
+            CropX = 17,
+            CropY = 23,
+            CropW = 301,
+            CropH = 177,
+            LockAspectRatio = false,
+            HotKey = "Ctrl+Shift+7",
+            HideOnForeground = true,
+            Highlight = false,
+            HighlightColor = System.Drawing.Color.FromArgb(255, 12, 34, 56),
+            TitleHighlightColor = System.Drawing.Color.FromArgb(255, 65, 43, 21),
+            TitleNormalColor = System.Drawing.Color.FromArgb(255, 7, 8, 9),
+            HighlightMarginLeft = 1.5,
+            HighlightMarginTop = 2.5,
+            HighlightMarginRight = 3.5,
+            HighlightMarginBottom = 4.5,
+            NameOverlayFontFamily = "Consolas",
+            NameOverlayFontSize = 33.5,
+            NameOverlayFollowScale = false,
+            NameOverlayScaleFactor = 1.75,
+            NameOverlayBackgroundColor = System.Drawing.Color.FromArgb(140, 10, 20, 30),
+            NameOverlayBackgroundColorHighlight = System.Drawing.Color.FromArgb(160, 40, 50, 60),
+            NameOverlayForegroundColor = System.Drawing.Color.FromArgb(255, 220, 210, 200),
+            RespondGlobalHotKey = false,
+            ShowPreviewWindow = false,
+            ShowPreviewWindowMode = 0,
+            ShowIntelAlert = true,
+            ShowCombatInfo = true,
+            AlertOverlayFontFamily = "Segoe UI",
+            AlertOverlayFontSize = 27.5,
+            AlertOverlayFollowScale = false,
+            AlertOverlayScaleFactor = 0.8,
+        };
+        var setting = new PreviewSetting { SwitchCharacterKeepSetting = true, PreviewItems = [source] };
+        var active = PreviewSettingRecovery.SwitchActiveSetting(setting, source, null);
+        Check("标题变成 EVE（无名）时：配置不改名、不新增、不丢最新设置",
+            ReferenceEquals(active, source) && source.Name == "QEDSD" && setting.PreviewItems.Count == 1,
+            $"name={source.Name}, count={setting.PreviewItems.Count}");
+
+        // 模仿用户在标题显示 "EVE" 期间拖动了窗口 / 改了叠加设置。
+        source.WinX = 1900;
+        source.WinY = 260;
+        source.NameOverlayFontSize = 39.5;
+        source.CropX = 33;
+
+        active = PreviewSettingRecovery.SwitchActiveSetting(setting, active, "QEDSD");
+        Check("标题恢复 EVE - QEDSD：继续用包含最新修改的当前配置，不新建副本",
+            ReferenceEquals(active, source)
+            && active.WinX == 1900 && active.WinY == 260
+            && Math.Abs(active.NameOverlayFontSize - 39.5) < 0.01
+            && active.CropX == 33
+            && setting.PreviewItems.Count == 1,
+            $"same={ReferenceEquals(active, source)}, pos=({active.WinX},{active.WinY}), font={active.NameOverlayFontSize}, cropX={active.CropX}, count={setting.PreviewItems.Count}");
+
+        // 等价于重启软件后从 JSON 重新加载（对象体系换一份，但内容相同）。
+        var reloaded = new PreviewSetting { PreviewItems = [source] };
+        var resolved = PreviewSettingRecovery.FindSaved(reloaded.PreviewItems, "  qedsd ", out var promoted);
+        Check("重启后按 EVE - QEDSD 解析到同一份已保存的最新配置",
+            ReferenceEquals(resolved, source) && !promoted
+            && resolved.WinX == 1900 && resolved.WinY == 260
+            && Math.Abs(resolved.NameOverlayFontSize - 39.5) < 0.01
+            && resolved.CropX == 33,
+            $"resolved={resolved?.Name}, promoted={promoted}, pos=({resolved?.WinX},{resolved?.WinY}), font={resolved?.NameOverlayFontSize}");
+        Check("没有已保存配置的陌生角色仍返回 null（走新建默认）",
+            PreviewSettingRecovery.FindSaved(reloaded.PreviewItems, "Nobody", out _) is null,
+            "Nobody");
+        Check("HasSaved 同时识别正式名与旧 *Untitled 名",
+            PreviewSettingRecovery.HasSaved([new PreviewItem { Name = "*Untitled[QEDSD2]" }], "qedsd2")
+            && !PreviewSettingRecovery.HasSaved([new PreviewItem { Name = "*Untitled[QEDSD2]" }], "Other"),
+            "*Untitled[QEDSD2]");
+
+        // 保持“同进程切换角色沿用设置”的语义：目标角色没有保存项时，完整复制当前配置。
+        var switched = PreviewSettingRecovery.SwitchActiveSetting(setting, source, "QEDSD2");
+        var ignored = new HashSet<string> { nameof(PreviewItem.ProcessInfo), nameof(PreviewItem.Name) };
+        var mismatches = typeof(PreviewItem).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.CanRead && p.CanWrite && !ignored.Contains(p.Name))
+            .Where(p => !Equals(p.GetValue(source), p.GetValue(switched)))
+            .Select(p => p.Name)
+            .ToList();
+        Check("切换到无保存配置的角色且沿用设置：完整复制（含裁剪 / 角色名外观 / 战斗设置）",
+            !ReferenceEquals(switched, source)
+            && switched.Name == "QEDSD2"
+            && setting.PreviewItems.Contains(switched)
+            && switched.ProcessInfo is null
+            && mismatches.Count == 0,
+            $"name={switched.Name}, count={setting.PreviewItems.Count}, mismatches=[{string.Join(",", mismatches)}]");
+
+        // 目标角色已有保存配置：优先使用该角色自己的那份（不复制当前角色）。
+        var savedB = new PreviewItem { Name = "QEDSD2", WinX = 42, NameOverlayFontSize = 21 };
+        var targetSetting = new PreviewSetting { PreviewItems = [source, savedB] };
+        var targetB = PreviewSettingRecovery.SwitchActiveSetting(targetSetting, source, "QEDSD2");
+        Check("切换到已有保存配置的角色：使用该角色自己的配置",
+            ReferenceEquals(targetB, savedB) && targetB.WinX == 42 && Math.Abs(targetB.NameOverlayFontSize - 21) < 0.01,
+            $"same={ReferenceEquals(targetB, savedB)}, x={targetB.WinX}, font={targetB.NameOverlayFontSize}");
+
+        // 不沿用设置：目标角色无保存项时应新建默认配置，不能复制前一个角色的设置。
+        var noInherit = new PreviewSetting { SwitchCharacterKeepSetting = false, PreviewItems = [source] };
+        var fresh = PreviewSettingRecovery.SwitchActiveSetting(noInherit, source, "Fresh Pilot");
+        Check("不沿用设置：新角色得到默认配置而不是复制旧外观",
+            !ReferenceEquals(fresh, source) && fresh.Name == "Fresh Pilot" && fresh.WinX == 100
+            && noInherit.PreviewItems.Count == 2,
+            $"name={fresh.Name}, x={fresh.WinX}, count={noInherit.PreviewItems.Count}");
+
+        // 当前活动配置与旧同名副本共存时，回来必须选活动这份（旧代码按列表顺序会拿到旧的）。
+        var stale = new PreviewItem { Name = "QEDSD", WinX = 100, NameOverlayFontSize = 46 };
+        var activeSame = new PreviewItem { Name = "QEDSD", WinX = 1900, NameOverlayFontSize = 39.5 };
+        var duplicateSetting = new PreviewSetting { PreviewItems = [stale, activeSame] };
+        var kept = PreviewSettingRecovery.SwitchActiveSetting(duplicateSetting, activeSame, "QEDSD");
+        Check("同角色从无名回来：当前运行配置优先并清掉同名旧副本",
+            ReferenceEquals(kept, activeSame)
+            && duplicateSetting.PreviewItems.Count == 1
+            && duplicateSetting.PreviewItems[0] == activeSame
+            && activeSame.WinX == 1900,
+            $"same={ReferenceEquals(kept, activeSame)}, count={duplicateSetting.PreviewItems.Count}");
+
+        // 旧版遗留：当前运行的是 *Untitled[QEDSD]，同时列表里还有一份旧的 QEDSD。
+        var legacyActive = new PreviewItem { Name = "*Untitled[QEDSD]", WinX = 1910, NameOverlayFontSize = 41 };
+        var legacyStale = new PreviewItem { Name = "QEDSD", WinX = 100, NameOverlayFontSize = 46 };
+        var legacySetting = new PreviewSetting { PreviewItems = [legacyStale, legacyActive] };
+        var adopted = PreviewSettingRecovery.SwitchActiveSetting(legacySetting, legacyActive, "QEDSD");
+        Check("旧版 *Untitled 活动配置回到正式角色名，并替换旧同名副本",
+            ReferenceEquals(adopted, legacyActive)
+            && adopted.Name == "QEDSD"
+            && legacySetting.PreviewItems.Count == 1
+            && adopted.WinX == 1910
+            && Math.Abs(adopted.NameOverlayFontSize - 41) < 0.01,
+            $"name={adopted.Name}, count={legacySetting.PreviewItems.Count}, x={adopted.WinX}, font={adopted.NameOverlayFontSize}");
+
+        // 旧配置刚加载时：只有 *Untitled 没有正式名（上次退出 / 停预览时标题正好无名）→ 启动自动接回最近一份。
+        var orphanOld = new PreviewItem { Name = "*Untitled[QEDSD]", WinX = 100, OverlapOpacity = 100 };
+        var orphanLatest = new PreviewItem { Name = "*Untitled[QEDSD]", WinX = 1900, OverlapOpacity = 73 };
+        var orphanSetting = new PreviewSetting { PreviewItems = [orphanOld, orphanLatest] };
+        var changed = PreviewSettingRecovery.PromoteOrphanedSettings(orphanSetting.PreviewItems);
+        var promotedSaved = PreviewSettingRecovery.FindSaved(orphanSetting.PreviewItems, "QEDSD", out var promotedAgain);
+        Check("启动迁移：只有 *Untitled 时把列表最后（最近活动）的那份接回正式角色名",
+            changed && !promotedAgain
+            && ReferenceEquals(promotedSaved, orphanLatest)
+            && orphanLatest.Name == "QEDSD"
+            && orphanLatest.WinX == 1900
+            && orphanOld.Name == "*Untitled[QEDSD]",
+            $"changed={changed}, latestName={orphanLatest.Name}, latestX={orphanLatest.WinX}, oldName={orphanOld.Name}");
+        Check("启动迁移幂等，且不会用遗留项覆盖已有正式同名配置",
+            !PreviewSettingRecovery.PromoteOrphanedSettings(orphanSetting.PreviewItems)
+            && !PreviewSettingRecovery.PromoteOrphanedSettings([new PreviewItem { Name = "QEDSD" }, new PreviewItem { Name = "*Untitled[QEDSD]" }]),
+            "idempotent / canonical wins");
+
+        var oldOrphan = new PreviewItem { Name = "*Untitled[QEDSD]", WinX = 1900 };
+        var canonical = new PreviewItem { Name = "QEDSD", WinX = 500 };
+        var withCanonical = PreviewSettingRecovery.FindSaved([oldOrphan, canonical], "QEDSD", out var promotedCanonical);
+        Check("已有正式同名配置时优先正式配置（遗留项仅作兼容）",
+            ReferenceEquals(withCanonical, canonical) && !promotedCanonical,
+            $"sameCanonical={ReferenceEquals(withCanonical, canonical)}, promoted={promotedCanonical}");
     }
 
     /// <summary>收集当前可见的文字（用来断言"哪几枚胶囊被折叠了"）。</summary>

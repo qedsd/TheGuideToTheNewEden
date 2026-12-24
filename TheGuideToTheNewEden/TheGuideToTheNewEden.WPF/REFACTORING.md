@@ -1,4 +1,4 @@
-﻿# TheGuideToTheNewEden.WPF 重构与更新记录
+# TheGuideToTheNewEden.WPF 重构与更新记录
 - 阶段 397：按需求**移除多开里的「日志监控命中」功能**（`GameLogMonitorOverlayProvider`、`GameLogMonitorHitCenter`、`PreviewSetting.ShowMonitorHits`、设置页整组与 4 个语言键，3804 → **3800**），并把「频道预警 / 战斗信息」的**单项与全局开关默认改为关闭**（首次启用需手动打开）。
 - 阶段 396：修复「多开两个角色只显示一个在预警」——`ChannelIntelSession.Running` 原来在 `Start()` **全部结束时**才置位，而启动过程包含刷新聊天日志、构建星图、逐个加频道监控、订阅 KB 网络流，第二个角色常常几秒甚至十几秒没走完，界面就一直显示「未启动」；改为**通过廉价校验后立即置运行中**（失败回滚）、`RunningChanged` 事件即时广播，KB 订阅改后台不阻塞，并补了阶段日志。
 - 阶段 395：修复「多开自动启动的监控在功能页看不到实时日志」——内容回调原来挂在**启动它的那个 VM 实例**上，页面 VM 既没订阅、列表里也不是会话持有的 `GameLogInfo`；改为**会话级单点回调 + 静态广播**，页面打开/可见时接管运行中的会话（日志监控与频道预警都做了），并避免多实例重复订阅导致日志翻倍。
@@ -15124,6 +15124,101 @@ ERROR: System.Exception: 添加预警服务失败
 
 叠加上层现在只有两个 provider（频道预警 / 战斗日志）；`PreviewOverlayItem.Text` 的旧文本行模板仍保留
 （供以后低频内容使用），但当前没有 provider 会产出它。
+
+## 阶段 398：多开预览角色名位置全局化——六个锚点 + 上下两套排版（2026-12-24）
+
+### 需求
+
+> "WPF项目的多开预览功能现在限制死了角色名称只能显示在左上角，需要开放全局配置，可以指定角色名称显示到左上、顶上、右上、左下、下面居中、右下6个位置，使用下拉框选择…选择了上面后预警信息、战斗信息就紧接着角色名称往下显示，即当前的方式，选择了下面的三个位置后，战斗信息要紧接着角色名称往上显示"
+
+### 模型与全局设置
+
+- 新增 `Core/Models/GamePreviews/PreviewNamePosition.cs`：`PreviewNamePosition` 枚举（`TopLeft=0`、`TopCenter=1`、`TopRight=2`、`BottomLeft=3`、`BottomCenter=4`、`BottomRight=5`）+ `PreviewNamePositionHelper`（越界归一左上、上/下分组、横向槽位 0/1/2）。
+- `PreviewSetting` 新增 `int NameOverlayPosition`（全局字段，旧 JSON 缺字段默认为 0 左上；setter 里把越界值归一为左上）；`GamePreviewViewModel.NormalizeSettings` 再兜一次。
+- 「全局设置」页签新增「**角色名位置**」分组：`ComboBox` 的 `SelectedIndex` 双向绑定 `Setting.NameOverlayPosition`，六个选项文案走 zh-CN / en-US 语言键（左上角 / 顶部居中 / 右上角 / 左下角 / 底部居中 / 右下角）。
+- 所有已打开的 `GamePreviewWindow` 都订阅同一个全局 `PreviewSetting`；`GlobalSetting_PropertyChanged` 收到 `NameOverlayPosition` 后立刻 `UpdateNameOverlayBounds()`，不需要重启或重建叠加数据。
+
+### 叠加窗排版（PreviewNameOverlayWindow）
+
+- `SetNamePosition(position)` 统一落三件事：① 子元素顺序；② 每行胶囊与文本行的横向对齐；③ 相邻可见元素的上间距。
+- **上方组**保持原布局：`Badge → InfoList → Plate`，Plate 内仍 `IntelPanel → StatePanel → ValuePanel`；信息紧接名字往下展开。默认左上角与阶段 388 完全一致。
+- **下方组**把整块信息翻到名字上方：`Plate → InfoList → Badge`，Plate 内顺序不变，因此最靠近名字的是最后一排战斗数值胶囊；名字在最下、信息从名字往上展开。高度预算按真实 `Margin + 非 Plate 元素高度` 统计，所以内容变多时向上长（下方锚点由预览窗保持下沿不动），折叠成 `+N` 的逻辑不变。
+- 居中 / 靠右时名字、文本行、整个底板都贴同一横轴。新增 `Controls/PreviewChipWrapPanel : WrapPanel`：测量 / 换行仍用 WrapPanel 原逻辑，只重写 `ArrangeOverride` 把每一行按 `ItemHorizontalAlignment` 居中 / 靠右（WPF 原生 WrapPanel 的短行永远贴左，居中和靠右时最后一行会对不齐）。`PreviewNameOverlayWindow` 新 DP `OverlayHorizontalAlignment` 给文本行模板绑定，`InfoList` / `Badge` / `Plate` 与三个 WrapPanel 在 `UpdateStackLayout()` 里同步对齐。
+- 角色名隐藏（带标题栏样式）时仍按全局位置排信息：下方组固定在画面下沿并向上展开，不会因名字 Collapsed 留下双倍空隙。
+- 悬停详情 ToolTip：上方组仍出现在信息下方（原行为）；下方组改 `PlacementMode.Top` + `-6`，出现在信息上方，避免下沿位置被挤出屏幕。
+- 新增测试辅助：`GetVisibleStackOrder()`、`GetElementBounds(name/info/Plate)`、`NamePosition`、`OverlayHorizontalAlignment`。
+
+### 预览窗定位（GamePreviewWindow）
+
+- `GamePreviewWindow.UpdateNameOverlayBounds` 先 `SetNamePosition` 再做宽度预算 / `ApplyAppearance`（它们会重建胶囊、依赖顺序与间距），随后按物理像素算画面区：
+  - 宽度沿用原口径（`window.Width / DpiScale − 高亮留白`；带标题栏再扣 `GetChromeHeight` 换算的 DIP）。
+  - 水平：左贴 `contentLeft`，居中按 `(contentRight−contentLeft−overlayWidth)/2`，右贴 `contentRight−overlayWidth`。
+  - 垂直：上方组固定 `top=contentTop`；下方组固定 `top=contentBottom−overlayHeight`。窗口极小、叠加层放不下时至少不越过左上沿。
+- 下方组在内容增多时窗口 `top` 上移、`Bottom` 不动；拖动 / 缩放 / 移动预览窗仍走原 `UpdateNameOverlayBounds`，锚点自然跟随。
+- 带标题栏样式（`HasTitleBar`）：名字仍在标题栏，叠加信息同样跟随全局位置（底部组落画面下沿向上长；默认顶部组仍在标题栏下方左上）。
+- 新增 `GetNameOverlayPosition()`：从 `_globalSetting.NameOverlayPosition` 归一化读取，单项设置不参与（全局生效）。
+
+### 文案 / 手册
+
+- `Resources/Languages/zh-CN.xaml`、`en-US.xaml`：新增 `GamePreviewPage_NameOverlayPositionGroup`、`GamePreviewPage_NameOverlayPosition`、`...Tip` 与 `_0`…`_5` 共 9 个键，zh/en 各 +9；原有键不动。
+- `Resources/Manuals/zh-CN/game-preview.md`：更新「显示样式 / 角色名叠加」描述、全局设置新增第 13 条、字段表新增一行、updated 日期更新。
+
+### 验证
+
+- `dotnet build TheGuideToTheNewEden.WPF.csproj`：0 错误（58 警告，均为原有）。`dotnet build probe/OverlayProbe`：0 错误。
+- `probe/OverlayProbe` 扩展两组探针：`RunNamePositionChecks()`（枚举/模型归一化、六位置顺序与间距、横向对齐、每行胶囊对齐、下方组战斗数值贴名字、矮窗折叠、名字隐藏）与 `RunNamePositionPreviewChecks()`（真实 `GamePreviewWindow` + 源窗口，验证全局改设置即时生效、六位置贴边、下方内容向上长、上方向下长、拖动后仍贴边）。
+- 实跑：**155 项全 PASS，0 FAIL**（原 69 项 + 新增 86 项）；生成 `chips-bottom-right.png` 供人工核对。
+- 备注：探针的 Application 加载了 WPF-UI 主题，普通 `Window` 会被隐式样式改写 `AllowsTransparency` 抛异常；预览探针因此用一个 `PreviewNameOverlayWindow` 充当被预览源窗口（只使用其 HWND）。Core 为 netstandard2.1/C# 8，未使用 C# 9 模式语法。
+
+## 阶段 399：修复多开预览每次启动恢复默认配置（角色名短暂无名导致配置改名 / 副本失联，2026-12-24）
+
+### 现象与根因
+
+> "多开预览每次启动都会恢复默认配置是为什么，我现在后台有游戏窗口EVE-QEDSD"
+
+实机 `GamePreviewSetting.json`（`%LocalAppData%\TheGuideToTheNewEden\Configs\`）里有 3 份
+`*Untitled[QEDSD]` 遗留项和 1 份同名旧配置 `QEDSD`（默认位置 100,100 / 533×365，预警与战斗都关闭）；
+而最后拖动保存的最新状态（1689,200 / 484×331，预警与战斗都开启）在最后一份 `*Untitled[QEDSD]` 里。
+当天日志 17:31:49~50 的“保存拖动 pos=1689,200”与这条遗留项完全对应；17:32:06 的“停止预览：EVE (pid=24656)”
+说明当时窗口标题确实短暂变成过 `EVE`（解析不出角色名）。
+
+旧逻辑的问题链：
+
+1. `OnCharacterSwitched` 在窗口标题变成没有角色名的 `EVE` 时，把当前活动配置（如 `QEDSD`）**原地改名**
+   为 `*Untitled[QEDSD]`；而标题恢复 `EVE - QEDSD` 时只看 `PreviewItems.FirstOrDefault(p.Name == "QEDSD")`。
+   如果此时列表里还有一份旧的 `QEDSD`（旧版本/前几次启动/重复项），就换回旧配置，最新修改留在 `*Untitled` 里。
+2. 如果停止预览或退出程序时标题正好是 `EVE`，最新配置只剩 `*Untitled[QEDSD]`，下次启动 `ResolveSetting`
+   只按正式角色名匹配 → 找不到 → 新建 `new PreviewItem { Name = name }`（默认位置 / 大小 / 开关）并写入列表。
+3. `CopyVisualSettings` 还漏复制了显示区域裁剪（`Crop*`）与全部角色名叠加外观（字体 / 字号 / 缩放 / 三种颜色），
+   即使切换角色时走“沿用设置”，这些也可能回到默认。
+
+### 修复
+
+- 新增 `Services/GamePreview/PreviewSettingRecovery.cs`（纯逻辑，可探针覆盖）：
+  - `TryGetUntitledOrigin` / `NamesEqual` / `NormalizeCharacterName`：识别旧版 `*Untitled[角色名]`，角色名比较 trim + 不区分大小写。
+  - `SwitchActiveSetting(setting, previous, characterName)`：`null` / 空白角色名时 **保持 `previous.Name` 不变**（不再改名）；
+    同一角色回来（含旧版 `*Untitled[该角色]` 的活动项）继续用当前活动配置并清除同名旧副本；
+    换成别的角色仍按原语义：有已保存配置优先用它，否则按 `SwitchCharacterKeepSetting` 复制当前外观或新建默认。
+  - `FindSaved` / `HasSaved` / `PromoteOrphanedSettings`：兼容旧版遗留项。没有正式同名配置时把列表最后（最近活动）的
+    `*Untitled[角色名]` 接回正式名（启动 `NormalizeSettings` 会先跑一次，`ResolveSetting` / `HasSaved` 也兜底）；
+    已有正式配置时仍优先正式项。改名只发生在“只有遗留项”的情况下，不覆盖已有正式配置。
+  - `RemoveOtherSaved`：同角色回来时只移除无运行态绑定的同名旧副本，不影响其它正在运行的角色配置。
+  - `CopyVisualSettings`：补全 `CropEnabled/X/Y/W/H` 与 `NameOverlayFontFamily/Size/FollowScale/ScaleFactor/BackgroundColor/BackgroundColorHighlight/ForegroundColor`；通过反射逐属性断言与源一致。
+- `GamePreviewViewModel.OnCharacterSwitched` 改为委托 `PreviewSettingRecovery.SwitchActiveSetting`；`ResolveSetting` / `StartAll` 的已保存判断改用恢复助手；
+  `NormalizeSettings` 跑 `PromoteOrphanedSettings` 并在发生迁移时安排保存（启动即可把旧遗留项接回正式角色名）。
+- 本机当前用户配置已**先备份再修复**：备份 `Configs/GamePreviewSetting.json.bak-20261224-174708`，把最后一份
+  `*Untitled[QEDSD]`（1689,200 / 484×331，intel=true, combat=true）改回正式名 `QEDSD` 并清理同角色旧副本；
+  未改全局设置与其它字段。修复后当前配置只有 1 个 `QEDSD`（pos 1689,200 / 484×331）。
+
+### 验证
+
+- `dotnet build TheGuideToTheNewEden.WPF.csproj`：0 错误；`dotnet build probe/OverlayProbe`：0 错误。
+- `probe/OverlayProbe` 新增 `RunPreviewSettingRecoveryChecks()`：角色名解析 / 大小写 trim / 无名期间保持配置名 /
+  无名期间修改的最新位置外观在标题恢复后仍保留 / 重启解析 / 切换角色完整复制（反射逐属性对比无缺项）/
+  已有配置优先 / 不沿用设置新建默认 / 同名旧副本清理 / 旧 `*Untitled` 接回正式名 / 启动迁移幂等与 canonical 优先。
+- `OverlayProbe` 实跑：**171 项全 PASS，0 FAIL**（原 155 + 新增 16）。`PreviewRecoveryProbe` 在阶段 398 改完后跑过 47 PASS（exit 0）；
+  阶段 399 改动不触及焦点逻辑，复跑时在焦点的 `recovery preserves focus` 断言处因桌面实际前台句柄变化中止（尚未进入本阶段改动的 VM 路径）。
+- 备注：这次修复的恢复逻辑是纯数据层，不改全局角色名位置（阶段 398）行为；WinUI 共用的 Core 模型未改。
 
 ## 8. 已知限制与待办
 

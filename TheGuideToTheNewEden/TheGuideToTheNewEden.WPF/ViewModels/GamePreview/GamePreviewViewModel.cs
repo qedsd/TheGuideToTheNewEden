@@ -470,6 +470,14 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
         _setting.AutoLayout = Math.Clamp(_setting.AutoLayout, 0, 3);
         _setting.AutoLayoutAnchor = Math.Clamp(_setting.AutoLayoutAnchor, 0, 2);
         _setting.SnapDistance = Math.Clamp(_setting.SnapDistance <= 0 ? 12 : _setting.SnapDistance, 1, 64);
+        _setting.NameOverlayPosition = (int)PreviewNamePositionHelper.Normalize(_setting.NameOverlayPosition);
+
+        // 旧版本在窗口标题暂时没有角色名时会把配置改名成 *Untitled[角色名]。
+        // 若只剩这种遗留项、没有正式同名配置，启动时直接接回正式角色名，避免下次预览把它当成“无配置”用默认值。
+        if (PreviewSettingRecovery.PromoteOrphanedSettings(_setting.PreviewItems))
+        {
+            GamePreviewSettingService.Current.ScheduleSave();
+        }
     }
 
     private static IntPtr GetMainWindowHandle()
@@ -481,7 +489,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
     // ---------- 进程列表 ----------
 
     /// <summary>
-    /// 连续多少轮扫描没看到某个客户端才判定它已退出（1 秒一轮）。
+    /// 未找到窗口时的宽限轮数，已启用且进程存活的客户端继续保留（1 秒一轮）。
     /// <para>
     /// 不能"这一轮没看到就拆"：游戏切前台、切全屏、改分辨率、换显示器、客户端重建窗口时，
     /// `Process.MainWindowHandle` 可能一瞬间读不到或换成同进程的另一个窗口。
@@ -489,6 +497,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
     /// </para>
     /// </summary>
     private const int MissingToleranceTicks = 3;
+    private readonly Dictionary<string, long> _retryAfter = new();
 
     /// <summary>刷新进程列表；同一进程（PID 相同）复用原有条目与配置。</summary>
     public async Task RefreshAsync()
@@ -504,6 +513,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
         {
             var keywords = _setting.ProcessKeywords;
             var found = await Task.Run(() => GameClientService.FindClients(keywords));
+            var filters = GameClientService.SplitKeywords(keywords);
 
             var byPid = new Dictionary<int, ProcessInfo>();
             var byHandle = new Dictionary<IntPtr, ProcessInfo>();
@@ -530,6 +540,8 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
 
                 if (matched && fresh is not null)
                 {
+                    if (existing.MissingTicks >= MissingToleranceTicks)
+                        Core.Log.Info($"[多开] 重新发现客户端 pid={existing.ProcessId} missed={existing.MissingTicks}");
                     existing.MissingTicks = 0;
                     // 同一份扫描结果必须从**两个**字典里都摘掉：否则它会在下面"新客户端"那一轮
                     // 被当成新增条目再加一遍（表现为列表里同一个客户端重复出现）。
@@ -542,6 +554,13 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
                 // 这一轮没看到：先宽限几轮，进程确实退出了才立即清掉
                 existing.MissingTicks++;
                 var exited = HasExited(existing);
+                if (!exited && existing.PreviewExpected && existing.Process != null
+                    && GameClientService.Matches(existing.ProcessName, filters))
+                {
+                    if (existing.MissingTicks == MissingToleranceTicks)
+                        Core.Log.Warn($"[多开] 暂未找到窗口，保留已启用角色 pid={existing.ProcessId} hwnd={existing.MainWindowHandle}");
+                    continue;
+                }
                 if (!exited && existing.MissingTicks < MissingToleranceTicks)
                 {
                     continue;
@@ -549,6 +568,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
 
                 Core.Log.Warn($"[多开] 客户端已退出，从列表移除：{existing.WindowTitle} (pid={existing.ProcessId})，"
                               + $"连续 {existing.MissingTicks} 轮未发现，进程已退出={exited}");
+                _retryAfter.Remove(existing.GUID);
                 _manager.Stop(existing);
                 Processes.Remove(existing);
                 existing.Setting = null;
@@ -697,7 +717,8 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
 
             // 没人叫它停、预览却没了 → 当成异常丢失，重新拉起。
             // 用户主动停止的条目 PreviewExpected=false，不会被打扰。
-            if (!process.PreviewExpected || process.Setting is not { } setting)
+            if (!process.PreviewExpected || process.MissingTicks != 0 || process.Setting is not { } setting
+                || (_retryAfter.TryGetValue(process.GUID, out var retry) && Environment.TickCount64 < retry))
             {
                 continue;
             }
@@ -708,12 +729,15 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
                 setting.ProcessInfo = null;
             }
 
-            Core.Log.Warn($"[多开] 状态对账：{process.WindowTitle} 的预览意外丢失，已重新开始");
-            if (!StartProcess(process))
+            if (_manager.Start(process, setting))
             {
-                // 起不来就别每秒重试（会刷日志、反复建窗）：撤销期望，等用户手动开始
-                process.PreviewExpected = false;
-                Core.Log.Error($"[多开] 状态对账：重新开始 {process.WindowTitle} 的预览失败，已停止重试");
+                _retryAfter.Remove(process.GUID);
+                Core.Log.Info($"[多开] 已恢复预览 pid={process.ProcessId}");
+            }
+            else
+            {
+                _retryAfter[process.GUID] = Environment.TickCount64 + 10000;
+                Core.Log.Warn($"[多开] 恢复失败，10 秒后重试 pid={process.ProcessId}");
             }
         }
     }
@@ -1112,10 +1136,15 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
             return process.Setting;
         }
 
-        var name = process.GetCharacterName();
-        if (!string.IsNullOrEmpty(name))
+        var name = PreviewSettingRecovery.NormalizeCharacterName(process.GetCharacterName());
+        if (name is not null)
         {
-            var saved = _setting.PreviewItems.FirstOrDefault(p => p.Name == name && p.ProcessInfo is null);
+            var saved = PreviewSettingRecovery.FindSaved(_setting.PreviewItems, name, out var promoted);
+            if (promoted)
+            {
+                Save();
+            }
+
             return saved ?? new PreviewItem { Name = name };
         }
 
@@ -1141,41 +1170,9 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
             return;
         }
 
-        // 先解绑：否则这条配置的 ProcessInfo 一直非空，之后再也匹配不到，配置会越积越多
-        previous.ProcessInfo = null;
-
-        var name = process.GetCharacterName();
-        PreviewItem next;
-        if (string.IsNullOrEmpty(name))
-        {
-            // 回到选择角色的界面：保留外观设置，标记为未识别名称（不参与持久化匹配）
-            if (previous.Name?.StartsWith('*') != true)
-            {
-                previous.Name = $"*Untitled[{previous.Name}]";
-            }
-
-            next = previous;
-        }
-        else if (_setting.SwitchCharacterKeepSetting)
-        {
-            var saved = _setting.PreviewItems.FirstOrDefault(p => p.Name == name && p.ProcessInfo is null);
-            next = saved ?? CopyVisualSettings(previous, name);
-            if (!_setting.PreviewItems.Contains(next))
-            {
-                _setting.PreviewItems.Add(next);
-            }
-        }
-        else
-        {
-            // 不沿用设置：改用"该角色自己的已保存配置"，没有就新建一份默认配置。
-            // 注意是**换绑**（Rebind），不是停止预览——窗口、Running、快捷键轮次都保持。
-            var saved = _setting.PreviewItems.FirstOrDefault(p => p.Name == name && p.ProcessInfo is null);
-            next = saved ?? new PreviewItem { Name = name };
-            if (!_setting.PreviewItems.Contains(next))
-            {
-                _setting.PreviewItems.Add(next);
-            }
-        }
+        // 标题解析、暂无名时保持配置名、同角色回来复用当前配置 / 切换角色继承等规则都在纯逻辑里，
+        // 便于探针覆盖“EVE → EVE - QEDSD → EVE → EVE - QEDSD”这条导致默认值复现的路径。
+        var next = PreviewSettingRecovery.SwitchActiveSetting(_setting, previous, process.GetCharacterName());
 
         _manager.Rebind(process, next);
         OnPropertyChanged(nameof(SelectedSetting));
@@ -1183,36 +1180,6 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
                 OnPropertyChanged(nameof(SelectedCombatFeedRunning));
         Save();
     }
-
-    private static PreviewItem CopyVisualSettings(PreviewItem source, string name) => new()
-    {
-        Name = name,
-        OverlapOpacity = source.OverlapOpacity,
-        WinX = source.WinX,
-        WinY = source.WinY,
-        WinW = source.WinW,
-        WinH = source.WinH,
-        HideOnForeground = source.HideOnForeground,
-        Highlight = source.Highlight,
-        HighlightColor = source.HighlightColor,
-        TitleHighlightColor = source.TitleHighlightColor,
-        TitleNormalColor = source.TitleNormalColor,
-        HighlightMarginLeft = source.HighlightMarginLeft,
-        HighlightMarginTop = source.HighlightMarginTop,
-        HighlightMarginRight = source.HighlightMarginRight,
-        HighlightMarginBottom = source.HighlightMarginBottom,
-        RespondGlobalHotKey = source.RespondGlobalHotKey,
-        ShowPreviewWindow = source.ShowPreviewWindow,
-        ShowPreviewWindowMode = source.ShowPreviewWindowMode,
-        LockAspectRatio = source.LockAspectRatio,
-        ShowIntelAlert = source.ShowIntelAlert,
-        ShowCombatInfo = source.ShowCombatInfo,
-        AlertOverlayFontFamily = source.AlertOverlayFontFamily,
-        AlertOverlayFontSize = source.AlertOverlayFontSize,
-        AlertOverlayFollowScale = source.AlertOverlayFollowScale,
-        AlertOverlayScaleFactor = source.AlertOverlayScaleFactor,
-        HotKey = source.HotKey,
-    };
 
     // ---------- 启停 ----------
 
@@ -1370,6 +1337,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
         }
 
         // 用户主动停止：清掉"期望预览"标记，每轮对账不会把它又拉起来
+        _retryAfter.Remove(process.GUID);
         _manager.Stop(process, byUser: true);
 
         // 停止后重新挂上"该角色的已保存配置"：否则设置面板会变成空白，
@@ -1392,8 +1360,7 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
 
             // StartAllWithNoneSetting=false 时跳过没有已保存配置的进程
             var name = process.GetCharacterName();
-            var hasSaved = !string.IsNullOrEmpty(name)
-                && _setting.PreviewItems.Any(p => p.Name == name && p.ProcessInfo is null);
+            var hasSaved = PreviewSettingRecovery.HasSaved(_setting.PreviewItems, name);
 
             if (!_setting.StartAllWithNoneSetting && !hasSaved)
             {
@@ -1413,9 +1380,11 @@ public sealed class GamePreviewViewModel : INotifyPropertyChanged, IDisposable
     public void StopAll()
     {
         // 用户主动"停止全部"：清掉期望标记，避免每轮对账把它们又拉起来
+        _retryAfter.Clear();
         _manager.StopAll(byUser: true);
         foreach (var process in Processes)
         {
+            process.PreviewExpected = false;
             process.Running = false;
             process.Setting = ResolveSetting(process);
         }

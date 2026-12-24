@@ -815,6 +815,9 @@
                                     <Border Style="{StaticResource SectionCard}" Visibility="{Binding Session.Setting.MakeSound, Converter={StaticResource BoolToVis}}">
                                         <StackPanel>
                                             <TextBlock Style="{StaticResource PanelHeading}" Text="{DynamicResource ChannelIntelPage_SoundSetting}" />
+                                            <CheckBox
+                                                Content="{DynamicResource ChannelIntelPage_SoundForOwnMessages}"
+                                                IsChecked="{Binding Session.Setting.PlaySoundForOwnMessages, Mode=TwoWay}" />
                                             <ItemsControl
                                                 Margin="0,8,0,0"
                                                 ItemTemplate="{StaticResource SoundRowTemplate}"

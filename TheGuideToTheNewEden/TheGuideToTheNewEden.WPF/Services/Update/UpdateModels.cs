@@ -172,7 +172,7 @@ public readonly record struct UpdateDownloadProgress(
 /// <summary>安装（替换当前 exe）之后由谁拉起新进程。</summary>
 public enum UpdateRelaunchMode
 {
-    /// <summary>文件已就地替换，调用方走 <c>App.RequestRestartAfterUpdate()</c>（等本进程退出后拉起）。</summary>
+    /// <summary>文件已就地替换，调用方走 <c>App.RequestRestartAfterUpdate(install.ExecutablePath)</c>（等本进程退出后拉起）。</summary>
     ByApp,
 
     /// <summary>文件被占用等情况下交给一个等待本进程退出的 cmd 脚本完成替换并拉起。</summary>
@@ -181,6 +181,7 @@ public enum UpdateRelaunchMode
 
 public sealed class UpdateInstallResult
 {
+    public required string ExecutablePath { get; init; }
     public required UpdateRelaunchMode Mode { get; init; }
 
     /// <summary>旧 exe 的备份路径（成功时）。</summary>

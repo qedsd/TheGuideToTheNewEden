@@ -100,7 +100,7 @@ public sealed class PreviewWindowManager : IDisposable
     /// 否则该号会永久掉出快捷键轮次，用户只能重启软件（用户反馈）。
     /// </para>
     /// </summary>
-    public void Stop(ProcessInfo process, bool byUser = false)
+    public void Stop(ProcessInfo process, bool byUser = false, [System.Runtime.CompilerServices.CallerMemberName] string reason = "")
     {
         if (process is null)
         {
@@ -123,7 +123,7 @@ public sealed class PreviewWindowManager : IDisposable
             return;
         }
 
-        Core.Log.Info($"[多开] 停止预览：{process.WindowTitle} (pid={process.ProcessId}) byUser={byUser}");
+        Core.Log.Info($"[多开] 停止预览：{process.WindowTitle} (pid={process.ProcessId}) byUser={byUser} reason={reason} expected={process.PreviewExpected}");
 
         UnregisterItemHotkey(process.GUID);
         process.Running = false;
@@ -508,7 +508,7 @@ public sealed class PreviewWindowManager : IDisposable
 
         _disposed = true;
         _hotkeys.Pressed -= OnHotkeyPressed;
-        StopAll();
+        StopAll(byUser: false);
         _itemHotkeys.Clear();
         SettingChanged = null;
         RunningChanged = null;

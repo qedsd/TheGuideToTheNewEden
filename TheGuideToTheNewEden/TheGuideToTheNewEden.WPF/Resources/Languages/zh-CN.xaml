@@ -1339,6 +1339,7 @@
     <sys:String x:Key="ChannelIntelPage_KeywordSetting">关键词</sys:String>
     <sys:String x:Key="ChannelIntelPage_OtherSetting">其他</sys:String>
     <sys:String x:Key="ChannelIntelPage_Notify_Overlap">弹窗</sys:String>
+    <sys:String x:Key="ChannelIntelPage_SoundForOwnMessages">自己的发言也播放预警声</sys:String>
     <sys:String x:Key="ChannelIntelPage_Notify_Sound">声音</sys:String>
     <sys:String x:Key="ChannelIntelPage_Notify_System">系统</sys:String>
     <sys:String x:Key="ChannelIntelPage_SubZKB">ZKB预警</sys:String>
@@ -1533,6 +1534,15 @@
     <sys:String x:Key="GamePreviewPage_NameOverlayBackgroundHighlight">背景色（高亮时）</sys:String>
     <sys:String x:Key="GamePreviewPage_NameOverlayForeground">文字颜色</sys:String>
     <sys:String x:Key="GamePreviewPage_NameOverlayTip">背景色与文字颜色都支持透明度（#AARRGGBB，如 #99000000 为半透明黑、#FFFFFFFF 为不透明白）；"背景色"一直显示，"背景色（高亮时）"在高亮边框出现时顶上来（与高亮边框同一触发条件）；"跟随窗口缩放"关闭时字号固定，开启时按窗口宽度等比放大并乘以缩放倍率。</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPositionGroup">角色名位置</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition">叠加位置</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPositionTip">全局生效，所有预览窗共用。选择顶部三处时，预警 / 战斗信息紧接角色名向下展开；选择底部三处时，信息移到角色名上方并向上展开，战斗信息紧邻角色名。带标题栏样式的角色名仍在标题栏，叠加信息跟随此位置。</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_0">左上角</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_1">顶部居中</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_2">右上角</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_3">左下角</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_4">底部居中</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_5">右下角</sys:String>
     <sys:String x:Key="GamePreviewPage_Margin_Left">左</sys:String>
     <sys:String x:Key="GamePreviewPage_Margin_Top">上</sys:String>
     <sys:String x:Key="GamePreviewPage_Margin_Right">右</sys:String>
@@ -1564,7 +1574,7 @@
     <sys:String x:Key="GamePreviewPage_ProcessKeywordsTip">默认 exefile，匹配进程名（不区分大小写）</sys:String>
     <sys:String x:Key="GamePreviewPage_SwitchHotkey">全局快捷键</sys:String>
     <sys:String x:Key="GamePreviewPage_SwitchHotkeyTip">按下快捷键时，按切换顺序依次激活对应的游戏窗口</sys:String>
-    <sys:String x:Key="GamePreviewPage_ActivationMode">激活模式</sys:String>
+    <sys:String x:Key="GamePreviewPage_ActivationMode">快捷键激活模式</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_0">模式1（标准）</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_1">模式2（兼容，AttachThreadInput）</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_2">模式3（SwitchToThisWindow）</sys:String>
@@ -1592,7 +1602,7 @@
     <sys:String x:Key="GamePreviewPage_DragMouseButton">拖动窗口使用</sys:String>
     <sys:String x:Key="GamePreviewPage_DragMouseButtonTip">按住该键并移动即可拖动预览浮窗；不移动只点击时按下一行的设置激活游戏窗口。</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivateMouseButton">点击激活窗口使用</sys:String>
-    <sys:String x:Key="GamePreviewPage_ActivateMouseButtonTip">不拖动的情况下点击浮窗，用该键激活对应的游戏窗口（会按上面的“激活方式”执行）。</sys:String>
+    <sys:String x:Key="GamePreviewPage_ActivateMouseButtonTip">点击使用标准窗口激活方式，快捷键激活模式仅用于快捷键切换。</sys:String>
     <sys:String x:Key="GamePreviewPage_MouseButton_Left">左键</sys:String>
     <sys:String x:Key="GamePreviewPage_MouseButton_Right">右键</sys:String>
     <sys:String x:Key="GamePreviewPage_Transparency">透明效果</sys:String>

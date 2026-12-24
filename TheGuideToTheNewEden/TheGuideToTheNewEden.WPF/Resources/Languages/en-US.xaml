@@ -1327,6 +1327,7 @@
     <sys:String x:Key="ChannelIntelPage_KeywordSetting">Keywords</sys:String>
     <sys:String x:Key="ChannelIntelPage_OtherSetting">Others</sys:String>
     <sys:String x:Key="ChannelIntelPage_Notify_Overlap">Overlap</sys:String>
+    <sys:String x:Key="ChannelIntelPage_SoundForOwnMessages">Play alerts for my own messages</sys:String>
     <sys:String x:Key="ChannelIntelPage_Notify_Sound">Sound</sys:String>
     <sys:String x:Key="ChannelIntelPage_Notify_System">System</sys:String>
     <sys:String x:Key="ChannelIntelPage_SubZKB">ZKB Intel</sys:String>
@@ -1521,6 +1522,15 @@
     <sys:String x:Key="GamePreviewPage_NameOverlayBackgroundHighlight">Background color (highlighted)</sys:String>
     <sys:String x:Key="GamePreviewPage_NameOverlayForeground">Text color</sys:String>
     <sys:String x:Key="GamePreviewPage_NameOverlayTip">Both colors support transparency (#AARRGGBB; e.g. #99000000 is translucent black, #FFFFFFFF is opaque white). The first background is always shown; the "highlighted" one takes over when the highlight border appears (same trigger). When "Scale with window" is off the font size stays fixed; when on it scales with the window width, multiplied by the scale factor.</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPositionGroup">Character name position</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition">Overlay position</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPositionTip">Global: applies to every preview window. At the top positions, intel and combat info flow downward from the name. At the bottom positions, info sits above the name and grows upward, with combat info next to the name. Windows with a title bar keep the name in the title bar; their info overlay still follows this position.</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_0">Top left</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_1">Top center</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_2">Top right</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_3">Bottom left</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_4">Bottom center</sys:String>
+    <sys:String x:Key="GamePreviewPage_NameOverlayPosition_5">Bottom right</sys:String>
     <sys:String x:Key="GamePreviewPage_Margin_Left">Left</sys:String>
     <sys:String x:Key="GamePreviewPage_Margin_Top">Top</sys:String>
     <sys:String x:Key="GamePreviewPage_Margin_Right">Right</sys:String>
@@ -1552,7 +1562,7 @@
     <sys:String x:Key="GamePreviewPage_ProcessKeywordsTip">Default 'exefile'; matches process name (case-insensitive)</sys:String>
     <sys:String x:Key="GamePreviewPage_SwitchHotkey">Global hotkey</sys:String>
     <sys:String x:Key="GamePreviewPage_SwitchHotkeyTip">Press to activate game windows in switch order</sys:String>
-    <sys:String x:Key="GamePreviewPage_ActivationMode">Activation mode</sys:String>
+    <sys:String x:Key="GamePreviewPage_ActivationMode">Hotkey activation mode</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_0">Mode 1 (Standard)</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_1">Mode 2 (Compatible, AttachThreadInput)</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivationMode_2">Mode 3 (SwitchToThisWindow)</sys:String>
@@ -1580,7 +1590,7 @@
     <sys:String x:Key="GamePreviewPage_DragMouseButton">Drag preview with</sys:String>
     <sys:String x:Key="GamePreviewPage_DragMouseButtonTip">Hold this button and move to drag the preview window; a click without moving activates the game window using the setting below.</sys:String>
     <sys:String x:Key="GamePreviewPage_ActivateMouseButton">Activate window with</sys:String>
-    <sys:String x:Key="GamePreviewPage_ActivateMouseButtonTip">Clicking (without dragging) the preview with this button activates the matching game window.</sys:String>
+    <sys:String x:Key="GamePreviewPage_ActivateMouseButtonTip">Clicks use standard window activation independently of the hotkey mode.</sys:String>
     <sys:String x:Key="GamePreviewPage_MouseButton_Left">Left button</sys:String>
     <sys:String x:Key="GamePreviewPage_MouseButton_Right">Right button</sys:String>
     <sys:String x:Key="GamePreviewPage_Transparency">Transparency</sys:String>

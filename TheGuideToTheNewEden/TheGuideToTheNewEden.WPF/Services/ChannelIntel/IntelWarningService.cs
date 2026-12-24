@@ -205,7 +205,7 @@ public sealed class IntelWarningService
 
     private readonly object _notifyLocker = new();
 
-    public bool Notify(string listener, ChannelIntelSoundSetting? soundSetting, bool sendToast, string channel, EarlyWarningContent content)
+    public bool Notify(string listener, ChannelIntelSoundSetting? soundSetting, bool sendToast, string channel, EarlyWarningContent content, bool playSoundForOwnMessages = false)
     {
         try
         {
@@ -213,8 +213,8 @@ public sealed class IntelWarningService
             {
                 // 阶段 355：星图绘制 / 弹窗显示已由 IntelWindow 订阅 ChannelIntelAlertCenter 完成，
                 // 这里只负责声音与系统气泡两条通道。
-                // 不对自己的发言播放声音
-                if (_sounds.TryGetValue(listener, out var sound) && sound.Listener != content.SpeakerName)
+                if (_sounds.TryGetValue(listener, out var sound) &&
+                    (playSoundForOwnMessages || sound.Listener != content.SpeakerName))
                 {
                     sound.Play(soundSetting);
                 }

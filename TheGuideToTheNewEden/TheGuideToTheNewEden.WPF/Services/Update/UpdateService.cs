@@ -882,6 +882,36 @@ public static class UpdateService
         IProgress<UpdateDownloadProgress>? progress,
         CancellationToken cancellationToken)
     {
+        for (var attempt = 1; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                await DownloadPartOnceAsync(part, partPath, receivedBase, total, sourceName, progress, cancellationToken)
+                    .ConfigureAwait(false);
+                return;
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or IOException)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var reason = ex is OperationCanceledException ? "等待响应或接收数据超时" : ex.Message;
+                var saved = File.Exists(partPath) ? new FileInfo(partPath).Length : 0;
+                Core.Log.Warn($"[更新] {sourceName} {part.Name} 第 {attempt} 次下载中断，已保存 {saved}/{part.Size} 字节：{reason}");
+                if (attempt >= 2)
+                    throw new UpdateException(UpdateErrorKind.Network, $"{part.Name}：{reason}", ex);
+
+                progress?.Report(new UpdateDownloadProgress(receivedBase + saved, total, 0, sourceName));
+                await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(20);
+
+    private static async Task DownloadPartOnceAsync(
+        UpdateFilePart part, string partPath, long receivedBase, long total, string sourceName,
+        IProgress<UpdateDownloadProgress>? progress, CancellationToken cancellationToken)
+    {
         if (string.IsNullOrWhiteSpace(part.Url) || !Uri.TryCreate(part.Url, UriKind.Absolute, out var uri))
         {
             throw new UpdateException(UpdateErrorKind.NoAsset, $"下载地址无效：{part.Url}");
@@ -906,7 +936,9 @@ public static class UpdateService
             existing = 0;
         }
 
-        using var timeout = CreateTimeout(cancellationToken, TimeSpan.FromMinutes(30));
+        Core.Log.Info($"[更新] 开始下载 {sourceName} {part.Name}，起点 {existing}/{part.Size} 字节");
+        progress?.Report(new UpdateDownloadProgress(receivedBase + existing, total, 0, sourceName));
+        using var timeout = CreateTimeout(cancellationToken, DownloadIdleTimeout);
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         if (existing > 0)
         {
@@ -916,12 +948,11 @@ public static class UpdateService
         using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
             .ConfigureAwait(false);
 
-        if (existing > 0 && response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
+        if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable ||
+            (response.StatusCode == HttpStatusCode.PartialContent && response.Content.Headers.ContentRange?.From != existing))
         {
             TryDelete(partPath);
-            await DownloadPartAsync(part, partPath, receivedBase, total, sourceName, progress, cancellationToken)
-                .ConfigureAwait(false);
-            return;
+            throw new HttpRequestException("服务器返回的分片范围不匹配，需从头下载");
         }
 
         if (!response.IsSuccessStatusCode)
@@ -951,7 +982,10 @@ public static class UpdateService
 
         while (true)
         {
+            // 每次读取都重新计时，持续有数据的慢速连接不受整包时长限制。
+            timeout.CancelAfter(DownloadIdleTimeout);
             var read = await source.ReadAsync(buffer.AsMemory(), timeout.Token).ConfigureAwait(false);
+            timeout.CancelAfter(Timeout.InfiniteTimeSpan);
             if (read <= 0)
             {
                 break;
@@ -972,6 +1006,9 @@ public static class UpdateService
         await destination.FlushAsync(timeout.Token).ConfigureAwait(false);
         // 校验前必须先释放写入句柄：FileShare.None 会让后面的 File.OpenRead 直接报"文件被占用"。
         await destination.DisposeAsync().ConfigureAwait(false);
+
+        if (part.Size > 0 && partReceived < part.Size)
+            throw new EndOfStreamException($"分片提前结束：{partReceived}/{part.Size}");
 
         var finalSpeed = stopwatch.Elapsed.TotalSeconds > 0 ? sessionBytes / stopwatch.Elapsed.TotalSeconds : 0;
         progress?.Report(new UpdateDownloadProgress(receivedBase + partReceived, total, finalSpeed, sourceName));
@@ -1146,7 +1183,7 @@ public static class UpdateService
 
     /// <summary>
     /// 用已下载的 exe 替换当前正在运行的程序。调用方在返回 <see cref="UpdateRelaunchMode.ByApp"/> 后
-    /// 应调用 <c>App.RequestRestartAfterUpdate()</c>；返回 <see cref="UpdateRelaunchMode.ByHelper"/> 时直接退出进程即可，
+    /// 应调用 <c>App.RequestRestartAfterUpdate(install.ExecutablePath)</c>；返回 <see cref="UpdateRelaunchMode.ByHelper"/> 时直接退出进程即可，
     /// 由辅助脚本等待退出后完成替换并拉起新版本。
     /// </summary>
     public static async Task<UpdateInstallResult> InstallAsync(
@@ -1186,7 +1223,20 @@ public static class UpdateService
             throw new UpdateException(UpdateErrorKind.UnsupportedHost, "当前由 dotnet 宿主启动，不支持自动替换");
         }
 
+        return InstallValidatedFile(current, downloadedFile, info);
+    }
+
+    private static UpdateInstallResult InstallValidatedFile(string current, string downloadedFile, UpdateInfo info)
+    {
         var exeFolder = Path.GetDirectoryName(current)!;
+        var name = SanitizeFileName(info.FileName);
+        if (!string.Equals(Path.GetExtension(name), ".exe", StringComparison.OrdinalIgnoreCase))
+            throw new UpdateException(UpdateErrorKind.InvalidFile, $"更新文件名无效：{name}");
+
+        var target = Path.Combine(exeFolder, name);
+        if (!string.Equals(current, target, StringComparison.OrdinalIgnoreCase) && Path.Exists(target))
+            throw new UpdateException(UpdateErrorKind.ReplaceFailed, $"目标已存在，请先移走同名文件：{target}");
+
         var staging = Path.Combine(exeFolder, ".update");
         try
         {
@@ -1202,7 +1252,7 @@ public static class UpdateService
         }
 
         var staged = Path.Combine(staging, $"new-{Guid.NewGuid():N}.exe");
-        var backup = Path.Combine(staging, $"old-{SanitizeFileName(info.Version)}-{DateTime.Now:yyyyMMddHHmmss}.exe");
+        var backup = Path.Combine(staging, $"old-{SanitizeFileName(info.Version)}-{Guid.NewGuid():N}.exe");
 
         try
         {
@@ -1218,7 +1268,7 @@ public static class UpdateService
             throw new UpdateException(UpdateErrorKind.NotWritable, $"无法写入程序目录：{ex.Message}", ex);
         }
 
-        // 正在运行的 exe 允许改名、不允许覆盖。先改名备份，再把新文件放到原路径。
+        // 正在运行的 exe 允许改名、不允许覆盖。先改名备份，再按发布清单中的文件名安装。
         try
         {
             File.Move(current, backup);
@@ -1229,13 +1279,14 @@ public static class UpdateService
             return new UpdateInstallResult
             {
                 Mode = UpdateRelaunchMode.ByHelper,
-                BackupPath = CreateReplaceScript(current, staged, backup, info.Version),
+                ExecutablePath = target,
+                BackupPath = CreateReplaceScript(current, target, staged, backup),
             };
         }
 
         try
         {
-            File.Move(staged, current);
+            File.Move(staged, target);
         }
         catch (Exception ex)
         {
@@ -1249,7 +1300,7 @@ public static class UpdateService
                 Core.Log.Error($"[更新] 回滚失败：{rollback}");
                 try
                 {
-                    File.Copy(backup, current, overwrite: true);
+                    File.Copy(backup, current, overwrite: false);
                 }
                 catch (Exception copy)
                 {
@@ -1261,26 +1312,28 @@ public static class UpdateService
             throw new UpdateException(UpdateErrorKind.ReplaceFailed, $"替换 exe 失败：{ex.Message}", ex);
         }
 
-        Core.Log.Info($"[更新] 已替换 {current}（旧文件备份：{backup}），准备重启");
-        return new UpdateInstallResult { Mode = UpdateRelaunchMode.ByApp, BackupPath = backup };
+        Core.Log.Info($"[更新] 已安装 {target}（旧文件备份：{backup}），准备重启");
+        return new UpdateInstallResult { Mode = UpdateRelaunchMode.ByApp, ExecutablePath = target, BackupPath = backup };
     }
 
     /// <summary>
     /// 兜底：写一个等待本进程退出的脚本（改名/换文件/拉起新进程）。
     /// 返回备份路径（仅用于日志）。
     /// </summary>
-    private static string CreateReplaceScript(string current, string staged, string backup, string version)
+    private static string CreateReplaceScript(string current, string target, string staged, string backup)
     {
         var folder = Path.GetDirectoryName(staged)!;
         var script = Path.Combine(folder, "apply-update.cmd");
         var pid = Environment.ProcessId;
+        var batchTarget = target.Replace("%", "%%");
         var batchCurrent = current.Replace("%", "%%");
         var batchStaged = staged.Replace("%", "%%");
         var batchBackup = backup.Replace("%", "%%");
 
         var content = new StringBuilder()
             .AppendLine("@echo off")
-            .AppendLine("setlocal")
+            .AppendLine("setlocal DisableDelayedExpansion")
+            .AppendLine("chcp 65001 >nul")
             .AppendLine(":wait")
             .AppendLine($"tasklist /FI \"PID eq {pid}\" 2>nul | find \"{pid}\" >nul")
             .AppendLine("if not errorlevel 1 (")
@@ -1289,19 +1342,23 @@ public static class UpdateService
             .AppendLine(")")
             .AppendLine("set tries=0")
             .AppendLine(":replace")
-            .AppendLine($"move /Y \"{batchCurrent}\" \"{batchBackup}\" >nul 2>&1")
-            .AppendLine($"move /Y \"{batchStaged}\" \"{batchCurrent}\" >nul 2>&1")
-            .AppendLine($"if exist \"{batchCurrent}\" goto start")
+            .AppendLine($"if not exist \"{batchBackup}\" move /-Y \"{batchCurrent}\" \"{batchBackup}\" <nul >nul 2>&1")
+            .AppendLine($"if not exist \"{batchBackup}\" goto retry")
+            .AppendLine($"if exist \"{batchTarget}\" goto rollback")
+            .AppendLine($"move /-Y \"{batchStaged}\" \"{batchTarget}\" <nul >nul 2>&1")
+            .AppendLine($"if not exist \"{batchStaged}\" if exist \"{batchTarget}\" goto start")
+            .AppendLine(":retry")
             .AppendLine("set /a tries+=1")
             .AppendLine("if %tries% GEQ 15 goto rollback")
             .AppendLine("timeout /t 1 /nobreak >nul")
             .AppendLine("goto replace")
             .AppendLine(":rollback")
             .AppendLine($"if not exist \"{batchCurrent}\" if exist \"{batchBackup}\" move /Y \"{batchBackup}\" \"{batchCurrent}\" >nul 2>&1")
-            .AppendLine(":start")
             .AppendLine($"if exist \"{batchCurrent}\" start \"\" \"{batchCurrent}\"")
+            .AppendLine("goto end")
+            .AppendLine(":start")
+            .AppendLine($"start \"\" \"{batchTarget}\"")
             .AppendLine(":end")
-            .AppendLine($"rem update to {version}")
             .AppendLine("del /F /Q \"%~f0\" >nul 2>&1")
             .AppendLine("endlocal")
             .ToString();

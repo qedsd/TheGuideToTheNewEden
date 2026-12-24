@@ -88,7 +88,7 @@ public static class GameClientService
         return keywords;
     }
 
-    private static bool Matches(string processName, List<string> keywords)
+    internal static bool Matches(string processName, List<string> keywords)
     {
         foreach (var keyword in keywords)
         {
@@ -101,9 +101,24 @@ public static class GameClientService
         return false;
     }
 
+    // 所有预览共享一次切换序号。新按下或快捷键立即作废旧点击的延迟重试。
+    private static long _activationSequence;
+    internal static long BeginActivation() => System.Threading.Interlocked.Increment(ref _activationSequence);
+    internal static bool IsLatestActivation(long id) => System.Threading.Interlocked.Read(ref _activationSequence) == id;
+
+    // 与 WinUI 3 的 SetForegroundWindow_Click 一致，快捷键仍使用用户配置的模式。
+    public static bool ActivateFromClick(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !NativeMethods.IsWindow(hwnd)) return false;
+        const int SW_SHOWNOACTIVATE = 4, SW_SHOW = 5;
+        NativeMethods.ShowWindow(hwnd, NativeMethods.IsIconic(hwnd) ? SW_SHOWNOACTIVATE : SW_SHOW);
+        return NativeMethods.SetForegroundWindow(hwnd);
+    }
+
     /// <summary>把客户端窗口切到前台。必须在 UI 线程调用。</summary>
     public static bool Activate(IntPtr hWnd, int mode)
     {
+        BeginActivation();
         if (hWnd == IntPtr.Zero || !NativeMethods.IsWindow(hWnd))
         {
             return false;

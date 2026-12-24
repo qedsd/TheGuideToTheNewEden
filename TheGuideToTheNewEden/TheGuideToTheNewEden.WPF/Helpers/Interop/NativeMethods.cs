@@ -116,6 +116,25 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool GetCursorPos(out POINT point);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LastInputInfo
+    {
+        public uint Size;
+        public uint Time;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetLastInputInfo(ref LastInputInfo info);
+
+    internal static uint? LastInputTime()
+    {
+        var info = new LastInputInfo { Size = (uint)Marshal.SizeOf<LastInputInfo>() };
+        return GetLastInputInfo(ref info) ? info.Time : null;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowThreadProcessId")]
+    internal static extern uint GetWindowOwner(IntPtr hwnd, out uint processId);
+
     [DllImport("user32.dll")]
     internal static extern IntPtr GetForegroundWindow();
 

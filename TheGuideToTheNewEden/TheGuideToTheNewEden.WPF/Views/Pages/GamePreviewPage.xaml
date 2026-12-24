@@ -2086,6 +2086,33 @@
                                 </Grid>
                             </Border>
 
+                            <TextBlock Style="{StaticResource GroupTitle}" Text="{DynamicResource GamePreviewPage_NameOverlayPositionGroup}" />
+                            <Border Style="{StaticResource GroupCard}">
+                                <Grid Style="{StaticResource Row}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        Style="{StaticResource RowLabel}"
+                                        Text="{DynamicResource GamePreviewPage_NameOverlayPosition}"
+                                        ToolTip="{DynamicResource GamePreviewPage_NameOverlayPositionTip}" />
+                                    <ComboBox
+                                        Grid.Column="1"
+                                        Width="140"
+                                        AutomationProperties.Name="{DynamicResource GamePreviewPage_NameOverlayPositionGroup}"
+                                        SelectedIndex="{Binding Setting.NameOverlayPosition, Mode=TwoWay}"
+                                        ToolTip="{DynamicResource GamePreviewPage_NameOverlayPositionTip}">
+                                        <ComboBoxItem Content="{DynamicResource GamePreviewPage_NameOverlayPosition_0}" />
+                                        <ComboBoxItem Content="{DynamicResource GamePreviewPage_NameOverlayPosition_1}" />
+                                        <ComboBoxItem Content="{DynamicResource GamePreviewPage_NameOverlayPosition_2}" />
+                                        <ComboBoxItem Content="{DynamicResource GamePreviewPage_NameOverlayPosition_3}" />
+                                        <ComboBoxItem Content="{DynamicResource GamePreviewPage_NameOverlayPosition_4}" />
+                                        <ComboBoxItem Content="{DynamicResource GamePreviewPage_NameOverlayPosition_5}" />
+                                    </ComboBox>
+                                </Grid>
+                            </Border>
+
                             <TextBlock Style="{StaticResource GroupTitle}" Text="{DynamicResource GamePreviewPage_GroupIntel}" />
                             <Border Style="{StaticResource GroupCard}">
                                 <Grid Style="{StaticResource Row}">
