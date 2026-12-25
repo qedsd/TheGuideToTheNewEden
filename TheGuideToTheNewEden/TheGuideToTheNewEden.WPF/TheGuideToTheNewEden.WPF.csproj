@@ -146,4 +146,40 @@
 		</ItemGroup>
 	</Target>
 
+	<!--
+	  ESI 发布凭据（不在源码里写死）：
+	  tools\packaging\make-update-package.ps1 把 updatepublisher 本机配置里的 ClientId / Callback / ClientSecret
+	  按 Base64 放到环境变量 THEGUIDE_ESI_*_B64，再由下面的 target 生成 obj 下的 partial 类参与编译。
+	  没有这些环境变量（普通 dotnet build / CI）时生成空串，运行时回退 Configs\ESILicense.txt。
+	  每次都重写（内容相同则 WriteLinesToFile 不改时间戳），保证切换凭据或清空凭据后一定重新编译。
+	-->
+	<PropertyGroup>
+		<!-- 固定落在工程的 obj 下：VS 设计时构建里 IntermediateOutputPath 可能为空，不能据此拼路径。 -->
+		<_EsiReleaseGeneratedDir>$(MSBuildProjectDirectory)\obj\$(Configuration)\EsiRelease\</_EsiReleaseGeneratedDir>
+		<_EsiReleaseGeneratedFile>$(_EsiReleaseGeneratedDir)EsiLicenseRelease.g.cs</_EsiReleaseGeneratedFile>
+	</PropertyGroup>
+
+	<!-- 挂 CoreCompile：WPF 的临时工程（_CompileTemporaryAssembly）只直接调 CoreCompile，不走 BeforeCompile。 -->
+	<Target Name="GenerateEsiLicenseRelease" BeforeTargets="CoreCompile">
+		<MakeDir Directories="$(_EsiReleaseGeneratedDir)" />
+		<ItemGroup>
+			<_EsiReleaseSourceLine Include="// &lt;auto-generated&gt;" />
+			<_EsiReleaseSourceLine Include="// 由 GenerateEsiLicenseRelease 根据打包时传入的 ESI 凭据生成，请勿手工修改。" />
+			<_EsiReleaseSourceLine Include="namespace TheGuideToTheNewEden.WPF.Services%3B" />
+			<_EsiReleaseSourceLine Include="internal static partial class EsiLicenseRelease" />
+			<_EsiReleaseSourceLine Include="{" />
+			<_EsiReleaseSourceLine Include="    internal static readonly string ClientId = System.Text.Encoding.UTF8.GetString(System.Convert.FromBase64String(&quot;$(THEGUIDE_ESI_CLIENT_ID_B64)&quot;))%3B" />
+			<_EsiReleaseSourceLine Include="    internal static readonly string Callback = System.Text.Encoding.UTF8.GetString(System.Convert.FromBase64String(&quot;$(THEGUIDE_ESI_CALLBACK_B64)&quot;))%3B" />
+			<_EsiReleaseSourceLine Include="    internal static readonly string ClientSecret = System.Text.Encoding.UTF8.GetString(System.Convert.FromBase64String(&quot;$(THEGUIDE_ESI_CLIENT_SECRET_B64)&quot;))%3B" />
+			<_EsiReleaseSourceLine Include="}" />
+		</ItemGroup>
+		<WriteLinesToFile File="$(_EsiReleaseGeneratedFile)"
+		                  Lines="@(_EsiReleaseSourceLine)"
+		                  Overwrite="true"
+		                  WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<Compile Include="$(_EsiReleaseGeneratedFile)" />
+		</ItemGroup>
+	</Target>
+
 </Project>

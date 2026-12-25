@@ -96,7 +96,7 @@ public static class CoreInitializer
     }
 
     /// <summary>
-    /// 灌入 ESI 授权所需配置：客户端凭据优先来自**发布内置常量**（<see cref="EsiLicenseRelease"/>），
+    /// 灌入 ESI 授权所需配置：客户端凭据优先来自**发布内置值**（<see cref="EsiLicenseRelease"/>，由 updatepublisher 在发布时注入），
     /// 未内置时回退 <c>Configs/ESILicense.txt</c>；权限范围来自 ESI 权限设置。
     /// 必须在首次访问 Core.Services.ESIService.Current 之前完成（SSO 实例在构造时读取 Config）。
     /// </summary>
@@ -127,7 +127,7 @@ public static class CoreInitializer
     /// <summary>
     /// 读取 ESI 凭据，顺序为 ClientId / Callback / ClientSecret。
     /// <para>
-    /// 优先级：**发布内置常量**（<see cref="EsiLicenseRelease"/>，发布版用）→
+    /// 优先级：**发布内置值**（<see cref="EsiLicenseRelease"/>，发布版由 updatepublisher 注入）→
     /// <c>Configs/ESILicense.txt</c>（开发/运维临时覆盖）→ 无。
     /// 内置值三项都填写后，终端用户无需任何配置文件；本地开发把内置值留空即可继续用文件。
     /// </para>
@@ -136,7 +136,7 @@ public static class CoreInitializer
     {
         if (EsiLicenseRelease.IsConfigured)
         {
-            source = "发布内置（EsiLicenseRelease.cs）";
+            source = "发布内置（updatepublisher）";
             return EsiLicenseRelease.Lines;
         }
 
