@@ -9,6 +9,7 @@ using System.Windows.Media.Imaging;
 using System.Text.RegularExpressions;
 using TheGuideToTheNewEden.Core.Services.DB;
 using TheGuideToTheNewEden.WPF.Services;
+using TheGuideToTheNewEden.WPF.Services.Translation;
 
 namespace TheGuideToTheNewEden.WPF.ViewModels;
 
@@ -65,7 +66,7 @@ public sealed class ItemDetailViewModel : INotifyPropertyChanged
 
         Title = info.Name;
         IconImage = LoadIcon(info.TypeID);
-        Description = info.Description;
+        Description = ChatMarkupProtector.ToPlainText(info.Description);
         CategoryText = string.Join(" · ", new[] { info.CategoryName, info.GroupName }
             .Where(p => !string.IsNullOrWhiteSpace(p)));
         MetaLevelText = info.MetaLevel.ToString();
@@ -135,7 +136,7 @@ public sealed class ItemDetailViewModel : INotifyPropertyChanged
                         DisplayName = attr.DisplayName,
                         ValueText = valueText,
                         UnitText = unitText,
-                        Description = attr.Description,
+                        Description = ChatMarkupProtector.ToPlainText(attr.Description),
                         InternalName = attr.Name,
                     };
                 }).ToList(),

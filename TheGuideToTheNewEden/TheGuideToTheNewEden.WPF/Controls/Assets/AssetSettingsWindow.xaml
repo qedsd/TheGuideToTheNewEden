@@ -1,11 +1,9 @@
-<ui:FluentWindow x:Class="TheGuideToTheNewEden.WPF.Controls.Assets.AssetSettingsWindow"
+<UserControl x:Class="TheGuideToTheNewEden.WPF.Controls.Assets.AssetSettingsWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    xmlns:ctl="clr-namespace:TheGuideToTheNewEden.WPF.Controls"
-    Title="{DynamicResource Assets.Settings}" Width="1000" Height="620" MinWidth="800" MinHeight="452"
-    ExtendsContentIntoTitleBar="True" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
-    <ui:FluentWindow.Resources>
+    xmlns:ctl="clr-namespace:TheGuideToTheNewEden.WPF.Controls">
+    <UserControl.Resources>
         <Style TargetType="TextBlock" x:Key="Hint">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -44,13 +42,12 @@
                 </Setter.Value>
             </Setter>
         </Style>
-    </ui:FluentWindow.Resources>
+    </UserControl.Resources>
     <DockPanel TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-        <ui:TitleBar DockPanel.Dock="Top" Title="{DynamicResource Assets.Settings}" Height="36" />
         <Border DockPanel.Dock="Bottom" Padding="20,12" BorderThickness="0,1,0,0"
             BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <ui:Button Content="{DynamicResource General_Cancel}" IsCancel="True" MinWidth="90" Margin="0,0,8,0" />
+                <ui:Button Content="{DynamicResource General_Cancel}" Command="ApplicationCommands.Close" MinWidth="90" Margin="0,0,8,0" />
                 <ui:Button x:Name="Confirm" Content="{DynamicResource Assets.Apply}" Appearance="Primary"
                     IsDefault="True" MinWidth="90" Click="Apply" />
             </StackPanel>
@@ -149,4 +146,4 @@
             </DockPanel>
         </Grid>
     </DockPanel>
-</ui:FluentWindow>
+</UserControl>

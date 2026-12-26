@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.IO;
 using TheGuideToTheNewEden.Core;
+using TheGuideToTheNewEden.Core.Models.Character;
 using TheGuideToTheNewEden.Core.Services.DB;
 using TheGuideToTheNewEden.WPF.Services.Characters;
 using TheGuideToTheNewEden.WPF.Services.Settings;
@@ -18,14 +19,22 @@ internal sealed record CharacterAssets(CharacterContext Context, AssetSnapshot? 
     public AssetNames Details { get; set; } = new([]);
 }
 
+internal readonly record struct AssetAccess(long Id, string? OwnerHash, bool Assets, bool Ship, bool Location, bool Structures)
+{
+    public static AssetAccess From(AuthorizedCharacterData character)
+    {
+        bool Can(string scope) => character.Scopes?.Contains(scope, StringComparison.OrdinalIgnoreCase) == true;
+        return new(character.CharacterID, character.CharacterOwnerHash, Can("esi-assets.read_assets.v1"),
+            Can("esi-location.read_ship_type.v1"), Can("esi-location.read_location.v1"), Can("esi-universe.read_structures.v1"));
+    }
+}
+
 /// <summary>按服务器和角色保存完整清单。缓存中不包含令牌。只有完整、同一版本的分页结果才能覆盖上次快照。</summary>
 internal static class AssetSnapshotService
 {
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new();
     private static readonly SemaphoreSlim RefreshGate = new(1);
     private static string Key => $"assets_v1_{GameServerSelectorService.Value}";
-    private static bool Can(CharacterContext context, string scope) =>
-        context.Character.Scopes?.Contains(scope, StringComparison.OrdinalIgnoreCase) == true;
 
     private static async Task<bool> AuthenticateAsync(CharacterContext context, CancellationToken token)
     {
@@ -40,7 +49,7 @@ internal static class AssetSnapshotService
     {
         var id = context.CharacterId;
         var key = Key;
-        if (!Can(context, "esi-assets.read_assets.v1"))
+        if (!AssetAccess.From(context.Character).Assets)
             return new(context, null, "Assets.NoScope");
 
         var gate = Gates.GetOrAdd($"{key}_{id}", _ => new(1));
@@ -96,6 +105,7 @@ internal static class AssetSnapshotService
         bool force, CancellationToken token)
     {
         var context = source.Context;
+        var access = AssetAccess.From(context.Character);
         var key = Key + "_names";
         AssetNames? cached = null;
         if (!force && CharacterCache.TryGet(context.CharacterId, key, out cached) && cached != null)
@@ -133,14 +143,14 @@ internal static class AssetSnapshotService
             }
             source.Details = new(names);
             // 在太空中的当前舰船可能只有子记录。只按实例 ID 补路径，不额外计入资产。
-            if (structures.Count > 0 && Can(context, "esi-location.read_ship_type.v1"))
+            if (structures.Count > 0 && access.Ship)
             {
                 try
                 {
                     var ship = (await context.Api.Location.GetCurrentShipAsync(context.Auth, null))?.Model;
                     if (ship != null && structures.Contains(ship.ShipItemId))
                     {
-                        var location = Can(context, "esi-location.read_location.v1")
+                        var location = access.Location
                             ? (await context.Api.Location.GetCharacterLocationAsync(context.Auth, null))?.Model : null;
                         source.Details = new(names, ship.ShipItemId, (int)ship.ShipTypeId, ship.ShipName,
                             location?.StationId ?? location?.StructureId ?? location?.SolarSystemId ?? 0);
@@ -153,7 +163,7 @@ internal static class AssetSnapshotService
         }
         structures.Remove(source.Details.ShipId);
         if (source.Details.ShipLocation >= 1_000_000_000_000) structures.Add(source.Details.ShipLocation);
-        if (structures.Count > 0 && Can(context, "esi-universe.read_structures.v1"))
+        if (structures.Count > 0 && access.Structures)
             await StructureService.ResolveStructuresAsync(structures, context, true, cancellationToken: token);
     }
 }

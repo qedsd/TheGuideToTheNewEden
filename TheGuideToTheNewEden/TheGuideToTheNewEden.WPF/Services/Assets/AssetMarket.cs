@@ -35,8 +35,31 @@ internal sealed class AssetMarket
         return new(price, orders is not { Count: > 0 }, price <= 0 && settings.SellPercent > 0);
     }
 
-    public static async Task<AssetMarket> LoadAsync(IEnumerable<int> types, AppraisalSetting setting,
+    // 位置补齐后可能发现当前驾驶的舰型。只补查新增类型，保留已取得的卖单和历史价。
+    public async Task<AssetMarket> AddTypesAsync(int[] ids, AppraisalSetting settings,
         Action<string, int, int> progress, CancellationToken token, bool force)
+    {
+        try
+        {
+            var extra = await LoadAsync(ids, settings, progress, token, force, cacheResult: false);
+            var orders = new Dictionary<int, List<Order>>(_orders);
+            var history = new Dictionary<int, List<Statistic>>(_history);
+            foreach (var id in ids)
+            {
+                if (extra._orders.TryGetValue(id, out var values)) orders[id] = values;
+                if (extra._history.TryGetValue(id, out var prices)) history[id] = prices;
+            }
+            return new(orders, history, Failed + extra.Failed);
+        }
+        catch (Exception ex) when (!token.IsCancellationRequested)
+        {
+            Core.Log.Error(ex);
+            return new(_orders, _history, Failed + ids.Length);
+        }
+    }
+
+    public static async Task<AssetMarket> LoadAsync(IEnumerable<int> types, AppraisalSetting setting,
+        Action<string, int, int> progress, CancellationToken token, bool force, bool cacheResult = true)
     {
         var location = setting.Location ?? throw new InvalidOperationException("Missing market");
         await AppraisalService.ResolveRegionAsync(location);
@@ -95,7 +118,7 @@ internal sealed class AssetMarket
         if (failed == ids.Count && history.Count == 0)
             throw new InvalidOperationException("Sell orders unavailable");
         var market = new AssetMarket(orders, history, failed);
-        if (failed == 0)
+        if (failed == 0 && cacheResult)
         {
             var minutes = Math.Max(1, MarketOrderSettingService.OrderDurationValue);
             Volatile.Write(ref _recent, new CacheEntry(key, ids, market, DateTimeOffset.UtcNow.AddMinutes(minutes)));

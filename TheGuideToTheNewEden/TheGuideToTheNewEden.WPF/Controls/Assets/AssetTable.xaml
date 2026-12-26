@@ -15,14 +15,22 @@
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
         <Style x:Key="Number" BasedOn="{StaticResource Cell}" TargetType="TextBlock">
-            <Setter Property="Margin" Value="6,0,10,0" />
-            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="Margin" Value="10,0,4,0" />
+        </Style>
+        <Style x:Key="AmountCell" TargetType="Viewbox">
+            <Setter Property="StretchDirection" Value="DownOnly" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="10,0,4,0" />
+        </Style>
+        <Style x:Key="InteractiveRow" TargetType="DataGridRow" BasedOn="{StaticResource FluentDataGridRowStyle}">
+            <Setter Property="Cursor" Value="Hand" />
+            <EventSetter Event="MouseLeftButtonUp" Handler="OpenRow" />
         </Style>
     </UserControl.Resources>
     <Border CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
         Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
         <DockPanel>
-            <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" Padding="8,6"
+            <Border x:Name="Pager" DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" Padding="8,6"
                 BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
                 <DockPanel>
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
@@ -46,13 +54,7 @@
                 ScrollViewer.CanContentScroll="True" ScrollViewer.VerticalScrollBarVisibility="Auto"
                 ScrollViewer.HorizontalScrollBarVisibility="Auto" EnableRowVirtualization="True"
                 VirtualizingPanel.VirtualizationMode="Recycling"
-                SelectionMode="Single" Sorting="Sort" PreviewKeyDown="OnKey">
-                <DataGrid.RowStyle>
-                    <Style TargetType="DataGridRow" BasedOn="{StaticResource FluentDataGridRowStyle}">
-                        <Setter Property="Cursor" Value="Hand" />
-                        <EventSetter Event="MouseLeftButtonUp" Handler="OpenRow" HandledEventsToo="True" />
-                    </Style>
-                </DataGrid.RowStyle>
+                RowStyle="{StaticResource InteractiveRow}" SelectionMode="Single" Sorting="Sort" PreviewKeyDown="OnKey">
                 <DataGrid.Columns>
                 <DataGridTemplateColumn x:Name="TypeColumn" Header="{DynamicResource Assets.Type}"
                     SortMemberPath="Type" CanUserSort="True" Width="1.35*" MinWidth="126">
@@ -60,9 +62,20 @@
                         <DataTemplate>
                             <DockPanel Margin="10,0,6,0" VerticalAlignment="Center">
                                 <Image ctl:AsyncImage.Source="{Binding Icon}" Width="34" Height="34" Margin="0,0,10,0" />
-                                <StackPanel>
-                                    <TextBlock Style="{StaticResource Cell}" Text="{Binding Type.Name}" FontWeight="SemiBold" />
-                                    <TextBlock Style="{StaticResource Sub}" Text="{Binding Subtitle}" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource Cell}" Text="{Binding Type.Name}" FontWeight="SemiBold"
+                                        HorizontalAlignment="Left" ctl:ItemLink.TypeId="{Binding Type.Id}" />
+                                    <TextBlock Text="{Binding Subtitle}" HorizontalAlignment="Left" ctl:ItemLink.TypeId="{Binding AliasTypeId}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Sub}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Subtitle}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </StackPanel>
                             </DockPanel>
                         </DataTemplate>
@@ -73,10 +86,10 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <StackPanel VerticalAlignment="Center">
-                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right" Margin="2,0,10,0">
+                                <Viewbox Style="{StaticResource AmountCell}">
                                     <TextBlock Text="{Binding Quantity, StringFormat=N0}" FontWeight="SemiBold" />
                                 </Viewbox>
-                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right" Margin="2,0,10,0"
+                                <Viewbox Style="{StaticResource AmountCell}"
                                     Visibility="{Binding CompactMoney, RelativeSource={RelativeSource AncestorType=local:AssetTable}}">
                                     <TextBlock Style="{StaticResource Sub}" Text="{Binding Value, StringFormat=N2, TargetNullValue=—}" />
                                 </Viewbox>
@@ -88,8 +101,28 @@
                     SortMemberPath="Unit" CanUserSort="True" Width="*" MinWidth="90">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right" Margin="4,0,10,0">
+                            <Viewbox Style="{StaticResource AmountCell}">
                                 <TextBlock Text="{Binding Unit, StringFormat=N2, TargetNullValue=—}" />
+                            </Viewbox>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn x:Name="FittedColumn" Header="{DynamicResource Assets.FittedValue}"
+                    SortMemberPath="Fitted" CanUserSort="True" Width="*" MinWidth="90">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Viewbox Style="{StaticResource AmountCell}">
+                                <TextBlock Text="{Binding Ship.Fitted, StringFormat=N2, TargetNullValue=—}" />
+                            </Viewbox>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn x:Name="CargoColumn" Header="{DynamicResource Assets.CargoValue}"
+                    SortMemberPath="Cargo" CanUserSort="True" Width="*" MinWidth="90">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Viewbox Style="{StaticResource AmountCell}">
+                                <TextBlock Text="{Binding Ship.Cargo, StringFormat=N2, TargetNullValue=—}" />
                             </Viewbox>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -98,8 +131,21 @@
                     SortMemberPath="Value" CanUserSort="True" Width="1.15*" MinWidth="104">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right" Margin="4,0,10,0">
-                                <TextBlock Text="{Binding Value, StringFormat=N2, TargetNullValue=—}" />
+                            <Viewbox Style="{StaticResource AmountCell}">
+                                <TextBlock Text="{Binding Value, StringFormat=N2, TargetNullValue=—}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Ship}" Value="{x:Null}">
+                                                    <Setter Property="FontWeight" Value="Normal" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </Viewbox>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -116,7 +162,7 @@
                     SortMemberPath="Owners" CanUserSort="True" Width="0.88*" MinWidth="90">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <StackPanel Orientation="Horizontal" Margin="9,0" ToolTip="{Binding OwnerList}">
+                            <StackPanel Orientation="Horizontal" Margin="10,0,4,0" ToolTip="{Binding OwnerList}">
                                 <ItemsControl ItemsSource="{Binding Portraits}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -166,8 +212,22 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
+                <DataGridTemplateColumn x:Name="CompartmentColumn" Header="{DynamicResource Assets.Compartment}"
+                    SortMemberPath="Compartment" CanUserSort="True" Width="1.5*" MinWidth="120">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource Cell}" Margin="10,0,4,0" Text="{Binding Compartment}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTemplateColumn x:Name="SiteColumn" Header="{DynamicResource Assets.Location}"
                     SortMemberPath="Site" CanUserSort="True" Width="2*" MinWidth="138">
+                    <DataGridTemplateColumn.CellStyle>
+                        <Style TargetType="DataGridCell" BasedOn="{StaticResource FluentDataGridCellStyle}">
+                            <Setter Property="Cursor" Value="Arrow" />
+                            <EventSetter Event="MouseLeftButtonUp" Handler="OnLocationMouseUp" />
+                        </Style>
+                    </DataGridTemplateColumn.CellStyle>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <StackPanel VerticalAlignment="Center" Margin="10,0,4,0" ToolTip="{Binding Line.Place.FullPath}">
@@ -186,7 +246,7 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <TextBlock Style="{StaticResource Sub}" Text="{Binding Line.Place.Trail}" />
+                                <TextBlock Style="{StaticResource Sub}" Text="{Binding Line.Place.Trail}" ToolTip="{Binding Line.Place.FullPath}" />
                             </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>

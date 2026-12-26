@@ -19,12 +19,13 @@ public partial class AssetBrowser
         Value.Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
         Progress.IsIndeterminate = busy;
         ProgressText.Text = T("Pricing");
+        ResultsChanged?.Invoke();
     }
 
     private void RetryClick(object sender, RoutedEventArgs e) => _ = LoadPricesAsync();
 
     // 单独的任务和取消源。行情晚到时对最新筛选重算，不阻塞资产快照或位置补齐。
-    private async Task LoadPricesAsync(bool force = true)
+    private async Task LoadPricesAsync(bool force = true, int[]? additional = null)
     {
         Cancel(ref _valuation);
         var token = (_valuation = new()).Token;
@@ -56,8 +57,17 @@ public partial class AssetBrowser
             _settings = settings;
             _settingsWindow?.SetPricing(settings);
             UpdateSettingsHint();
-            var market = await Task.Run(() => AssetMarket.LoadAsync(types, settings, Report, token, force), token);
+            var previous = _pricing?.Market;
+            var market = await Task.Run(() => additional != null && previous != null
+                ? previous.AddTypesAsync(additional, settings, Report, token, force)
+                : AssetMarket.LoadAsync(types, settings, Report, token, force), token);
             token.ThrowIfCancellationRequested();
+            if (types != _typeIds)
+            {
+                var extra = _typeIds.Except(types).ToArray();
+                market = await Task.Run(() => market.AddTypesAsync(extra, settings, Report, token, force), token);
+                token.ThrowIfCancellationRequested();
+            }
             _pricing = new(market, _settings);
             await RenderAsync(false);
             token.ThrowIfCancellationRequested();
@@ -70,8 +80,8 @@ public partial class AssetBrowser
         {
             if (token.IsCancellationRequested) return;
             Log.Error(ex);
-            SetLoading(false);
             _priceFailed = true;
+            SetLoading(false);
             Value.Text = T("PriceFailed");
             Retry.Visibility = Visibility.Visible;
             NotifyStatistics();

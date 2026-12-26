@@ -17,18 +17,29 @@ internal sealed record AssetFilter(HashSet<long>? Owners, string Search, HashSet
 
 internal sealed record AssetPricing(AssetMarket Market, AppraisalSetting Settings);
 
+internal enum AssetView { Summary, Ships, Detail, Records, Contents }
+
 // 明细和汇总共享同一个类型报价，按当前筛选下该类型的总量计算按量加权价。
 internal sealed class AssetRow(Entry type, long quantity, AssetQuote? quote, AssetLine? line,
-    AssetOwner[] owners, int count, int sites)
+    AssetOwner[] owners, int count, int sites, ShipValue? ship = null, long copy = 1)
 {
     public Entry Type => type;
     public string? Icon => Helpers.GameImageHelper.BuildAssetImageUrl(type.Id, type.CategoryId);
     public long Quantity => quantity;
     public AssetLine? Line => line;
-    public string? Subtitle => line?.Alias ?? (type.English == type.Name ? type.Category : type.English);
+    public string? Alias => line?.Alias;
+    public int AliasTypeId => Alias == null || Copies > 1 ? 0 : type.Id;
+    public string? Subtitle => ship == null ? Alias :
+        Copies > 1 ? LanguageService.Format("Assets.Packaged", copy, Copies) : Alias ?? $"ID {line!.Item.Id}";
     public double? Unit => quote?.Unit;
     public AssetQuote? Quote => quote;
-    public double? Value => Unit * Quantity;
+    public ShipValue? Ship => ship;
+    public string? Compartment { get; init; }
+    public long Copies => ship == null ? 1 : line!.Item.Quantity;
+    public long Copy => copy;
+    public AssetRow ForCopy(long number) => number == copy ? this :
+        new(type, quantity, quote, line, owners, count, sites, ship, number);
+    public double? Value => ship == null ? Unit * Quantity : Unit + ship.Fitted + ship.Cargo;
     public AssetOwner[] Owners => owners;
     public AssetOwner[] Portraits => owners.Length <= 3 ? owners : owners[..3];
     public string ExtraOwners => owners.Length > 3 ? $"+{owners.Length - 3}" : "";
@@ -44,6 +55,8 @@ internal sealed class AssetRow(Entry type, long quantity, AssetQuote? quote, Ass
 internal sealed record AssetResults(AssetRow[] Rows, long Quantity, int Types, double? Value, int Unknown,
     int Historical, int Missing, AssetFilter Filter, List<AssetLine> Lines)
 {
+    public AssetRow[]? Ships { get; init; }
+
     public static AssetResults Compute(List<AssetLine> lines, AssetFilter filter, bool grouped,
         AssetPricing? prices, CancellationToken token)
     {
@@ -134,6 +147,9 @@ internal sealed record AssetResults(AssetRow[] Rows, long Quantity, int Types, d
             "Type" => SortBy(r => r.Type.Name),
             "Value" => SortBy(r => r.Value),
             "Unit" => SortBy(r => r.Unit),
+            "Fitted" => SortBy(r => r.Ship?.Fitted),
+            "Cargo" => SortBy(r => r.Ship?.Cargo),
+            "Compartment" => SortBy(r => r.Compartment),
             "Owners" => SortBy(r => r.Owners.Length),
             "Owner" => SortBy(r => r.Line?.Owner.Name),
             "System" => SortBy(r => r.Line?.Place.System),

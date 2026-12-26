@@ -1,28 +1,33 @@
 using System.Windows;
+using TheGuideToTheNewEden.WPF.Views.Windows;
 using TheGuideToTheNewEden.WPF.Services;
 using TheGuideToTheNewEden.WPF.Services.Assets;
 using Wpf.Ui.Controls;
 
 namespace TheGuideToTheNewEden.WPF.Controls.Assets;
 
-public partial class AssetStatisticsWindow : FluentWindow
+public partial class AssetStatisticsWindow : System.Windows.Controls.UserControl
 {
+    internal ToolWindow Shell { get; }
+
     private readonly AssetBrowser _browser;
     private readonly bool _multi;
     private Button? _selected;
+    private AssetResults? _shown;
     private CancellationTokenSource? _query;
 
     internal AssetStatisticsWindow(AssetBrowser browser, bool multi)
     {
         InitializeComponent();
+        Shell = AssetTools.Create(this, "Assets.Statistics", 980, 680, 570, 390);
         _browser = browser;
         _multi = multi;
-        Table.Activated += row => browser.ShowAsset(row, this);
+        Table.Activated += row => browser.ShowAsset(row, Shell);
         Loaded += (_, _) => Refresh();
-        browser.Updated += Refresh;
-        Closed += (_, _) =>
+        browser.ResultsChanged += Refresh;
+        Shell.Closed += (_, _) =>
         {
-            browser.Updated -= Refresh;
+            browser.ResultsChanged -= Refresh;
             CancelQuery();
             Table.Clear("");
         };
@@ -54,7 +59,11 @@ public partial class AssetStatisticsWindow : FluentWindow
             _browser.Prices?.Market.Failed is > 0 and var failed ? LanguageService.Format("Assets.FailedQuotes", failed) : "";
         _selected ??= result.Unknown > 0 || pending ? Unresolved :
             result.Historical > 0 ? History : result.Missing > 0 ? Missing : Unresolved;
-        Render(false);
+        if (!ReferenceEquals(result, _shown))
+        {
+            _shown = result;
+            Render(false);
+        }
     }
 
     private async void Render(bool reset)
@@ -69,7 +78,7 @@ public partial class AssetStatisticsWindow : FluentWindow
         var count = !grouped ? result.Unknown : history ? result.Historical : result.Missing;
         Description.Text = LanguageService.Get(!grouped ? "Assets.UnknownHelp" :
             history ? "Assets.FallbackHelp" : "Assets.MissingHelp");
-        Table.Configure(_multi, grouped);
+        Table.Configure(_multi, grouped ? AssetView.Summary : AssetView.Detail);
         if (reset || count == 0) Table.Clear(count == 0 ? LanguageService.Get("Assets.Empty") : "");
         if (count == 0) return;
         try

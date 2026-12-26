@@ -7,6 +7,7 @@ using TheGuideToTheNewEden.WPF.Services;
 using TheGuideToTheNewEden.WPF.Services.Assets;
 using TheGuideToTheNewEden.WPF.Services.Characters;
 using TheGuideToTheNewEden.WPF.Services.Settings;
+using TheGuideToTheNewEden.WPF.Views.Windows;
 using Wpf.Ui.Controls;
 using UserControl = System.Windows.Controls.UserControl;
 
@@ -16,11 +17,12 @@ public partial class AssetBrowser : UserControl
 {
     private readonly CharacterContext? _character;
     private bool Multi => _character == null;
-    private bool _grouped = true;
+    private AssetView _view = AssetView.Summary;
     private AssetSettingsWindow? _settingsWindow;
+    private readonly HashSet<ToolWindow> _tools = [];
     private HashSet<PlaceKey> _places = [];
     private HashSet<string> _categories = [];
-    private bool _waiting, _locationsReady, _notified;
+    private bool _locationsReady, _notified;
     private CancellationTokenSource? _session, _query;
     private AssetCatalog? _catalog;
     private AssetResults? _display;
@@ -28,10 +30,12 @@ public partial class AssetBrowser : UserControl
     private HashSet<long>? _owners;
     private GameServerType? _server;
     private string? _language;
-    private (AuthorizedCharacterData Character, string? Scopes)[] _roster = [];
+    private HashSet<AssetAccess> _roster = [];
+    private bool _localized;
     private bool _active, _watching, _refreshQueued;
 
     internal event Action? Updated;
+    internal event Action? ResultsChanged;
     internal AssetCatalog? Catalog => _catalog;
     internal AssetPricing? Prices => _pricing;
     internal AssetResults? Display => _display;
@@ -64,30 +68,27 @@ public partial class AssetBrowser : UserControl
             return;
         }
 
-        // 导航和角色子页签会复用页面。首屏还未完成时沿用原请求，不重新取数。
-        if (!_locationsReady && _catalog == null) ShowWaiting();
         NotifyStatistics();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         _active = false;
-        _settingsWindow?.Close();
-        HideWaiting();
         UpdateSubscriptions();
     }
 
-    private IEnumerable<(AuthorizedCharacterData Character, string? Scopes)> CurrentRoster() =>
-        CharacterStore.Characters.Where(c => _character == null || c.CharacterID == _character.CharacterId)
-            .Select(c => (c, (string?)c.Scopes));
+    private IEnumerable<AuthorizedCharacterData> CurrentRoster() =>
+        CharacterStore.Characters.Where(c => _character == null || c.CharacterID == _character.CharacterId);
 
+    // 导航缓存按页面实例保留。角色顺序、令牌更新、同一角色换实例都不影响资产。
     private bool IsCurrent() => _session != null && _server == GameServerSelectorService.Value &&
-        _language == LanguageService.Value && _roster.SequenceEqual(CurrentRoster());
+        _language == LanguageService.Value && _localized == Config.NeedLocalization &&
+        _roster.SetEquals(CurrentRoster().Select(AssetAccess.From));
 
-    // 离开后只在同步或估值仍运行时监听切服等变更。任务结束即解除静态事件引用。
+    // 离开后只在工具窗仍打开或后台任务运行时监听切服等变更。空闲后解除静态事件引用。
     private void UpdateSubscriptions()
     {
-        var watch = _active || (_session != null && (!_locationsReady || PricingInProgress));
+        var watch = _active || _tools.Count > 0 || (_session != null && (!_locationsReady || PricingInProgress));
         if (watch == _watching) return;
         _watching = watch;
         if (watch)
@@ -132,33 +133,32 @@ public partial class AssetBrowser : UserControl
         Cancel(ref _query);
         Cancel(ref _valuation);
         Cancel(ref _session);
-        _settingsWindow?.Close();
-        HideWaiting();
+        foreach (var tool in _tools.ToArray())
+            if (_tools.Contains(tool)) tool.Close();
+        SetWaiting(false);
         UpdateSubscriptions();
     }
 
-    private void ShowWaiting()
+    // 每个资产控件独立管理首屏等待。切换功能或角色时保留原进度，估值只使用卡片上的进度条。
+    private void SetWaiting(bool busy)
     {
-        if (_waiting || !_active) return;
-        _waiting = true;
-        PageNotifyService.ShowWaiting(T("Loading"));
-    }
-
-    private void HideWaiting()
-    {
-        if (!_waiting) return;
-        _waiting = false;
-        PageNotifyService.HideWaiting();
+        if (busy) WaitingText.Text = T("Loading");
+        Host.IsEnabled = !busy;
+        Waiting.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async void RefreshClick(object sender, RoutedEventArgs e) => await RefreshAsync(true);
 
     internal async Task RefreshAsync(bool force)
     {
+        if (!force && IsCurrent()) return;
         Stop();
         var token = (_session = new()).Token;
         _language = LanguageService.Value;
-        _roster = CurrentRoster().ToArray();
+        _localized = Config.NeedLocalization;
+        var characters = CurrentRoster().ToArray();
+        _roster = characters.Select(AssetAccess.From).ToHashSet();
+        SetMode();
         var server = GameServerSelectorService.Value;
         if (_server != server)
         {
@@ -187,14 +187,14 @@ public partial class AssetBrowser : UserControl
 
         try
         {
-            var contexts = _roster.Select(c => _character != null && c.Character == _character.Character
-                ? _character : new CharacterContext(c.Character)).ToArray();
+            var contexts = characters.Select(c => _character != null && c == _character.Character
+                ? _character : new CharacterContext(c)).ToArray();
             if (contexts.Length == 0)
             {
                 Table.Message = T("NoOwners");
                 return;
             }
-            ShowWaiting();
+            SetWaiting(true);
             var sources = new CharacterAssets[contexts.Length];
             int done = 0;
             var parallel = new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = token };
@@ -205,7 +205,7 @@ public partial class AssetBrowser : UserControl
                 if (count % 4 == 0)
                     await Dispatcher.InvokeAsync(() =>
                     {
-                        if (_waiting && !token.IsCancellationRequested) PageNotifyService.UpdateWaiting(F("Sync", done, contexts.Length));
+                        if (!token.IsCancellationRequested) WaitingText.Text = F("Sync", done, contexts.Length);
                     });
             });
             token.ThrowIfCancellationRequested();
@@ -228,7 +228,7 @@ public partial class AssetBrowser : UserControl
             _typeIds = types.Keys.ToArray();
             await RenderAsync(false);
             token.ThrowIfCancellationRequested();
-            HideWaiting();
+            SetWaiting(false);
             if (_typeIds.Length != 0) _ = LoadPricesAsync(force);
 
             await Parallel.ForEachAsync(usable, parallel, async (source, ct) =>
@@ -242,6 +242,12 @@ public partial class AssetBrowser : UserControl
                 var enriched = await Task.Run(() => AssetCatalog.CreateAsync(usable, types, token), token);
                 token.ThrowIfCancellationRequested();
                 SetCatalog(enriched);
+                if (types.Count != _typeIds.Length)
+                {
+                    var extra = types.Keys.Except(_typeIds).ToArray();
+                    _typeIds = types.Keys.ToArray();
+                    if (_pricing != null) _ = LoadPricesAsync(force, extra);
+                }
                 await RenderAsync(false);
                 token.ThrowIfCancellationRequested();
                 Updated?.Invoke();
@@ -258,7 +264,7 @@ public partial class AssetBrowser : UserControl
         {
             if (!token.IsCancellationRequested)
             {
-                HideWaiting();
+                SetWaiting(false);
                 _locationsReady = true;
                 UpdateSubscriptions();
                 NotifyStatistics();
@@ -305,17 +311,27 @@ public partial class AssetBrowser : UserControl
 
     private void SetMode()
     {
-        Detail.Appearance = _grouped ? ControlAppearance.Transparent : ControlAppearance.Secondary;
-        Summary.Appearance = _grouped ? ControlAppearance.Secondary : ControlAppearance.Transparent;
-        Detail.FontWeight = _grouped ? FontWeights.Normal : FontWeights.SemiBold;
-        Summary.FontWeight = _grouped ? FontWeights.SemiBold : FontWeights.Normal;
-        Table.Configure(Multi, _grouped);
+        var current = _view == AssetView.Summary ? Summary : _view == AssetView.Ships ? Ships : Detail;
+        foreach (var button in new[] { Summary, Detail, Ships })
+        {
+            button.Appearance = button == current ? ControlAppearance.Secondary : ControlAppearance.Transparent;
+            button.FontWeight = button == current ? FontWeights.SemiBold : FontWeights.Normal;
+        }
+        var ships = _view == AssetView.Ships;
+        QuantityLabel.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, ships ? "Assets.ShipCount" : "Assets.TotalQuantity");
+        TypesLabel.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, ships ? "Assets.ShipTypes" : "Assets.Types");
+        ValueLabel.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, ships ? "Assets.FleetValue" : "Assets.TotalValue");
+        ValueLabel.ToolTip = ships ? T("FleetHelp") : null;
+        Search.SetResourceReference(Wpf.Ui.Controls.TextBox.PlaceholderTextProperty, ships ? "Assets.ShipSearch" : "Assets.Search");
+        Search.ToolTip = T(ships ? "ShipSearch" : "Search");
+        Table.Configure(Multi, _view);
     }
 
     private void ChangeView(object sender, RoutedEventArgs e)
     {
-        if (_grouped == (sender == Summary)) return;
-        _grouped = !_grouped;
+        var next = sender == Summary ? AssetView.Summary : sender == Ships ? AssetView.Ships : AssetView.Detail;
+        if (_view == next) return;
+        _view = next;
         SetMode();
         _ = RenderAsync(true);
     }
@@ -340,17 +356,19 @@ public partial class AssetBrowser : UserControl
         SettingsButton.ToolTip = string.Join(Environment.NewLine, items);
     }
 
-    private async void OpenSettings(object sender, RoutedEventArgs e)
+    private void OpenSettings(object sender, RoutedEventArgs e)
     {
-        var dialog = new AssetSettingsWindow(Multi, _sources, _owners, _catalog, _places, _categories, _settings)
-            { Owner = Window.GetWindow(this) };
-        _settingsWindow = dialog;
-        try
+        if (_settingsWindow is { } existing)
         {
-            if (dialog.ShowDialog() != true) return;
+            if (existing.Shell.WindowState == WindowState.Minimized) existing.Shell.WindowState = WindowState.Normal;
+            existing.Shell.Activate();
+            return;
         }
-        finally { _settingsWindow = null; }
-        await ApplySettingsAsync(dialog);
+        var dialog = new AssetSettingsWindow(Multi, _sources, _owners, _catalog, _places, _categories, _settings);
+        _settingsWindow = dialog;
+        dialog.Shell.Closed += (_, _) => _settingsWindow = null;
+        dialog.Applied += async () => await ApplySettingsAsync(dialog);
+        ShowTool(dialog.Shell, Window.GetWindow(this));
     }
 
     private async Task ApplySettingsAsync(AssetSettingsWindow dialog)
@@ -369,6 +387,7 @@ public partial class AssetBrowser : UserControl
         }
         UpdateStatus();
         await RenderAsync(reset);
+        Updated?.Invoke();
     }
 
     private async Task RenderAsync(bool reset, bool debounce = false)
@@ -377,12 +396,14 @@ public partial class AssetBrowser : UserControl
         Cancel(ref _query);
         var token = (_query = new()).Token;
         var filter = new AssetFilter(_owners, Search.Text.Trim(), _categories, _places);
-        var grouped = _grouped;
+        var view = _view;
         var pricing = _pricing;
         try
         {
             if (debounce) await Task.Delay(200, token);
-            var result = await Task.Run(() => AssetResults.Compute(catalog.Lines, filter, grouped, pricing, token), token);
+            var result = await Task.Run(() => view == AssetView.Ships
+                ? ShipInventory.Compute(catalog, filter, pricing, token)
+                : AssetResults.Compute(catalog.Lines, filter, view == AssetView.Summary, pricing, token), token);
             token.ThrowIfCancellationRequested();
             _display = result;
             var available = _sources.Any(s => s.Snapshot != null &&
@@ -393,7 +414,8 @@ public partial class AssetBrowser : UserControl
             Statistics.IsEnabled = available;
             Statistics.SetResourceReference(ForegroundProperty, result.Unknown + result.Historical + result.Missing > 0
                 || pricing?.Market.Failed > 0 ? "SystemFillColorCautionBrush" : "TextFillColorSecondaryBrush");
-            await Table.BindAsync(result.Rows, reset);
+            await Table.BindAsync(result.Ships ?? result.Rows, reset);
+            if (!token.IsCancellationRequested) ResultsChanged?.Invoke();
             if (!token.IsCancellationRequested && !available) Table.Message = T("Unavailable");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -436,23 +458,40 @@ public partial class AssetBrowser : UserControl
     private void ShowStatistics(object sender, RoutedEventArgs e)
     {
         if (_display == null) return;
-        new AssetStatisticsWindow(this, Multi) { Owner = Window.GetWindow(this) }.ShowDialog();
+        ShowTool(new AssetStatisticsWindow(this, Multi).Shell, Window.GetWindow(this));
     }
 
     private void Resize(object sender, SizeChangedEventArgs e)
     {
         var width = Host.ActualWidth;
+        foreach (var button in new[] { Summary, Detail, Ships })
+        {
+            if (width < 420) button.Padding = new Thickness(5, 4, 5, 4);
+            else button.ClearValue(PaddingProperty);
+        }
         QuantityBadge.Visibility = TypeBadge.Visibility = PriceBadge.Visibility =
             width >= 850 ? Visibility.Visible : Visibility.Collapsed;
         Quantity.FontSize = Types.FontSize = Value.FontSize = width < 620 ? 15 : width < 850 ? 18 : 21;
     }
 
-    internal void ShowAsset(AssetRow row, Window owner)
+    internal void ShowAsset(AssetRow row, Window? owner)
     {
         if (_display == null || _catalog == null) return;
-        if (row.Line == null)
-            new AssetRecordsWindow(this, row, _display.Filter, Multi) { Owner = owner }.ShowDialog();
-        else
-            new AssetLocationWindow(this, row, _display.Filter, Multi) { Owner = owner }.ShowDialog();
+        var tool = row.Ship != null ? new AssetShipWindow(this, row, Multi).Shell :
+            row.Line == null ? new AssetRecordsWindow(this, row, _display.Filter, Multi).Shell :
+            new AssetLocationWindow(this, row, _display.Filter, Multi).Shell;
+        ShowTool(tool, owner);
+    }
+
+    internal void ShowTool(ToolWindow tool, Window? owner)
+    {
+        tool.Owner = owner;
+        _tools.Add(tool);
+        tool.Closed += (_, _) =>
+        {
+            _tools.Remove(tool);
+            UpdateSubscriptions();
+        };
+        tool.Show();
     }
 }

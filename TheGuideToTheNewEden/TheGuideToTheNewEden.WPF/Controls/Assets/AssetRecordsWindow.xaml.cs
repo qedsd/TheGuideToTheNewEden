@@ -1,4 +1,5 @@
 using System.Windows;
+using TheGuideToTheNewEden.WPF.Views.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -7,8 +8,10 @@ using TheGuideToTheNewEden.WPF.Services.Assets;
 
 namespace TheGuideToTheNewEden.WPF.Controls.Assets;
 
-public partial class AssetRecordsWindow : Wpf.Ui.Controls.FluentWindow
+public partial class AssetRecordsWindow : System.Windows.Controls.UserControl
 {
+    internal ToolWindow Shell { get; }
+
     private readonly AssetBrowser _browser;
     private readonly AssetFilter _filter;
     private readonly int _typeId;
@@ -18,19 +21,20 @@ public partial class AssetRecordsWindow : Wpf.Ui.Controls.FluentWindow
     internal AssetRecordsWindow(AssetBrowser browser, AssetRow row, AssetFilter filter, bool multi)
     {
         InitializeComponent();
+        Shell = AssetTools.Create(this, "Assets.Records", 1000, 740, 590, 450);
         _browser = browser;
         _filter = filter;
         _typeId = row.Type.Id;
         DataContext = row;
-        Identity.Text = $"{row.Type.English}    ·    Type ID {_typeId}";
+        Identity.Text = $"Type ID {_typeId}";
         Filtered.Visibility = filter.Places.Count != 0 || filter.Search != ""
             ? Visibility.Visible : Visibility.Collapsed;
         Distribution.Visibility = multi ? Visibility.Visible : Visibility.Collapsed;
-        Table.Configure(multi, false, true);
-        Table.Activated += r => new AssetLocationWindow(browser, r, Scope, multi) { Owner = this }.ShowDialog();
+        Table.Configure(multi, AssetView.Records);
+        Table.Activated += r => browser.ShowTool(new AssetLocationWindow(browser, r, Scope, multi).Shell, Shell);
         Loaded += (_, _) => Render(true);
         browser.Updated += OnUpdated;
-        Closed += (_, _) =>
+        Shell.Closed += (_, _) =>
         {
             browser.Updated -= OnUpdated;
             CancelQuery();

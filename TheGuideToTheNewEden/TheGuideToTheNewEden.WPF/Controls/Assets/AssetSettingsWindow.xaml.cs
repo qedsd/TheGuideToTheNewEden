@@ -1,4 +1,5 @@
 using System.Windows;
+using TheGuideToTheNewEden.WPF.Views.Windows;
 using System.Windows.Controls;
 using TheGuideToTheNewEden.WPF.Services;
 using TheGuideToTheNewEden.WPF.Services.Assets;
@@ -7,8 +8,10 @@ using PriceType = TheGuideToTheNewEden.Core.Models.Market.ScalperSetting.PriceTy
 
 namespace TheGuideToTheNewEden.WPF.Controls.Assets;
 
-public partial class AssetSettingsWindow : Wpf.Ui.Controls.FluentWindow
+public partial class AssetSettingsWindow : System.Windows.Controls.UserControl
 {
+    internal ToolWindow Shell { get; }
+
     private static readonly PriceType[] SellModes = [PriceType.SellTop, PriceType.SellTop5, PriceType.SellAvailable];
     private static string T(string key) => LanguageService.Get("Assets." + key);
 
@@ -41,6 +44,7 @@ public partial class AssetSettingsWindow : Wpf.Ui.Controls.FluentWindow
         AssetCatalog? catalog, HashSet<PlaceKey> places, HashSet<string> categories, AppraisalSetting? pricing)
     {
         InitializeComponent();
+        Shell = AssetTools.Create(this, "Assets.Settings", multi ? 1000 : 700, 620, multi ? 800 : 560, 452);
         _choices = multi ? sources.Select(s => new Choice
         {
             Owner = new(s.Context.CharacterId, s.Context.Name),
@@ -57,8 +61,6 @@ public partial class AssetSettingsWindow : Wpf.Ui.Controls.FluentWindow
         {
             OwnerSection.Visibility = Visibility.Collapsed;
             OwnerColumn.Width = new GridLength(0);
-            MinWidth = 560;
-            Width = 700;
             Loaded += (_, _) => FindPlace.Focus();
         }
         SetCatalog(catalog, places, categories);
@@ -158,9 +160,13 @@ public partial class AssetSettingsWindow : Wpf.Ui.Controls.FluentWindow
         ListOwners();
     }
 
+    internal event Action? Applied;
+
     private void Apply(object sender, RoutedEventArgs e)
     {
-        if (TryApply()) DialogResult = true;
+        if (!TryApply()) return;
+        Shell.Close();
+        Applied?.Invoke();
     }
 
     private void PercentChanged(object sender, TextChangedEventArgs e) => PriceError.Visibility = Visibility.Collapsed;

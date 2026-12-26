@@ -2,6 +2,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:ctl="clr-namespace:TheGuideToTheNewEden.WPF.Controls"
     xmlns:local="clr-namespace:TheGuideToTheNewEden.WPF.Controls.Assets"
     SizeChanged="Resize">
     <UserControl.Resources>
@@ -30,83 +31,101 @@
             <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
         </Style>
     </UserControl.Resources>
-    <DockPanel x:Name="Host">
-        <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <ui:TextBox x:Name="Search" Icon="{ui:SymbolIcon Search24}" PlaceholderText="{DynamicResource Assets.Search}"
-                ToolTip="{DynamicResource Assets.Search}" TextChanged="SearchChanged" />
-            <ui:Button Grid.Column="1" x:Name="SettingsButton" Icon="{ui:SymbolIcon Settings24}"
-                Content="{DynamicResource Nav.Settings}" Margin="8,0,0,0" VerticalAlignment="Stretch"
-                Click="OpenSettings" ToolTip="{DynamicResource Assets.Settings}" />
-            <ui:Button Grid.Column="2" x:Name="RefreshButton" Icon="{ui:SymbolIcon ArrowSync24}"
-                Margin="4,0,0,0" VerticalAlignment="Stretch" Appearance="Transparent" Click="RefreshClick"
-                AutomationProperties.Name="{DynamicResource Assets.Refresh}"
-                ToolTip="{DynamicResource Assets.Refresh}" ToolTipService.ShowDuration="30000" />
-        </Grid>
-        <Border Style="{StaticResource Card}" DockPanel.Dock="Top" Padding="12,10">
-            <Grid>
+    <Grid>
+        <DockPanel x:Name="Host">
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.25*" />
-                    <ColumnDefinition Width="1*" />
-                    <ColumnDefinition Width="1.75*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <DockPanel VerticalAlignment="Center" Margin="0,0,8,0">
-                    <Border Style="{StaticResource Badge}" x:Name="QuantityBadge" Background="#2023ABFF">
-                        <ui:SymbolIcon Symbol="Layer24" Foreground="#1394DC" FontSize="20" />
-                    </Border>
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Assets.TotalQuantity}" />
-                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
-                            <TextBlock Style="{StaticResource Metric}" x:Name="Quantity" />
-                        </Viewbox>
-                    </StackPanel>
-                </DockPanel>
-                <Border Grid.Column="1" BorderThickness="1,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" Padding="10,0,4,0">
-                    <DockPanel VerticalAlignment="Center">
-                        <Border Style="{StaticResource Badge}" x:Name="TypeBadge" Background="#207C60FF">
-                            <ui:SymbolIcon Symbol="Grid24" Foreground="#8971EC" FontSize="20" />
+                <ui:TextBox x:Name="Search" Icon="{ui:SymbolIcon Search24}" PlaceholderText="{DynamicResource Assets.Search}"
+                    ToolTip="{DynamicResource Assets.Search}" TextChanged="SearchChanged" />
+                <ui:Button Grid.Column="1" x:Name="SettingsButton" Icon="{ui:SymbolIcon Settings24}"
+                    Content="{DynamicResource Nav.Settings}" Margin="8,0,0,0" VerticalAlignment="Stretch"
+                    Click="OpenSettings" ToolTip="{DynamicResource Assets.Settings}" />
+                <ui:Button Grid.Column="2" x:Name="RefreshButton" Icon="{ui:SymbolIcon ArrowSync24}"
+                    Margin="4,0,0,0" VerticalAlignment="Stretch" Appearance="Transparent" Click="RefreshClick"
+                    AutomationProperties.Name="{DynamicResource Assets.Refresh}"
+                    ToolTip="{DynamicResource Assets.Refresh}" ToolTipService.ShowDuration="30000" />
+            </Grid>
+            <Border Style="{StaticResource Card}" DockPanel.Dock="Top" Padding="12,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.25*" />
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="1.75*" />
+                    </Grid.ColumnDefinitions>
+                    <DockPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                        <Border Style="{StaticResource Badge}" x:Name="QuantityBadge" Background="#2023ABFF">
+                            <ui:SymbolIcon Symbol="Layer24" Foreground="#1394DC" FontSize="20" />
                         </Border>
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Assets.Types}" />
+                            <TextBlock x:Name="QuantityLabel" Style="{StaticResource Hint}" Text="{DynamicResource Assets.TotalQuantity}" />
                             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
-                                <TextBlock Style="{StaticResource Metric}" x:Name="Types" />
+                                <TextBlock Style="{StaticResource Metric}" x:Name="Quantity" />
                             </Viewbox>
                         </StackPanel>
                     </DockPanel>
-                </Border>
-                <DockPanel Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center">
-                    <Border Style="{StaticResource Badge}" x:Name="PriceBadge" Background="#2010C693">
-                        <ui:SymbolIcon Symbol="ArrowTrending24" Foreground="#0BA581" FontSize="20" />
-                    </Border>
-                    <StackPanel VerticalAlignment="Center">
-                        <DockPanel>
-                            <ui:Button DockPanel.Dock="Right" x:Name="Retry" Padding="4,0" FontSize="12"
-                                Content="{DynamicResource Assets.Retry}" Click="RetryClick" Visibility="Collapsed" />
-                            <TextBlock Text="{DynamicResource Assets.TotalValue}" Style="{StaticResource Hint}" />
+                    <Border Grid.Column="1" BorderThickness="1,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" Padding="10,0,4,0">
+                        <DockPanel VerticalAlignment="Center">
+                            <Border Style="{StaticResource Badge}" x:Name="TypeBadge" Background="#207C60FF">
+                                <ui:SymbolIcon Symbol="Grid24" Foreground="#8971EC" FontSize="20" />
+                            </Border>
+                            <StackPanel>
+                                <TextBlock x:Name="TypesLabel" Style="{StaticResource Hint}" Text="{DynamicResource Assets.Types}" />
+                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                    <TextBlock Style="{StaticResource Metric}" x:Name="Types" />
+                                </Viewbox>
+                            </StackPanel>
                         </DockPanel>
-                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
-                            <TextBlock x:Name="Value" Style="{StaticResource Metric}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                        </Viewbox>
-                        <StackPanel x:Name="Pricing" Visibility="Collapsed">
-                            <TextBlock x:Name="ProgressText" Style="{StaticResource Hint}" Margin="0,3,0,4" />
-                            <ProgressBar x:Name="Progress" Height="3" />
+                    </Border>
+                    <DockPanel Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <Border Style="{StaticResource Badge}" x:Name="PriceBadge" Background="#2010C693">
+                            <ui:SymbolIcon Symbol="ArrowTrending24" Foreground="#0BA581" FontSize="20" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <DockPanel>
+                                <ui:Button DockPanel.Dock="Right" x:Name="Retry" Padding="4,0" FontSize="12"
+                                    Content="{DynamicResource Assets.Retry}" Click="RetryClick" Visibility="Collapsed" />
+                                <TextBlock x:Name="ValueLabel" Text="{DynamicResource Assets.TotalValue}" Style="{StaticResource Hint}" />
+                            </DockPanel>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                <TextBlock x:Name="Value" Style="{StaticResource Metric}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            </Viewbox>
+                            <StackPanel x:Name="Pricing" Visibility="Collapsed">
+                                <TextBlock x:Name="ProgressText" Style="{StaticResource Hint}" Margin="0,3,0,4" />
+                                <ProgressBar x:Name="Progress" Height="3" />
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
-                </DockPanel>
-            </Grid>
-        </Border>
-        <DockPanel DockPanel.Dock="Top" Margin="0,8">
-            <ui:Button x:Name="Summary" Icon="{ui:SymbolIcon TextBulletListSquare24}" Margin="0,0,4,0"
-                Content="{DynamicResource Assets.Summary}" Click="ChangeView" />
-            <ui:Button x:Name="Detail" Icon="{ui:SymbolIcon List24}" Content="{DynamicResource Assets.Detail}" Click="ChangeView" />
-            <ui:Button x:Name="Statistics" HorizontalAlignment="Right" Appearance="Transparent"
-                Icon="{ui:SymbolIcon ErrorCircle24}" Click="ShowStatistics" IsEnabled="False"
-                AutomationProperties.Name="{DynamicResource Assets.Statistics}" ToolTip="{DynamicResource Assets.Statistics}" />
+                    </DockPanel>
+                </Grid>
+            </Border>
+            <DockPanel DockPanel.Dock="Top" Margin="0,8">
+                <ui:Button x:Name="Statistics" DockPanel.Dock="Right" Appearance="Transparent"
+                    Icon="{ui:SymbolIcon ErrorCircle24}" Click="ShowStatistics" IsEnabled="False"
+                    AutomationProperties.Name="{DynamicResource Assets.Statistics}" ToolTip="{DynamicResource Assets.Statistics}" />
+                <WrapPanel>
+                    <ui:Button x:Name="Summary" Icon="{ui:SymbolIcon TextBulletListSquare24}" Margin="0,0,4,0"
+                        Content="{DynamicResource Assets.Summary}" Click="ChangeView" />
+                    <ui:Button x:Name="Detail" Icon="{ui:SymbolIcon List24}" Margin="0,0,4,0"
+                        Content="{DynamicResource Assets.Detail}" Click="ChangeView" />
+                    <ui:Button x:Name="Ships" Icon="{ui:SymbolIcon Rocket24}"
+                        Content="{DynamicResource Assets.ByShip}" Click="ChangeView" />
+                </WrapPanel>
+            </DockPanel>
+            <local:AssetTable x:Name="Table" />
         </DockPanel>
-        <local:AssetTable x:Name="Table" />
-    </DockPanel>
+        <Border x:Name="Waiting" Visibility="Collapsed" Background="{DynamicResource SmokeFillColorDefaultBrush}">
+            <Border Style="{StaticResource Card}" MaxWidth="300" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <ctl:SpinnerIcon HorizontalAlignment="Center" FontSize="34"
+                        Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
+                        IsActive="{Binding IsVisible, ElementName=Waiting}" />
+                    <TextBlock x:Name="WaitingText" Margin="0,12,0,0" TextAlignment="Center" TextWrapping="Wrap"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>
