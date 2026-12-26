@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>角色资产 · 新伊甸漫游指南 · 交互设计稿</title>
+  <link rel="icon" href="../branding/logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="assets.js"></script>
+</head>
+<body>
+  <header id="titlebar">
+    <button id="fold" title="展开或收起导航" aria-label="展开或收起导航"></button>
+    <img src="../branding/logo.svg" width="20" height="20" alt="">
+    <strong>新伊甸漫游指南</strong>
+    <span class="demo">设计预览</span>
+    <div class="spacer"></div>
+    <button id="theme" title="切换浅色或深色主题"></button>
+    <div id="window" aria-hidden="true"></div>
+  </header>
+  <div id="shell">
+    <nav aria-label="主导航"></nav>
+    <main>
+      <div id="tabs"></div>
+      <div id="workspace">
+        <aside id="profile"></aside>
+        <section id="assets" aria-label="角色资产">
+          <div id="pagehead"></div>
+          <div id="filters">
+            <label id="searchbox">
+              <span id="lens"></span>
+              <input type="text" id="query" autocomplete="off" spellcheck="false" aria-label="搜索物品">
+              <button id="clear" title="清空搜索" aria-label="清空搜索"></button>
+              <kbd>Ctrl F</kbd>
+            </label>
+            <button class="field" data-menu="people" id="people"></button>
+            <button class="field" data-menu="place" id="place"></button>
+            <button class="field" data-menu="group" id="group"></button>
+            <button class="flat" title="重置筛选" aria-label="重置筛选" id="reset"></button>
+          </div>
+          <div id="total" aria-live="polite"></div>
+          <div id="modes">
+            <div id="views"></div>
+            <div class="spacer"></div>
+            <span id="counts"></span>
+          </div>
+          <div id="list">
+            <div class="grid header" id="columns"></div>
+            <div id="rows"></div>
+            <div class="pager" id="pages"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div id="popup" hidden></div>
+  <dialog id="records" aria-labelledby="typeTitle"></dialog>
+  <dialog id="location" aria-labelledby="locationTitle"></dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>

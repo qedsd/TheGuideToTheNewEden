@@ -1688,4 +1688,14 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
+    <DrawingImage x:Key="NavIcon.industryAssets">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#0078B9" Geometry="M2,14 L12,19 22,14 22,16.5 12,21.5 2,16.5 Z" />
+                <GeometryDrawing Brush="#11A7E0" Geometry="M2,9.5 L12,14.5 22,9.5 22,12 12,17 2,12 Z" />
+                <GeometryDrawing Brush="#0284C7" Geometry="M2,7 12,2 22,7 12,12 Z" />
+                <GeometryDrawing Brush="#73E3FB" Geometry="M6,7 12,4 18,7 12,10 Z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
 </ResourceDictionary>

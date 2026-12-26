@@ -41,7 +41,6 @@
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
 
                                             <ui:SymbolIcon
@@ -67,13 +66,6 @@
                                                     TextWrapping="Wrap" />
                                             </StackPanel>
 
-                                            <ui:SymbolIcon
-                                                Grid.Column="2"
-                                                Margin="24,0,16,0"
-                                                VerticalAlignment="Center"
-                                                FontSize="14"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Symbol="ChevronRight24" />
                                         </Grid>
                                     </Button>
                                 </DataTemplate>

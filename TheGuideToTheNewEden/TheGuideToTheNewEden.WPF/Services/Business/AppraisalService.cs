@@ -155,14 +155,7 @@ public static class AppraisalService
             return null; // 未选择价格来源（页面已先行校验）
         }
 
-        // 旧缓存的位置可能缺 RegionId（历史统计与星系过滤都依赖它），从所在星系/结构补齐
-        if (location.RegionId <= 0)
-        {
-            var structure = location.Type == MarketLocationType.Structure ? StructureService.GetStructure(location.Id) : null;
-            var systemId = location.SolarSystemId > 0 ? location.SolarSystemId : structure?.SolarSystemId ?? 0;
-            var system = systemId > 0 ? await Core.Services.DB.MapSolarSystemService.QueryAsync(systemId) : null;
-            location.RegionId = structure is { RegionId: > 0 } ? structure.RegionId : system?.RegionID ?? 0;
-        }
+        await ResolveRegionAsync(location);
 
         // 名称 → 类型（本地 SDE；中文名走本地化库）
         var names = parsedLines.Select(p => p.Name).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -240,7 +233,7 @@ public static class AppraisalService
             ordersByType.TryGetValue(typeId, out var orders);
             historyByType.TryGetValue(typeId, out var history);
 
-            var sellUnit = CalUnitPrice(orders, history, setting.SellPriceType, setting.SellPercent, historyDay, setting.RemoveExtremum, (long)Math.Ceiling(amount));
+            var sellUnit = SellUnitPrice(orders, history, setting, (long)Math.Ceiling(amount));
             var buyUnit = CalUnitPrice(orders, history, setting.BuyPriceType, setting.BuyPercent, historyDay, setting.RemoveExtremum, (long)Math.Ceiling(amount));
             typeById.TryGetValue(typeId, out var type);
 
@@ -262,6 +255,20 @@ public static class AppraisalService
             UnresolvedLines = unresolvedLines,
             StructureOrdersFailed = structureOrdersFailed,
         };
+    }
+
+    internal static async Task ResolveRegionAsync(MarketLocation location)
+    {
+        if (location.RegionId > 0) return;
+        if (location.Type == MarketLocationType.Region)
+        {
+            location.RegionId = (int)location.Id;
+            return;
+        }
+        var structure = location.Type == MarketLocationType.Structure ? StructureService.GetStructure(location.Id) : null;
+        var systemId = location.SolarSystemId > 0 ? location.SolarSystemId : structure?.SolarSystemId ?? 0;
+        var system = systemId > 0 ? await Core.Services.DB.MapSolarSystemService.QueryAsync(systemId) : null;
+        location.RegionId = structure is { RegionId: > 0 } ? structure.RegionId : system?.RegionID ?? 0;
     }
 
     /// <summary>
@@ -324,6 +331,11 @@ public static class AppraisalService
 
         return (ordersByType, false);
     }
+
+    /// <summary>商业估价和资产共用卖出单价。数量必须是筛选后同一 TypeID 的总量。</summary>
+    internal static double SellUnitPrice(List<MarketOrder>? orders, List<Statistic>? history, AppraisalSetting setting, long amount)
+        => CalUnitPrice(orders, history, setting.SellPriceType, setting.SellPercent,
+            Math.Max(1, setting.HistoryDay) + 2, setting.RemoveExtremum, amount);
 
     /// <summary>按估价口径计算单价；订单口径算不出时回落历史均价。</summary>
     private static double CalUnitPrice(

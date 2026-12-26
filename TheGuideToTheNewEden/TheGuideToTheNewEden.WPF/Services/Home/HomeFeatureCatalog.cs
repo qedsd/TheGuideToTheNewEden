@@ -113,6 +113,8 @@ public static class HomeFeatureCatalog
             "Home.Feature.IndustryBlueprintsDesc", HomeFeatureKind.Page, typeof(Views.Pages.IndustryBlueprintPage)),
         new("industry-inventory", SymbolRegular.Database24, "industryInventory", "Nav.IndustryInventory", "Nav.Industry",
             "Home.Feature.IndustryInventoryDesc", HomeFeatureKind.Page, typeof(Views.Pages.IndustryInventoryPage)),
+        new("industry-assets", SymbolRegular.Database24, "industryAssets", "Nav.IndustryAssets", "Nav.Industry",
+            "Home.Feature.IndustryAssetsDesc", HomeFeatureKind.Page, typeof(Views.Pages.AssetsPage)),
         // 「回收 / 压缩」入口已隐藏（页面与计算保留，暂不提供导航 / 主页入口）。
 
         // ---------- 多开 ----------

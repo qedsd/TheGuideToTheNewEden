@@ -29,6 +29,15 @@ public static class GameImageHelper
         return TypeUrlCache.GetOrAdd((server, typeId, size), static key => BuildTypeImageUrlCore(key.TypeId, key.Size, (GameServerType)key.Server));
     }
 
+    /// <summary>资产清单已有 SDE 类别，直接选择舰船/无人机渲染图，避免虚拟化滚动时在 UI 线程逐条查库。</summary>
+    internal static string BuildAssetImageUrl(int typeId, int categoryId)
+    {
+        if (GameServerSelectorService.Value == GameServerType.Serenity)
+            return $"https://image.evepc.163.com/types/{typeId}_64.png";
+        var kind = categoryId is 6 or 18 ? "render" : "icon";
+        return $"https://images.evetech.net/types/{typeId}/{kind}?size=64";
+    }
+
     private static string? BuildTypeImageUrlCore(long typeId, int size, GameServerType server)
     {
         if (server == GameServerType.Serenity)

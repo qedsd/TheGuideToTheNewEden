@@ -44,6 +44,8 @@ public sealed class MarketOrderService
 
     private readonly EVEStandard.EVEStandardAPI _esiClient;
 
+    internal MarketOrderService(EVEStandard.EVEStandardAPI client) => _esiClient = client;
+
     public MarketOrderService()
     {
         var dataSource = GameServerSelectorService.Value == GameServerType.Tranquility
@@ -105,6 +107,17 @@ public sealed class MarketOrderService
         }
     }
 
+    // 资产只需卖单，不为市场每一行再次查询物品、空间站或玩家建筑。
+    internal Task<List<MarketOrder>?> GetSellOrdersAsync(MarketLocation market, int? typeId,
+        HashSet<int> wanted, CancellationToken token, Action<int, int>? progress = null)
+    {
+        long region = typeId.HasValue ? NormalizeRegion(typeId.Value, market.RegionId) : market.RegionId;
+        return FetchOrderPagesAsync(
+            page => ListRegionOrdersPageAsync(region, typeId, page), token, progress,
+            order => !order.IsBuyOrder && wanted.Contains((int)order.TypeId) &&
+                (market.Type != MarketLocationType.SolarSystem || order.SystemId == market.SolarSystemId));
+    }
+
     /// <summary>获取某建筑（结构）内指定物品的订单（内部拉全量后按 TypeId 过滤）。</summary>
     public async Task<List<MarketOrder>?> GetStructureTypeOrdersAsync(long structureId, long invTypeId, CancellationToken cancellationToken = default)
     {
@@ -117,7 +130,7 @@ public sealed class MarketOrderService
     /// 需要 <c>esi-markets.structure_markets.v1</c> 权限且该角色对该建筑有市场访问权，失败返回 null。
     /// 结果按 <c>Configs/StructureOrders/{structureId}.json</c> 缓存（TTL 同订单设置）。
     /// </summary>
-    public async Task<List<MarketOrder>?> GetStructureOrdersAsync(long structureId, CancellationToken cancellationToken = default)
+    public async Task<List<MarketOrder>?> GetStructureOrdersAsync(long structureId, CancellationToken cancellationToken = default, bool enrich = true)
     {
         try
         {
@@ -178,7 +191,7 @@ public sealed class MarketOrderService
                 }
             }
 
-            await EnrichOrdersAsync(orders, cancellationToken);
+            if (enrich) await EnrichOrdersAsync(orders, cancellationToken);
             return orders;
         }
         catch (Exception ex)
@@ -407,8 +420,12 @@ public sealed class MarketOrderService
     private static async Task<List<MarketOrder>?> FetchOrderPagesAsync(
         Func<int, Task<(List<EsiMarketOrder>? Model, int MaxPages)>> fetchPage,
         CancellationToken cancellationToken,
-        Action<int, int>? pageCallback = null)
+        Action<int, int>? pageCallback = null,
+        Func<EsiMarketOrder, bool>? filter = null)
     {
+        IEnumerable<MarketOrder> ConvertOrders(List<EsiMarketOrder> page)
+            => (filter == null ? page.AsEnumerable() : page.Where(filter)).Select(p => new MarketOrder(p));
+
         try
         {
             if (cancellationToken.IsCancellationRequested)
@@ -427,10 +444,12 @@ public sealed class MarketOrderService
             pageCallback?.Invoke(1, maxPages);
             if (firstPage.Count == 0 || maxPages <= 1)
             {
-                return firstPage.Select(p => new MarketOrder(p)).ToList();
+                return ConvertOrders(firstPage).ToList();
             }
 
             var pages = new List<EsiMarketOrder>?[maxPages];
+            // 全星域资产估值时逐页去掉买单和无关类型，避免在内存保留整本订单。
+            if (filter != null) firstPage.RemoveAll(o => !filter(o));
             pages[0] = firstPage;
 
             var completed = 1;
@@ -450,6 +469,7 @@ public sealed class MarketOrderService
                     return;
                 }
 
+                if (filter != null) model.RemoveAll(o => !filter(o));
                 pages[page - 1] = model;
                 pageCallback?.Invoke(Interlocked.Increment(ref completed), maxPages);
             });
