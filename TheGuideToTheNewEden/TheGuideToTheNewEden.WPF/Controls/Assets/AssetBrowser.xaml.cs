@@ -50,6 +50,8 @@ public partial class AssetBrowser : UserControl
         InitializeComponent();
         Host.Margin = Multi ? new Thickness(20, 16, 20, 16) : new Thickness(6);
         Table.Activated += row => ShowAsset(row, Window.GetWindow(this));
+        Report.DetailRequested += (report, metric, kind, group) =>
+            ShowTool(new AssetAnalysisWindow(this, report, metric, kind, group).Shell, Window.GetWindow(this));
         SetMode();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
@@ -68,7 +70,14 @@ public partial class AssetBrowser : UserControl
             return;
         }
 
+        RefreshExpiredPrices();
         NotifyStatistics();
+    }
+
+    private void RefreshExpiredPrices()
+    {
+        if (_session != null && !PricingInProgress && !_priceFailed && _pricing?.Market.Expired == true)
+            _ = LoadPricesAsync();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -133,6 +142,7 @@ public partial class AssetBrowser : UserControl
         Cancel(ref _query);
         Cancel(ref _valuation);
         Cancel(ref _session);
+        Report.Clear();
         foreach (var tool in _tools.ToArray())
             if (_tools.Contains(tool)) tool.Close();
         SetWaiting(false);
@@ -229,7 +239,7 @@ public partial class AssetBrowser : UserControl
             await RenderAsync(false);
             token.ThrowIfCancellationRequested();
             SetWaiting(false);
-            if (_typeIds.Length != 0) _ = LoadPricesAsync(force);
+            if (_typeIds.Length != 0) _ = LoadPricesAsync();
 
             await Parallel.ForEachAsync(usable, parallel, async (source, ct) =>
             {
@@ -244,9 +254,8 @@ public partial class AssetBrowser : UserControl
                 SetCatalog(enriched);
                 if (types.Count != _typeIds.Length)
                 {
-                    var extra = types.Keys.Except(_typeIds).ToArray();
                     _typeIds = types.Keys.ToArray();
-                    if (_pricing != null) _ = LoadPricesAsync(force, extra);
+                    if (_pricing != null) _ = LoadPricesAsync();
                 }
                 await RenderAsync(false);
                 token.ThrowIfCancellationRequested();
@@ -311,8 +320,11 @@ public partial class AssetBrowser : UserControl
 
     private void SetMode()
     {
-        var current = _view == AssetView.Summary ? Summary : _view == AssetView.Ships ? Ships : Detail;
-        foreach (var button in new[] { Summary, Detail, Ships })
+        var current = _view switch
+        {
+            AssetView.Summary => Summary, AssetView.Ships => Ships, AssetView.Analysis => Analysis, _ => Detail
+        };
+        foreach (var button in new[] { Summary, Detail, Ships, Analysis })
         {
             button.Appearance = button == current ? ControlAppearance.Secondary : ControlAppearance.Transparent;
             button.FontWeight = button == current ? FontWeights.SemiBold : FontWeights.Normal;
@@ -325,11 +337,14 @@ public partial class AssetBrowser : UserControl
         Search.SetResourceReference(Wpf.Ui.Controls.TextBox.PlaceholderTextProperty, ships ? "Assets.ShipSearch" : "Assets.Search");
         Search.ToolTip = T(ships ? "ShipSearch" : "Search");
         Table.Configure(Multi, _view);
+        if (_view != AssetView.Analysis) Report.Clear();
+        Table.Visibility = Visibility.Visible;
     }
 
     private void ChangeView(object sender, RoutedEventArgs e)
     {
-        var next = sender == Summary ? AssetView.Summary : sender == Ships ? AssetView.Ships : AssetView.Detail;
+        var next = sender == Summary ? AssetView.Summary : sender == Ships ? AssetView.Ships :
+            sender == Analysis ? AssetView.Analysis : AssetView.Detail;
         if (_view == next) return;
         _view = next;
         SetMode();
@@ -393,6 +408,7 @@ public partial class AssetBrowser : UserControl
     private async Task RenderAsync(bool reset, bool debounce = false)
     {
         if (_catalog is not { } catalog || _session == null) return;
+        RefreshExpiredPrices();
         Cancel(ref _query);
         var token = (_query = new()).Token;
         var filter = new AssetFilter(_owners, Search.Text.Trim(), _categories, _places);
@@ -403,7 +419,7 @@ public partial class AssetBrowser : UserControl
             if (debounce) await Task.Delay(200, token);
             var result = await Task.Run(() => view == AssetView.Ships
                 ? ShipInventory.Compute(catalog, filter, pricing, token)
-                : AssetResults.Compute(catalog.Lines, filter, view == AssetView.Summary, pricing, token), token);
+                : AssetResults.Compute(catalog.Lines, filter, view is AssetView.Summary or AssetView.Analysis, pricing, token), token);
             token.ThrowIfCancellationRequested();
             _display = result;
             var available = _sources.Any(s => s.Snapshot != null &&
@@ -414,7 +430,18 @@ public partial class AssetBrowser : UserControl
             Statistics.IsEnabled = available;
             Statistics.SetResourceReference(ForegroundProperty, result.Unknown + result.Historical + result.Missing > 0
                 || pricing?.Market.Failed > 0 ? "SystemFillColorCautionBrush" : "TextFillColorSecondaryBrush");
-            await Table.BindAsync(result.Ships ?? result.Rows, reset);
+            if (view == AssetView.Analysis && available)
+            {
+                Table.Visibility = Visibility.Collapsed;
+                Report.Visibility = Visibility.Visible;
+                await Report.BindAsync(result, reset, token);
+            }
+            else
+            {
+                Report.Clear();
+                Table.Visibility = Visibility.Visible;
+                await Table.BindAsync(result.Ships ?? result.Rows, reset);
+            }
             if (!token.IsCancellationRequested) ResultsChanged?.Invoke();
             if (!token.IsCancellationRequested && !available) Table.Message = T("Unavailable");
         }
@@ -425,6 +452,8 @@ public partial class AssetBrowser : UserControl
             if (!token.IsCancellationRequested)
             {
                 Statistics.IsEnabled = false;
+                Report.Clear();
+                Table.Visibility = Visibility.Visible;
                 Table.Clear(T("LoadFailed"));
             }
         }
@@ -464,9 +493,9 @@ public partial class AssetBrowser : UserControl
     private void Resize(object sender, SizeChangedEventArgs e)
     {
         var width = Host.ActualWidth;
-        foreach (var button in new[] { Summary, Detail, Ships })
+        foreach (var button in new[] { Summary, Detail, Ships, Analysis })
         {
-            if (width < 420) button.Padding = new Thickness(5, 4, 5, 4);
+            if (width < 525) button.Padding = new Thickness(5, 4, 5, 4);
             else button.ClearValue(PaddingProperty);
         }
         QuantityBadge.Visibility = TypeBadge.Visibility = PriceBadge.Visibility =

@@ -1,7 +1,7 @@
 ---
 id: characters/contract
 title: 角色 · 合同
-group: Nav.Characters
+group: Nav.PilotCenter
 page: Views/Pages/Characters/ContractPage.xaml
 tools: [character_contracts]
 aliases: [合同, 契约, 未完成合同, 军团合同, contract, contracts]
@@ -14,7 +14,7 @@ updated: 2026-10-16
 翻看角色的**个人合同**与**军团合同**：谁发布的、什么类型、多少钱、起止在哪、到期没有，按页翻阅，用来清点还没处理的合同。
 
 ## 在哪打开 {#where}
-- 左侧导航「**角色**」→ 点角色卡片进入工作区 → 子页签「**合同**」。
+- 左侧导航「**飞行员中心**」→「**角色**」→ 点角色卡片进入工作区 → 子页签「**合同**」。
 - 页面是「**个人** / **军团**」两个页签，各一张表格 + 底部**分页条**（上一页 / 页码 / 下一页）。
 - 表格列宽超出可视区时，用表格下方 / 外层的滚动条横向查看，右侧列不会被裁掉。
 

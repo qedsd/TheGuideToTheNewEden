@@ -11,6 +11,7 @@
 
     <!--  Menu  -->
     <sys:String x:Key="Nav.Home">Home</sys:String>
+    <sys:String x:Key="Nav.PilotCenter">Pilot Center</sys:String>
     <sys:String x:Key="Nav.Characters">Characters</sys:String>
     <sys:String x:Key="Nav.Business">Business</sys:String>
     <sys:String x:Key="Nav.Market">Market</sys:String>
@@ -4014,6 +4015,38 @@
     <sys:String x:Key="Assets.Detail">Details</sys:String>
     <sys:String x:Key="Assets.Summary">By item</sys:String>
     <sys:String x:Key="Assets.ByShip">By ship</sys:String>
+    <sys:String x:Key="Assets.Analysis">Analysis</sys:String>
+    <sys:String x:Key="Assets.Analysis.Basis">Measure</sys:String>
+    <sys:String x:Key="Assets.Analysis.Rest">Other groups</sys:String>
+    <sys:String x:Key="Assets.Analysis.VolumeMissing">{0:N0} types with unknown volume excluded</sys:String>
+    <sys:String x:Key="Assets.Analysis.TotalVolume">Volume (m³)</sys:String>
+    <sys:String x:Key="Assets.Analysis.Volume">Volume (m³)</sys:String>
+    <sys:String x:Key="Assets.Analysis.Size">Unit size (m³)</sys:String>
+    <sys:String x:Key="Assets.Analysis.VolumeHelp">Quantity × packaged volume, using standard volume if unavailable. Containers and contents count separately. This is not actual space required.</sys:String>
+    <sys:String x:Key="Assets.Analysis.Top">Top 5 types by value</sys:String>
+    <sys:String x:Key="Assets.Analysis.TopHelp">Combined share of the five most valuable item types.</sys:String>
+    <sys:String x:Key="Assets.Analysis.Category">Asset categories</sys:String>
+    <sys:String x:Key="Assets.Analysis.Region">Regions</sys:String>
+    <sys:String x:Key="Assets.Analysis.ShipClass">Ship classes</sys:String>
+    <sys:String x:Key="Assets.Analysis.PriceBand">Unit price bands</sys:String>
+    <sys:String x:Key="Assets.Analysis.Items">Top items</sys:String>
+    <sys:String x:Key="Assets.Analysis.BandBelow">Below {0}</sys:String>
+    <sys:String x:Key="Assets.Analysis.BandAbove">{0} and above</sys:String>
+    <sys:String x:Key="Assets.Analysis.BandMissing">No price</sys:String>
+    <sys:String x:Key="Assets.Analysis.ShowAll">Show all groups</sys:String>
+    <sys:String x:Key="Assets.Analysis.SeeAll">All {0:N0}</sys:String>
+    <sys:String x:Key="Assets.Analysis.NoShips">No matching ships</sys:String>
+    <sys:String x:Key="Assets.Analysis.NeedsPrice">No pricing data yet</sys:String>
+    <sys:String x:Key="Assets.Analysis.RowHint">{0}&#x0a;{1:N0} types · {2:N0} units&#x0a;Value  {3} ISK&#x0a;Volume  {4} m³&#x0a;Density  {5} ISK/m³</sys:String>
+    <sys:String x:Key="Assets.Analysis.Back">Go back</sys:String>
+    <sys:String x:Key="Assets.Analysis.Calculating">Analyzing assets…</sys:String>
+    <sys:String x:Key="Assets.Analysis.QuantityShare">Qty share</sys:String>
+    <sys:String x:Key="Assets.Analysis.ValueShare">Value share</sys:String>
+    <sys:String x:Key="Assets.Analysis.VolumeShare">Vol. share</sys:String>
+    <sys:String x:Key="Assets.Analysis.ValueUnit">ISK</sys:String>
+    <sys:String x:Key="Assets.Analysis.VolumeUnit">m³</sys:String>
+    <sys:String x:Key="Assets.Analysis.QuantityUnit">units</sys:String>
+    <sys:String x:Key="Assets.Analysis.Subtotal">{0:N0} entries  ·  Total {1} {2}</sys:String>
     <sys:String x:Key="Assets.ShipSearch">Ship type, name, onboard item or type ID</sys:String>
     <sys:String x:Key="Assets.ShipCount">Ships</sys:String>
     <sys:String x:Key="Assets.ShipTypes">Ship types</sys:String>
@@ -4058,7 +4091,6 @@
     <sys:String x:Key="Assets.FailedQuotes">{0:N0} order requests failed</sys:String>
     <sys:String x:Key="Assets.Pricing">Loading prices…</sys:String>
     <sys:String x:Key="Assets.Orders">Sell orders</sys:String>
-    <sys:String x:Key="Assets.OrderPages">Order pages</sys:String>
     <sys:String x:Key="Assets.History">Price history</sys:String>
     <sys:String x:Key="Assets.SellTop">Lowest sell</sys:String>
     <sys:String x:Key="Assets.SellTop5">Top 5% sell</sys:String>

@@ -25,7 +25,7 @@ public partial class AssetBrowser
     private void RetryClick(object sender, RoutedEventArgs e) => _ = LoadPricesAsync();
 
     // 单独的任务和取消源。行情晚到时对最新筛选重算，不阻塞资产快照或位置补齐。
-    private async Task LoadPricesAsync(bool force = true, int[]? additional = null)
+    private async Task LoadPricesAsync()
     {
         Cancel(ref _valuation);
         var token = (_valuation = new()).Token;
@@ -58,14 +58,13 @@ public partial class AssetBrowser
             _settingsWindow?.SetPricing(settings);
             UpdateSettingsHint();
             var previous = _pricing?.Market;
-            var market = await Task.Run(() => additional != null && previous != null
-                ? previous.AddTypesAsync(additional, settings, Report, token, force)
-                : AssetMarket.LoadAsync(types, settings, Report, token, force), token);
+            var market = await Task.Run(() => AssetMarket.LoadAsync(types, settings, Report, token, previous), token);
             token.ThrowIfCancellationRequested();
             if (types != _typeIds)
             {
-                var extra = _typeIds.Except(types).ToArray();
-                market = await Task.Run(() => market.AddTypesAsync(extra, settings, Report, token, force), token);
+                // 位置补齐时可能发现当前驾驶的舰型。复用前一批行情，只补新类型。
+                var expanded = _typeIds;
+                market = await Task.Run(() => AssetMarket.LoadAsync(expanded, settings, Report, token, market), token);
                 token.ThrowIfCancellationRequested();
             }
             _pricing = new(market, _settings);

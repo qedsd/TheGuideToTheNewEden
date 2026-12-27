@@ -18,6 +18,7 @@
 
     <!--  菜单  -->
     <sys:String x:Key="Nav.Home">主页</sys:String>
+    <sys:String x:Key="Nav.PilotCenter">飞行员中心</sys:String>
     <sys:String x:Key="Nav.Characters">角色</sys:String>
     <sys:String x:Key="Nav.Business">商业</sys:String>
     <sys:String x:Key="Nav.Market">市场</sys:String>
@@ -4032,6 +4033,38 @@
     <sys:String x:Key="Assets.Detail">资产明细</sys:String>
     <sys:String x:Key="Assets.Summary">按物品汇总</sys:String>
     <sys:String x:Key="Assets.ByShip">按舰船统计</sys:String>
+    <sys:String x:Key="Assets.Analysis">资产分析</sys:String>
+    <sys:String x:Key="Assets.Analysis.Basis">分布依据</sys:String>
+    <sys:String x:Key="Assets.Analysis.Rest">其余分组</sys:String>
+    <sys:String x:Key="Assets.Analysis.VolumeMissing">{0:N0} 种物品缺少体积，未计入总体积</sys:String>
+    <sys:String x:Key="Assets.Analysis.TotalVolume">参考体积 (m³)</sys:String>
+    <sys:String x:Key="Assets.Analysis.Volume">体积 (m³)</sys:String>
+    <sys:String x:Key="Assets.Analysis.Size">单件体积 (m³)</sys:String>
+    <sys:String x:Key="Assets.Analysis.VolumeHelp">数量 × 打包体积，缺少打包体积时沿用数据库体积。容器和内容物各计一次，不能直接作为装船所需空间。</sys:String>
+    <sys:String x:Key="Assets.Analysis.Top">前五种物品估值占比</sys:String>
+    <sys:String x:Key="Assets.Analysis.TopHelp">按物品总估值排名，前五种物品占全部估值的比例。</sys:String>
+    <sys:String x:Key="Assets.Analysis.Category">物品类别</sys:String>
+    <sys:String x:Key="Assets.Analysis.Region">地域分布</sys:String>
+    <sys:String x:Key="Assets.Analysis.ShipClass">船型分布</sys:String>
+    <sys:String x:Key="Assets.Analysis.PriceBand">单价分布</sys:String>
+    <sys:String x:Key="Assets.Analysis.Items">物品排行</sys:String>
+    <sys:String x:Key="Assets.Analysis.BandBelow">低于 {0}</sys:String>
+    <sys:String x:Key="Assets.Analysis.BandAbove">{0} 及以上</sys:String>
+    <sys:String x:Key="Assets.Analysis.BandMissing">无有效单价</sys:String>
+    <sys:String x:Key="Assets.Analysis.ShowAll">查看全部分组</sys:String>
+    <sys:String x:Key="Assets.Analysis.SeeAll">全部 {0:N0} 项</sys:String>
+    <sys:String x:Key="Assets.Analysis.NoShips">筛选范围内没有舰船</sys:String>
+    <sys:String x:Key="Assets.Analysis.NeedsPrice">暂无估价数据</sys:String>
+    <sys:String x:Key="Assets.Analysis.RowHint">{0}&#x0a;{1:N0} 种物品 · {2:N0} 件&#x0a;总估值  {3} ISK&#x0a;参考体积  {4} m³&#x0a;单位体积价值  {5} ISK/m³</sys:String>
+    <sys:String x:Key="Assets.Analysis.Back">返回上一级</sys:String>
+    <sys:String x:Key="Assets.Analysis.Calculating">正在分析资产…</sys:String>
+    <sys:String x:Key="Assets.Analysis.QuantityShare">数量占比</sys:String>
+    <sys:String x:Key="Assets.Analysis.ValueShare">估值占比</sys:String>
+    <sys:String x:Key="Assets.Analysis.VolumeShare">体积占比</sys:String>
+    <sys:String x:Key="Assets.Analysis.ValueUnit">ISK</sys:String>
+    <sys:String x:Key="Assets.Analysis.VolumeUnit">m³</sys:String>
+    <sys:String x:Key="Assets.Analysis.QuantityUnit">件</sys:String>
+    <sys:String x:Key="Assets.Analysis.Subtotal">{0:N0} 项  ·  合计 {1} {2}</sys:String>
     <sys:String x:Key="Assets.ShipSearch">搜索舰型、舰名、船上物品或类型 ID</sys:String>
     <sys:String x:Key="Assets.ShipCount">舰船数量</sys:String>
     <sys:String x:Key="Assets.ShipTypes">舰船类型数</sys:String>
@@ -4076,7 +4109,6 @@
     <sys:String x:Key="Assets.FailedQuotes">{0:N0} 种卖单请求失败</sys:String>
     <sys:String x:Key="Assets.Pricing">正在加载估值…</sys:String>
     <sys:String x:Key="Assets.Orders">卖单</sys:String>
-    <sys:String x:Key="Assets.OrderPages">卖单页</sys:String>
     <sys:String x:Key="Assets.History">历史行情</sys:String>
     <sys:String x:Key="Assets.SellTop">卖单最低价</sys:String>
     <sys:String x:Key="Assets.SellTop5">卖单前 5% 均价</sys:String>

@@ -1,5 +1,4 @@
 using System.IO;
-using EVEStandard.Enumerations;
 using EVEStandard.Models;
 using Newtonsoft.Json;
 using TheGuideToTheNewEden.Core;
@@ -22,13 +21,14 @@ namespace TheGuideToTheNewEden.WPF.Services.Business;
 /// 缓存（TTL 取市场设置）：
 /// <list type="bullet">
 ///   <item><c>Configs/RegionOrders/{regionId}.json</c>：整星域订单（仅星域接口结果，不含建筑合并结果）；</item>
+///   <item><c>Configs/RegionOrders/{regionId}/{typeId}.json</c>：单物品完整买卖单，与整星域快照分开保存；</item>
 ///   <item><c>Configs/StructureOrders/{structureId}.json</c>：单个建筑的全量订单；</item>
 ///   <item><c>Configs/HistoryOrders/{regionId}/{typeId}.json</c>：单物品历史统计。</item>
 /// </list>
 /// 约定：分页取数统一走 <see cref="FetchOrderPagesAsync"/>（第 1 页取总页数，其余页并发拉取）；
 /// 缓存读写统一走 <see cref="ReadJsonFileAsync{T}"/> / <see cref="WriteJsonFileAsync{T}"/> / 新鲜度判断。
 /// </summary>
-public sealed class MarketOrderService
+public sealed partial class MarketOrderService
 {
     /// <summary>默认市场星域：伏尔戈（The Forge）。</summary>
     public const int DefaultMarketRegion = 10000002;
@@ -40,29 +40,25 @@ public sealed class MarketOrderService
 
     private static MarketOrderService? _current;
 
-    public static MarketOrderService Current => _current ??= new MarketOrderService();
+    public static MarketOrderService Current => _current is { } current && current._server == GameServerSelectorService.Value
+        ? current : _current = new MarketOrderService();
 
+    private readonly GameServerType _server = GameServerSelectorService.Value;
     private readonly EVEStandard.EVEStandardAPI _esiClient;
 
     internal MarketOrderService(EVEStandard.EVEStandardAPI client) => _esiClient = client;
 
-    public MarketOrderService()
-    {
-        var dataSource = GameServerSelectorService.Value == GameServerType.Tranquility
-            ? DataSource.Tranquility
-            : DataSource.Serenity;
-        _esiClient = new EVEStandard.EVEStandardAPI(
-            "TheGuideToTheNewEden",
-            dataSource,
-            CompatibilityDate.v2025_12_16,
-            TimeSpan.FromSeconds(30));
-    }
+    public MarketOrderService() : this(Core.Services.ESIService.GetDefaultESI()) { }
+
+    // 默认服沿用原有目录，其他服务器独立存放。市场设置的清理操作仍覆盖所有子目录。
+    private string ServerFolder(string folder) => _server == GameServerType.Tranquility
+        ? folder : Path.Combine(folder, _server.ToString());
 
     /// <summary>订单缓存有效期（分钟）。</summary>
-    private static int OrderDuration => Math.Max(1, MarketOrderSettingService.OrderDurationValue);
+    internal static int OrderDuration => Math.Max(1, MarketOrderSettingService.OrderDurationValue);
 
     /// <summary>历史统计缓存有效期（分钟）。</summary>
-    private static int HistoryDuration => Math.Max(1, MarketOrderSettingService.HistoryDurationValue);
+    internal static int HistoryDuration => Math.Max(1, MarketOrderSettingService.HistoryDurationValue);
 
     /// <summary>批量拉取历史时的并发线程数（至少 1）。</summary>
     private static int MaxThread => Math.Max(1, MarketOrderSettingService.ThreadValue);
@@ -89,9 +85,8 @@ public sealed class MarketOrderService
         regionId = NormalizeRegion(typeId, regionId);
         try
         {
-            var orders = await FetchOrderPagesAsync(
-                page => ListRegionOrdersPageAsync(regionId, typeId, page),
-                cancellationToken);
+            // 市场详情保持主动取最新订单，并在附加显示信息之前回写共享缓存。
+            var orders = (await FetchTypeOrdersAsync(regionId, typeId, cancellationToken))?.Orders;
 
             if (orders is { Count: > 0 })
             {
@@ -107,17 +102,6 @@ public sealed class MarketOrderService
         }
     }
 
-    // 资产只需卖单，不为市场每一行再次查询物品、空间站或玩家建筑。
-    internal Task<List<MarketOrder>?> GetSellOrdersAsync(MarketLocation market, int? typeId,
-        HashSet<int> wanted, CancellationToken token, Action<int, int>? progress = null)
-    {
-        long region = typeId.HasValue ? NormalizeRegion(typeId.Value, market.RegionId) : market.RegionId;
-        return FetchOrderPagesAsync(
-            page => ListRegionOrdersPageAsync(region, typeId, page), token, progress,
-            order => !order.IsBuyOrder && wanted.Contains((int)order.TypeId) &&
-                (market.Type != MarketLocationType.SolarSystem || order.SystemId == market.SolarSystemId));
-    }
-
     /// <summary>获取某建筑（结构）内指定物品的订单（内部拉全量后按 TypeId 过滤）。</summary>
     public async Task<List<MarketOrder>?> GetStructureTypeOrdersAsync(long structureId, long invTypeId, CancellationToken cancellationToken = default)
     {
@@ -131,22 +115,26 @@ public sealed class MarketOrderService
     /// 结果按 <c>Configs/StructureOrders/{structureId}.json</c> 缓存（TTL 同订单设置）。
     /// </summary>
     public async Task<List<MarketOrder>?> GetStructureOrdersAsync(long structureId, CancellationToken cancellationToken = default, bool enrich = true)
+        => (await GetStructureBookAsync(structureId, cancellationToken, enrich))?.Orders;
+
+    private async Task<OrderBook?> GetStructureBookAsync(long structureId, CancellationToken cancellationToken, bool enrich)
     {
         try
         {
             var structure = StructureService.GetStructure(structureId);
-            var filePath = Path.Combine(MarketOrderSettingService.StructureOrderFolder, $"{structureId}.json");
+            var filePath = Path.Combine(ServerFolder(MarketOrderSettingService.StructureOrderFolder), $"{structureId}.json");
             List<MarketOrder>? orders = null;
+            DateTime updated;
 
             // 建筑缓存按文件内 UpdateTime 判 TTL（与 WinUI 版写入的字段兼容）
             var cached = await ReadJsonFileAsync<StructureOrderCache>(filePath);
-            if (cached is { Orders.Count: > 0 } && IsRecent(cached.UpdateTime, OrderDuration))
+            if (cached is { Orders: not null } && cached.StructureId == structureId && IsRecent(cached.UpdateTime, OrderDuration))
             {
                 orders = cached.Orders;
-                RefreshRemainTime(orders);
+                updated = cached.UpdateTime.ToUniversalTime();
+                if (enrich) RefreshRemainTime(orders);
             }
-
-            if (orders is null)
+            else
             {
                 var character = (structure is { CharacterId: > 0 } ? CharacterStore.Get(structure.CharacterId) : null)
                     ?? await CharacterStore.GetDefaultAsync();
@@ -179,20 +167,17 @@ public sealed class MarketOrderService
                     }
                 }
 
-                // 失败（空响应）时不写缓存，避免留下一个空文件
-                if (orders.Count > 0)
+                updated = DateTime.UtcNow;
+                await WriteJsonFileAsync(filePath, new StructureOrderCache
                 {
-                    await WriteJsonFileAsync(filePath, new StructureOrderCache
-                    {
-                        StructureId = structureId,
-                        UpdateTime = DateTime.Now,
-                        Orders = orders,
-                    });
-                }
+                    StructureId = structureId,
+                    UpdateTime = updated.ToLocalTime(),
+                    Orders = orders,
+                });
             }
 
             if (enrich) await EnrichOrdersAsync(orders, cancellationToken);
-            return orders;
+            return new OrderBook(orders, updated);
         }
         catch (Exception ex)
         {
@@ -246,23 +231,32 @@ public sealed class MarketOrderService
     //  二、整星域订单（缓存 + 建筑合并）
     // ==================================================================
 
+    private string RegionFile(long regionId) =>
+        Path.Combine(ServerFolder(MarketOrderSettingService.RegionOrderFolder), $"{regionId}.json");
+
+    // 商业和资产共用原始快照。先检查时间，过期的整星域文件可能有数百 MB。
+    private async Task<OrderBook?> ReadRegionCacheAsync(long regionId, DateTime updated)
+    {
+        if (!IsRecent(updated, OrderDuration)) return null;
+        var cached = await ReadJsonFileAsync<RegionOrderCache>(RegionFile(regionId));
+        return cached is { Orders.Count: > 0 } && cached.RegionId == regionId
+            ? new OrderBook(cached.Orders, updated) : null;
+    }
+
     /// <summary>
     /// 获取某星域内的<b>全部</b>物品订单（<c>typeId == null</c> 的星域接口），命中
     /// <c>Configs/RegionOrders/{regionId}.json</c> 且未过期时直接读缓存。缓存只存星域接口结果，
     /// 不含建筑合并结果（合并由调用方按需进行）。
     /// </summary>
-    private async Task<List<MarketOrder>?> GetCachedRegionOrdersAsync(long regionId, bool skipStructure, CancellationToken cancellationToken, Action<int, int>? pageCallback)
+    private async Task<List<MarketOrder>?> GetCachedRegionOrdersAsync(long regionId, bool skipStructure, CancellationToken cancellationToken,
+        Action<int, int>? pageCallback)
     {
         try
         {
-            var filePath = Path.Combine(MarketOrderSettingService.RegionOrderFolder, $"{regionId}.json");
-            List<MarketOrder>? orders = null;
-
-            // 先判文件新鲜度再反序列化：整星域缓存可达百 MB，过期文件不必读进内存
-            if (IsFileRecent(filePath, OrderDuration)
-                && await ReadJsonFileAsync<RegionOrderCache>(filePath) is { Orders.Count: > 0 } cached)
+            var filePath = RegionFile(regionId);
+            var orders = (await ReadRegionCacheAsync(regionId, File.GetLastWriteTimeUtc(filePath)))?.Orders;
+            if (orders != null)
             {
-                orders = cached.Orders;
                 RefreshRemainTime(orders);
             }
             else
@@ -332,8 +326,8 @@ public sealed class MarketOrderService
     /// 获取某星域指定物品的历史统计。命中 <c>Configs/HistoryOrders/{regionId}/{typeId}.json</c>
     /// 且未超过有效期时直接读缓存，否则请求 ESI 并回写。<paramref name="forceRefresh"/> 为 true 时跳过读缓存。
     /// </summary>
-    public Task<List<MarketRegionHistory>?> GetHistoryAsync(int typeId, int regionId, bool forceRefresh = false)
-        => GetHistoryInternalAsync(typeId, regionId, forceRefresh, logErrors: true);
+    public async Task<List<MarketRegionHistory>?> GetHistoryAsync(int typeId, int regionId, bool forceRefresh = false)
+        => (await GetHistoryInternalAsync(typeId, regionId, forceRefresh, logErrors: true))?.History;
 
     /// <summary>
     /// 多线程批量获取历史统计。返回 <c>typeId → 统计</c>；无历史或失败的物品不在结果中。
@@ -351,7 +345,7 @@ public sealed class MarketOrderService
         var done = 0;
         var results = await Core.Helpers.ThreadHelper.RunAsync(ids, MaxThread, async id =>
         {
-            var raw = await GetHistoryInternalAsync(id, regionId, forceRefresh: false, logErrors: false);
+            var raw = (await GetHistoryInternalAsync(id, regionId, forceRefresh: false, logErrors: false))?.History;
             var finished = Interlocked.Increment(ref done);
             progress?.Invoke(finished, total);
             return (Id: id, Data: raw is { Count: > 0 } ? raw.Select(p => new Statistic(p, id)).ToList() : null);
@@ -370,18 +364,20 @@ public sealed class MarketOrderService
     }
 
     /// <summary>单个物品历史统计的取数实现（缓存 + ESI），供公开版与批量版共用。</summary>
-    private async Task<List<MarketRegionHistory>?> GetHistoryInternalAsync(int typeId, int regionId, bool forceRefresh, bool logErrors)
+    private async Task<(List<MarketRegionHistory> History, DateTime UpdatedUtc)?> GetHistoryInternalAsync(
+        int typeId, int regionId, bool forceRefresh, bool logErrors)
     {
         try
         {
             regionId = (int)NormalizeRegion(typeId, regionId);
-            var folder = Path.Combine(MarketOrderSettingService.HistoryOrderFolder, regionId.ToString());
+            var folder = Path.Combine(ServerFolder(MarketOrderSettingService.HistoryOrderFolder), regionId.ToString());
             var localFile = Path.Combine(folder, $"{typeId}.json");
 
-            if (!forceRefresh && IsFileRecent(localFile, HistoryDuration)
-                && await ReadJsonFileAsync<List<MarketRegionHistory>>(localFile) is { Count: > 0 } cached)
+            var updated = File.GetLastWriteTimeUtc(localFile);
+            if (!forceRefresh && IsRecent(updated, HistoryDuration)
+                && await ReadJsonFileAsync<List<MarketRegionHistory>>(localFile) is { } cached)
             {
-                return cached;
+                return (cached, updated);
             }
 
             var resp = await _esiClient.Market.ListHistoricalMarketStatisticsInRegionAsync(regionId, typeId);
@@ -390,8 +386,9 @@ public sealed class MarketOrderService
                 return null;
             }
 
+            updated = DateTime.UtcNow;
             await WriteJsonFileAsync(localFile, resp.Model);
-            return resp.Model;
+            return (resp.Model, updated);
         }
         catch (Exception ex)
         {
@@ -420,12 +417,8 @@ public sealed class MarketOrderService
     private static async Task<List<MarketOrder>?> FetchOrderPagesAsync(
         Func<int, Task<(List<EsiMarketOrder>? Model, int MaxPages)>> fetchPage,
         CancellationToken cancellationToken,
-        Action<int, int>? pageCallback = null,
-        Func<EsiMarketOrder, bool>? filter = null)
+        Action<int, int>? pageCallback = null)
     {
-        IEnumerable<MarketOrder> ConvertOrders(List<EsiMarketOrder> page)
-            => (filter == null ? page.AsEnumerable() : page.Where(filter)).Select(p => new MarketOrder(p));
-
         try
         {
             if (cancellationToken.IsCancellationRequested)
@@ -444,12 +437,10 @@ public sealed class MarketOrderService
             pageCallback?.Invoke(1, maxPages);
             if (firstPage.Count == 0 || maxPages <= 1)
             {
-                return ConvertOrders(firstPage).ToList();
+                return firstPage.Select(p => new MarketOrder(p)).ToList();
             }
 
             var pages = new List<EsiMarketOrder>?[maxPages];
-            // 全星域资产估值时逐页去掉买单和无关类型，避免在内存保留整本订单。
-            if (filter != null) firstPage.RemoveAll(o => !filter(o));
             pages[0] = firstPage;
 
             var completed = 1;
@@ -469,7 +460,6 @@ public sealed class MarketOrderService
                     return;
                 }
 
-                if (filter != null) model.RemoveAll(o => !filter(o));
                 pages[page - 1] = model;
                 pageCallback?.Invoke(Interlocked.Increment(ref completed), maxPages);
             });
@@ -567,24 +557,8 @@ public sealed class MarketOrderService
         }
     }
 
-    /// <summary>缓存文件是否仍在有效期内（按文件最后写入时间）。</summary>
-    private static bool IsFileRecent(string path, int ttlMinutes)
-    {
-        try
-        {
-            return File.Exists(path)
-                && (DateTime.Now - new FileInfo(path).LastWriteTime).TotalMinutes < ttlMinutes;
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex);
-            return false;
-        }
-    }
-
-    /// <summary>时间戳是否仍在有效期内（用于缓存文件内记录的更新时间的场景）。</summary>
-    private static bool IsRecent(DateTime timestamp, int ttlMinutes)
-        => (DateTime.Now - timestamp).TotalMinutes < ttlMinutes;
+    internal static bool IsRecent(DateTime timestamp, int ttlMinutes)
+        => timestamp > DateTime.FromFileTimeUtc(0) && (DateTime.UtcNow - timestamp.ToUniversalTime()).TotalMinutes < ttlMinutes;
 
     /// <summary>读取 JSON 缓存文件；文件不存在或解析失败返回 null。</summary>
     private static async Task<T?> ReadJsonFileAsync<T>(string path) where T : class
@@ -596,7 +570,13 @@ public sealed class MarketOrderService
 
         try
         {
-            return await Task.Run(() => JsonConvert.DeserializeObject<T>(File.ReadAllText(path)));
+            return await Task.Run(() =>
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                using var reader = new StreamReader(stream);
+                using var json = new JsonTextReader(reader);
+                return JsonSerializer.CreateDefault().Deserialize<T>(json);
+            });
         }
         catch (Exception ex)
         {
@@ -618,7 +598,19 @@ public sealed class MarketOrderService
                     Directory.CreateDirectory(folder);
                 }
 
-                File.WriteAllText(path, JsonConvert.SerializeObject(value));
+                // 整星域快照可能很大，流式写入并一次性替换，避免其他页面读到半个文件。
+                var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    using (var writer = new StreamWriter(temp))
+                    using (var json = new JsonTextWriter(writer))
+                        JsonSerializer.CreateDefault().Serialize(json, value);
+                    File.Move(temp, path, overwrite: true);
+                }
+                finally
+                {
+                    File.Delete(temp);
+                }
             });
         }
         catch (Exception ex)

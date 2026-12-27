@@ -1,7 +1,7 @@
 ---
 id: characters
 title: 角色
-group: Nav.Characters
+group: Nav.PilotCenter
 page: Views/Pages/Characters/CharactersShellPage.xaml + Views/Pages/Characters/CharacterCardsPage.xaml + Views/Pages/Characters/CharacterWorkspacePage.xaml
 tools: [character_list, character_location, character_navigate]
 aliases: [角色, 添加角色, 登录角色, 角色卡片, 角色列表, 列表视图, 卡片视图, 切换视图, 移除角色, 授权, 国服, 欧服, characters, add character, login, auth, cards, list view]
@@ -12,10 +12,10 @@ children: [characters/overview, characters/skills, characters/clone, characters/
 # 角色
 
 ## 一句话 {#tldr}
-用 EVE 账号**授权**登录角色，在一张「**全部角色**」页上（卡片或紧凑列表可切换）汇总各角色的技能点 / 资产 / 忠诚点与训练进度，再逐个角色打开**工作区**（左栏身份资产、技能队列、ZKB 战绩 + 右侧七个子页）。
+用 EVE 账号**授权**登录角色，在一张「**全部角色**」页上（卡片或紧凑列表可切换）汇总各角色的技能点 / 资产 / 忠诚点与训练进度，再逐个角色打开**工作区**（左栏身份资产、技能队列、ZKB 战绩 + 右侧八个子页）。
 
 ## 在哪打开 {#where}
-- 左侧导航「**角色**」。
+- 左侧导航「**飞行员中心**」→「**角色**」。
 - 顶部是标签栏：第一个标签固定为「**全部角色**」（不可关闭），每个已打开的角色一个标签；标签内容常驻，来回切换不丢状态。
 - 「全部角色」标签就是**角色页**（页内不再重复大标题，左侧导航已高亮「角色」）：
   - 顶部是汇总卡（**角色数 / 总技能点 / 总资产 / 忠诚点**）。
@@ -26,7 +26,7 @@ children: [characters/overview, characters/skills, characters/clone, characters/
   - 选过的视图会记住，下次打开仍是上次的形态。
   - 添加角色的入口只有工具栏的「添加角色」按钮（卡片/列表末尾不再放占位卡）；空态里是「登录 EVE 账号」，两者是同一套授权流程。
 - 一个角色都没有时：汇总卡与角色列表都不显示，只显示引导「**还没有登录任何角色**」「登录 EVE 账号后即可查看技能、钱包与各类数据。」与「**登录 EVE 账号**」按钮。
-- 角色标签就是**工作区**：左栏自上而下是身份/资产卡、技能队列卡、**ZKB** 战绩卡（取到数据才显示该卡）；左栏右上角与右侧子页区右上角各有一个刷新按钮。右侧七个子页签：**总览 / 技能 / 克隆 / 钱包 / 邮件 / 合同 / 工业**。
+- 角色标签就是**工作区**：左栏自上而下是身份/资产卡、技能队列卡、**ZKB** 战绩卡（取到数据才显示该卡）；左栏右上角与右侧子页区右上角各有一个刷新按钮。右侧依次为**总览 / 技能 / 克隆 / 钱包 / 邮件 / 合同 / 工业 / 资产**。要合并查看多个角色的物品，请打开「飞行员中心 → [资产](industry/assets)」。
 
 ## 前置条件 {#prereq}
 - 角色数据全部靠**授权**读取：某个服务器下没添加过角色，角色页就只会是空态。

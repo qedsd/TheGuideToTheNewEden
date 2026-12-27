@@ -1,7 +1,7 @@
 ---
 id: characters/industry
 title: 角色 · 工业
-group: Nav.Characters
+group: Nav.PilotCenter
 page: Views/Pages/Characters/IndustryPage.xaml
 tools: [character_industry]
 aliases: [工业, 制造, 研发, 蓝图, 生产线, 项目, industry, manufacturing, blueprint, job]
@@ -14,7 +14,7 @@ updated: 2026-10-16
 看这个角色**正在跑的工业任务**：什么蓝图、产出什么、还剩多久完成、在哪个设施，用来安排取货和排下一批活。
 
 ## 在哪打开 {#where}
-- 左侧导航「**角色**」→ 点角色卡片进入工作区 → 子页签「**工业**」。
+- 左侧导航「**飞行员中心**」→「**角色**」→ 点角色卡片进入工作区 → 子页签「**工业**」。
 - 页面是一张单表格（没有页签、没有分页），列宽超出可视区时用表格下方 / 外层的滚动条横向查看。
 
 ## 前置条件 {#prereq}

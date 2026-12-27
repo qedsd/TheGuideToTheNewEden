@@ -1,7 +1,7 @@
 ---
 id: characters/overview
 title: 角色 · 总览
-group: Nav.Characters
+group: Nav.PilotCenter
 page: Views/Pages/Characters/OverviewPage.xaml
 tools: [character_overview, character_navigate]
 aliases: [总览, 角色信息, 军团, 联盟, 在线, 技能队列, overview, corporation, alliance, online]
@@ -14,7 +14,7 @@ updated: 2026-10-16
 在角色工作区里速览这个角色"现在怎么样"：军团与联盟、当前舰船与所在地点、在线状态与最近上线，以及技能队列还要练多久。
 
 ## 在哪打开 {#where}
-- 左侧导航「**角色**」→ 点角色卡片进入工作区 → 右侧子页签「**总览**」（七个子页的第一个，默认打开）。
+- 左侧导航「**飞行员中心**」→「**角色**」→ 点角色卡片进入工作区 → 右侧子页签「**总览**」（默认打开）。
 - 页面是一列**信息卡片**，占满整个内容区宽度，自上而下：军团、联盟、舰船与地点、在线状态、技能队列。
 
 ## 前置条件 {#prereq}

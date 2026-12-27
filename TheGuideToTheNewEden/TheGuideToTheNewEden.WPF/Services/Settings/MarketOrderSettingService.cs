@@ -10,6 +10,9 @@ public static class MarketOrderSettingService
     private const string ThreadKey = "Thread";
     private const string ScalperSikpStructureKey = "ScalperSikpStructure";
     private const string MarketSikpStructureKey = "MarketSikpStructure";
+    private static int _cacheVersion;
+    internal static int CacheVersion => Volatile.Read(ref _cacheVersion);
+    internal static void InvalidateCache() => Interlocked.Increment(ref _cacheVersion);
 
     public static int OrderDurationValue
     {

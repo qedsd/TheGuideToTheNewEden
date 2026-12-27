@@ -1,7 +1,7 @@
 ---
 id: characters/clone
 title: 角色 · 克隆
-group: Nav.Characters
+group: Nav.PilotCenter
 page: Views/Pages/Characters/ClonePage.xaml
 tools: []
 aliases: [克隆, 克隆体, 脑插, 植入体, 远克, 基地, clone, implant, jump clone]
@@ -14,7 +14,7 @@ updated: 2026-10-16
 看这个角色的克隆状态：基地在哪个空间站、上次变更与上次远克的时间、一共有几个克隆，以及当前激活克隆与每个跳跃克隆里装了哪些脑插。
 
 ## 在哪打开 {#where}
-- 左侧导航「**角色**」→ 点角色卡片进入工作区 → 子页签「**克隆**」。
+- 左侧导航「**飞行员中心**」→「**角色**」→ 点角色卡片进入工作区 → 子页签「**克隆**」。
 - 页面自上而下：一张**汇总卡**（基地 / 上一次变更 / 克隆数量 / 上一次远克 四格）、「**当前激活克隆**」卡、**跳跃克隆**列表（每个克隆一个折叠块）。
 
 ## 前置条件 {#prereq}

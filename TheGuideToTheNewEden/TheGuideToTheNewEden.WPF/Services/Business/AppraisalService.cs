@@ -4,9 +4,7 @@ using System.IO;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
 using System.Windows.Media.Imaging;
-using TheGuideToTheNewEden.Core.Helpers;
 using TheGuideToTheNewEden.Core.Models.Market;
-using TheGuideToTheNewEden.WPF.Services.Settings;
 using MarketOrder = TheGuideToTheNewEden.Core.Models.Market.Order;
 using Statistic = TheGuideToTheNewEden.Core.Models.Market.Statistic;
 
@@ -131,8 +129,6 @@ public sealed class AppraisalResult
 /// </summary>
 public static class AppraisalService
 {
-    private static int MaxThread => Math.Max(1, MarketOrderSettingService.ThreadValue);
-
     /// <summary>
     /// 执行估价。<paramref name="progress"/> 为行情获取进度 (已完成数, 总数)。
     /// 输入里没有任何可解析的物品名时返回 null。
@@ -196,7 +192,14 @@ public static class AppraisalService
         var structureOrdersFailed = false;
         if (needOrders)
         {
-            (ordersByType, structureOrdersFailed) = await FetchOrdersAsync(location, amounts, cancellationToken, progress);
+            try
+            {
+                var books = await Task.Run(() => MarketOrderService.Current.GetValuationOrdersAsync(
+                    location, typeIds, sellOnly: false, cancellationToken, progress), cancellationToken);
+                ordersByType = books.ToDictionary(pair => pair.Key, pair => pair.Value.Orders);
+                structureOrdersFailed = location.Type == MarketLocationType.Structure && books.Count == 0;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return null; }
         }
 
         if (cancellationToken.IsCancellationRequested)
@@ -271,71 +274,11 @@ public static class AppraisalService
         location.RegionId = structure is { RegionId: > 0 } ? structure.RegionId : system?.RegionID ?? 0;
     }
 
-    /// <summary>
-    /// 按价格来源取订单，返回 <c>(typeId → 订单, 建筑取数失败)</c>（字典只含估价清单里出现的类型）：
-    /// <list type="bullet">
-    ///   <item>星域：按类型并发取星域订单（与市场页同口径）；</item>
-    ///   <item>星系：按类型并发取星域订单后按星系过滤（每物品仍只需该物品的星域页，不必整星域全量）；</item>
-    ///   <item>建筑：整建筑全量拉一次（<see cref="MarketOrderService.GetStructureOrdersAsync"/>，按 TTL 缓存、需角色授权）后按类型分组；
-    ///     拉取失败（无权限等）返回 <c>Failed = true</c>，与"该建筑确实没有这些物品的订单"区分开。</item>
-    /// </list>
-    /// </summary>
-    private static async Task<(Dictionary<int, List<MarketOrder>> Orders, bool Failed)> FetchOrdersAsync(
-        MarketLocation location,
-        Dictionary<int, double> amounts,
-        CancellationToken cancellationToken,
-        Action<int, int>? progress)
-    {
-        var ordersByType = new Dictionary<int, List<MarketOrder>>();
-        if (location.Type == MarketLocationType.Structure)
-        {
-            // 整建筑全量一次（并发按类型逐个调用会同时击穿缓存、重复拉取）
-            var structureOrders = await MarketOrderService.Current.GetStructureOrdersAsync(location.Id, cancellationToken);
-            if (structureOrders is null)
-            {
-                return (ordersByType, true);
-            }
-
-            foreach (var group in structureOrders.GroupBy(p => (int)p.TypeId))
-            {
-                if (amounts.ContainsKey(group.Key))
-                {
-                    ordersByType[group.Key] = group.ToList();
-                }
-            }
-
-            return (ordersByType, false);
-        }
-
-        var isSolarSystem = location.Type == MarketLocationType.SolarSystem;
-        var done = 0;
-        var pairs = await ThreadHelper.RunAsync(amounts.Keys.ToList(), MaxThread, async typeId =>
-        {
-            var orders = await MarketOrderService.Current.GetRegionOrdersAsync(typeId, location.RegionId, cancellationToken);
-            if (isSolarSystem && orders is { Count: > 0 })
-            {
-                orders = orders.Where(p => p.SystemId == location.SolarSystemId).ToList();
-            }
-
-            var finished = Interlocked.Increment(ref done);
-            progress?.Invoke(finished, amounts.Count);
-            return (typeId, orders);
-        }, cancellationToken);
-        foreach (var (typeId, orders) in pairs)
-        {
-            if (orders is { Count: > 0 })
-            {
-                ordersByType[typeId] = orders;
-            }
-        }
-
-        return (ordersByType, false);
-    }
-
     /// <summary>商业估价和资产共用卖出单价。数量必须是筛选后同一 TypeID 的总量。</summary>
-    internal static double SellUnitPrice(List<MarketOrder>? orders, List<Statistic>? history, AppraisalSetting setting, long amount)
+    internal static double SellUnitPrice(List<MarketOrder>? orders, List<Statistic>? history, AppraisalSetting setting, long amount,
+        bool sortedSellOrders = false)
         => CalUnitPrice(orders, history, setting.SellPriceType, setting.SellPercent,
-            Math.Max(1, setting.HistoryDay) + 2, setting.RemoveExtremum, amount);
+            Math.Max(1, setting.HistoryDay) + 2, setting.RemoveExtremum, amount, sortedSellOrders);
 
     /// <summary>按估价口径计算单价；订单口径算不出时回落历史均价。</summary>
     private static double CalUnitPrice(
@@ -345,7 +288,8 @@ public static class AppraisalService
         double percent,
         int historyDay,
         bool removeExtremum,
-        long amount)
+        long amount,
+        bool sortedSellOrders = false)
     {
         double price;
         if (IsOrderType(priceType))
@@ -353,7 +297,7 @@ public static class AppraisalService
             var isBuy = priceType is ScalperSetting.PriceType.BuyTop
                 or ScalperSetting.PriceType.BuyTop5
                 or ScalperSetting.PriceType.BuyAvailable;
-            price = CalOrderPrice(orders, isBuy, priceType, amount);
+            price = CalOrderPrice(orders, isBuy, priceType, amount, sortedSellOrders);
             if (price <= 0)
             {
                 price = CalHistoryPrice(history, ScalperSetting.PriceType.HistoryAverage, historyDay, removeExtremum);
@@ -368,7 +312,7 @@ public static class AppraisalService
     }
 
     /// <summary>订单口径：最低卖价/最高买价、前 5% 均价、按数量逐档吃单均价（与倒货一致）。</summary>
-    private static double CalOrderPrice(List<MarketOrder>? orders, bool isBuy, ScalperSetting.PriceType priceType, long amount)
+    private static double CalOrderPrice(List<MarketOrder>? orders, bool isBuy, ScalperSetting.PriceType priceType, long amount, bool sortedSellOrders)
     {
         if (orders is not { Count: > 0 })
         {
@@ -376,7 +320,7 @@ public static class AppraisalService
         }
 
         // 卖单价升序（最低在前）、买单价降序（最高在前）
-        var sorted = orders.Where(p => p.IsBuyOrder == isBuy)
+        var sorted = sortedSellOrders && !isBuy ? orders : orders.Where(p => p.IsBuyOrder == isBuy)
             .OrderByDescending(p => isBuy ? p.Price : -p.Price)
             .ToList();
         if (sorted.Count == 0)

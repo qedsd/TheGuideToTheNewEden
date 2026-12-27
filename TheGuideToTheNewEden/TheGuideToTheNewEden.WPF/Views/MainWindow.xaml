@@ -49,16 +49,34 @@
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
 
-                <ui:NavigationViewItem
-                    Content="{DynamicResource Nav.Characters}"
-                    NavigationCacheMode="Required"
-                    TargetPageType="{x:Type charPages:CharactersShellPage}">
+                <ui:NavigationViewItem Content="{DynamicResource Nav.PilotCenter}">
                     <ui:NavigationViewItem.Icon>
-                        <ui:ImageIcon
-                            Width="20"
-                            Height="20"
-                            Source="{StaticResource NavIcon.characters}" />
+                        <ui:SymbolIcon Symbol="PeopleTeam24" FontSize="20" Foreground="#8B5CF6" />
                     </ui:NavigationViewItem.Icon>
+                    <ui:NavigationViewItem.MenuItems>
+                        <ui:NavigationViewItem
+                            Content="{DynamicResource Nav.Characters}"
+                            NavigationCacheMode="Required"
+                            TargetPageType="{x:Type charPages:CharactersShellPage}">
+                            <ui:NavigationViewItem.Icon>
+                                <ui:ImageIcon
+                                    Width="20"
+                                    Height="20"
+                                    Source="{StaticResource NavIcon.characters}" />
+                            </ui:NavigationViewItem.Icon>
+                        </ui:NavigationViewItem>
+                        <ui:NavigationViewItem
+                            Content="{DynamicResource Nav.IndustryAssets}"
+                            NavigationCacheMode="Required"
+                            TargetPageType="{x:Type pages:AssetsPage}">
+                            <ui:NavigationViewItem.Icon>
+                                <ui:ImageIcon
+                                    Width="20"
+                                    Height="20"
+                                    Source="{StaticResource NavIcon.industryAssets}" />
+                            </ui:NavigationViewItem.Icon>
+                        </ui:NavigationViewItem>
+                    </ui:NavigationViewItem.MenuItems>
                 </ui:NavigationViewItem>
 
                 <ui:NavigationViewItem Content="{DynamicResource Nav.Business}">
@@ -178,17 +196,6 @@
                                     Width="20"
                                     Height="20"
                                     Source="{StaticResource NavIcon.industryInventory}" />
-                            </ui:NavigationViewItem.Icon>
-                        </ui:NavigationViewItem>
-                        <ui:NavigationViewItem
-                            Content="{DynamicResource Nav.IndustryAssets}"
-                            NavigationCacheMode="Required"
-                            TargetPageType="{x:Type pages:AssetsPage}">
-                            <ui:NavigationViewItem.Icon>
-                                <ui:ImageIcon
-                                    Width="20"
-                                    Height="20"
-                                    Source="{StaticResource NavIcon.industryAssets}" />
                             </ui:NavigationViewItem.Icon>
                         </ui:NavigationViewItem>
                         <!--  「回收 / 压缩」入口已隐藏（页面与计算保留，暂不提供导航入口）  -->

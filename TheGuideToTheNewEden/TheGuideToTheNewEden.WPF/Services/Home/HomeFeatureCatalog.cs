@@ -87,9 +87,11 @@ public static class HomeFeatureCatalog
 
     private static List<HomeFeature> Build() =>
     [
-        // ---------- 角色 ----------
-        new("characters", SymbolRegular.Person24, "characters", "Nav.Characters", "Nav.Characters",
+        // ---------- 飞行员中心 ----------
+        new("characters", SymbolRegular.Person24, "characters", "Nav.Characters", "Nav.PilotCenter",
             "Home.Feature.CharactersDesc", HomeFeatureKind.Page, typeof(Views.Pages.Characters.CharactersShellPage)),
+        new("industry-assets", SymbolRegular.Database24, "industryAssets", "Nav.IndustryAssets", "Nav.PilotCenter",
+            "Home.Feature.IndustryAssetsDesc", HomeFeatureKind.Page, typeof(Views.Pages.AssetsPage)),
 
         // ---------- 商业 ----------
         new("market", SymbolRegular.ArrowTrending24, "market", "Nav.Market", "Nav.Business",
@@ -113,8 +115,6 @@ public static class HomeFeatureCatalog
             "Home.Feature.IndustryBlueprintsDesc", HomeFeatureKind.Page, typeof(Views.Pages.IndustryBlueprintPage)),
         new("industry-inventory", SymbolRegular.Database24, "industryInventory", "Nav.IndustryInventory", "Nav.Industry",
             "Home.Feature.IndustryInventoryDesc", HomeFeatureKind.Page, typeof(Views.Pages.IndustryInventoryPage)),
-        new("industry-assets", SymbolRegular.Database24, "industryAssets", "Nav.IndustryAssets", "Nav.Industry",
-            "Home.Feature.IndustryAssetsDesc", HomeFeatureKind.Page, typeof(Views.Pages.AssetsPage)),
         // 「回收 / 压缩」入口已隐藏（页面与计算保留，暂不提供导航 / 主页入口）。
 
         // ---------- 多开 ----------

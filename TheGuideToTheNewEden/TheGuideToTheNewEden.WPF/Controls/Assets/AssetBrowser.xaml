@@ -110,11 +110,16 @@
                         Content="{DynamicResource Assets.Summary}" Click="ChangeView" />
                     <ui:Button x:Name="Detail" Icon="{ui:SymbolIcon List24}" Margin="0,0,4,0"
                         Content="{DynamicResource Assets.Detail}" Click="ChangeView" />
-                    <ui:Button x:Name="Ships" Icon="{ui:SymbolIcon Rocket24}"
+                    <ui:Button x:Name="Ships" Icon="{ui:SymbolIcon Rocket24}" Margin="0,0,4,0"
                         Content="{DynamicResource Assets.ByShip}" Click="ChangeView" />
+                    <ui:Button x:Name="Analysis" Icon="{ui:SymbolIcon DataPie24}"
+                        Content="{DynamicResource Assets.Analysis}" Click="ChangeView" />
                 </WrapPanel>
             </DockPanel>
-            <local:AssetTable x:Name="Table" />
+            <Grid>
+                <local:AssetTable x:Name="Table" />
+                <local:AssetAnalysisView x:Name="Report" Visibility="Collapsed" />
+            </Grid>
         </DockPanel>
         <Border x:Name="Waiting" Visibility="Collapsed" Background="{DynamicResource SmokeFillColorDefaultBrush}">
             <Border Style="{StaticResource Card}" MaxWidth="300" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center">

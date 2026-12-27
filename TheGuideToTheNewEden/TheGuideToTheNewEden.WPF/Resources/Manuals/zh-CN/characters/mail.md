@@ -1,7 +1,7 @@
 ---
 id: characters/mail
 title: 角色 · 邮件
-group: Nav.Characters
+group: Nav.PilotCenter
 page: Views/Pages/Characters/MailPage.xaml + Views/Windows/MailDetailWindow.xaml
 tools: [character_mail, character_navigate]
 aliases: [邮件, 收件箱, 收件, 未读, 已读, 邮件标签, 读邮件, mail, inbox, unread, mail label]
@@ -14,7 +14,7 @@ updated: 2026-10-16
 按标签浏览角色的 EVE 邮件，看未读数、读正文；打开一封邮件就会把它标记为已读。
 
 ## 在哪打开 {#where}
-- 左侧导航「**角色**」→ 点角色卡片进入工作区 → 子页签「**邮件**」。
+- 左侧导航「**飞行员中心**」→「**角色**」→ 点角色卡片进入工作区 → 子页签「**邮件**」。
 - 页面左右两栏：左栏是**标签列表**（顶部是「**全部邮件**」伪标签，下面是游戏里的各标签，右侧有未读数圆点徽标）；右栏是**邮件列表**（每行是未读圆点 + 主题 + 发件人 + 本地日期）。
 - 点一封邮件会打开**独立的详情窗口**（非模态，可以同时开多封）。
 

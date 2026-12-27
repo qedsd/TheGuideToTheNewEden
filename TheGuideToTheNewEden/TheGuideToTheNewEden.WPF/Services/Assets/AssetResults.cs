@@ -17,7 +17,7 @@ internal sealed record AssetFilter(HashSet<long>? Owners, string Search, HashSet
 
 internal sealed record AssetPricing(AssetMarket Market, AppraisalSetting Settings);
 
-internal enum AssetView { Summary, Ships, Detail, Records, Contents }
+internal enum AssetView { Summary, Ships, Detail, Records, Contents, Analysis }
 
 // 明细和汇总共享同一个类型报价，按当前筛选下该类型的总量计算按量加权价。
 internal sealed class AssetRow(Entry type, long quantity, AssetQuote? quote, AssetLine? line,

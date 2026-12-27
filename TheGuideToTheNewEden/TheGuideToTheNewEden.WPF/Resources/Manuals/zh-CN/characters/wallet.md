@@ -1,7 +1,7 @@
 ---
 id: characters/wallet
 title: 角色 · 钱包
-group: Nav.Characters
+group: Nav.PilotCenter
 page: Views/Pages/Characters/WalletPage.xaml
 tools: [character_wallet]
 aliases: [钱包, 余额, 流水, 交易, 军团钱包, 收入, 支出, wallet, balance, journal, transactions]
@@ -14,7 +14,7 @@ updated: 2026-10-16
 看这个角色的 ISK 去向：个人与军团的**钱包日志**（每笔资金变动的合计与余额）与**市场交易**（买卖的物品、价格、对手方与地点），按页翻阅历史。
 
 ## 在哪打开 {#where}
-- 左侧导航「**角色**」→ 点角色卡片进入工作区 → 子页签「**钱包**」。
+- 左侧导航「**飞行员中心**」→「**角色**」→ 点角色卡片进入工作区 → 子页签「**钱包**」。
 - 页面是四个页签：「**个人-日志**」「**个人-交易**」「**军团-日志**」「**军团-交易**」。
 - 两个日志页签底部有**分页条**（上一页 / 页码 / 下一页）；两个交易页签一次取回，没有分页条。
 - 军团两个页签的右上有「**钱包**」编号选择框。
