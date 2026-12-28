@@ -19,6 +19,8 @@ using TheGuideToTheNewEden.WPF.Services.Business;
 using TheGuideToTheNewEden.WPF.Services.Settings;
 using MarketOrder = TheGuideToTheNewEden.Core.Models.Market.Order;
 
+using TheGuideToTheNewEden.WPF.Helpers;
+
 namespace TheGuideToTheNewEden.WPF.ViewModels.Business;
 
 /// <summary>
@@ -787,7 +789,7 @@ public sealed class MarketPageViewModel : INotifyPropertyChanged
         try
         {
             var bytes = await Http
-                .GetByteArrayAsync($"https://images.evetech.net/types/{typeId}/icon?size=64")
+                .GetByteArrayAsync(GameImageHelper.BuildTypeImageUrl(typeId)!)
                 .ConfigureAwait(false);
 
             using var stream = new MemoryStream(bytes);

@@ -26,8 +26,7 @@ public partial class FinancePage : Page
     private Trade[]? _fills;
     private HashSet<long> _selected = [];
     private int _period = 7;
-    private DateOnly? _openingDate;
-    private bool _busy, _pricing, _localized;
+    private bool _pricing, _localized;
     private string _language = "", _priceNote = "";
     private (int Index, Drill Target)? _pending;
     private int? _back;
@@ -54,8 +53,6 @@ public partial class FinancePage : Page
         _journal.OpenMovement += ShowMovement;
         Options.Click += (_, _) => ShowSettings();
         Refresh.Click += (_, _) => _ = RefreshAsync(true);
-        Rules.Click += (_, _) => ShowRules();
-        Status.MouseLeftButtonUp += (_, _) => ShowRules();
         Back.Click += (_, _) => { if (_back is { } index) Tabs.SelectedIndex = index; };
         Tabs.SelectionChanged += (_, e) =>
         {
@@ -155,18 +152,6 @@ public partial class FinancePage : Page
         Waiting.Visibility = message == null && !_ready[index] ? Visibility.Visible : Visibility.Collapsed;
         Back.Visibility = _back.HasValue ? Visibility.Visible : Visibility.Collapsed;
         Options.IsEnabled = !empty;
-        var area = _selected.Count == s.Pilots.Length ? T("All") : F("PilotCount", _selected.Count);
-        var range = index switch
-        {
-            2 => _openingDate is { } start ? $"{start:MM/dd} – {s.Today:MM/dd}" : F("Period", _period),
-            3 => T("Journal"),
-            4 => T("Trades"),
-            _ => $"{s.Today.AddDays(1 - _period):MM/dd} – {s.Today:MM/dd}"
-        };
-        Scope.Text = $"{T(s.Server.ToString())}    ·    {area}    ·    {range}    ·    ISK";
-        Status.Text = empty ? "" : (_busy ? T("Syncing") : (s.Issues.IsEmpty ? T("Synced") : T("Status")) + $"  {s.Sampled:MM/dd HH:mm}") +
-            (s.Issues.IsEmpty ? "" : "    ⚠ " + F("Issues", s.Issues.Count));
-        Status.ToolTip = s.Issues.IsEmpty ? T("Rules") : string.Join(Environment.NewLine, s.Issues.Take(6).Select(x => x.Name + "  " + T(x.Issue)));
     }
 
     private async Task RefreshAsync(bool force)
@@ -180,11 +165,11 @@ public partial class FinancePage : Page
         _accounts = [];
         _movements = null;
         _fills = null;
-        _busy = _pricing = session.Pilots.Length != 0;
+        _pricing = session.Pilots.Length != 0;
         _priceNote = T("Estimating");
         ReadSelection(session);
         ApplySelection();
-        if (!_busy) return;
+        if (session.Pilots.Length == 0) return;
         try
         {
             await Task.WhenAll(LoadAccounts(), LoadJournal(), LoadTrades());
@@ -201,7 +186,7 @@ public partial class FinancePage : Page
         }
         finally
         {
-            if (!token.IsCancellationRequested) { _busy = false; Display(); }
+            if (!token.IsCancellationRequested) Display();
         }
 
         async Task LoadAccounts()
@@ -288,7 +273,6 @@ public partial class FinancePage : Page
         var ct = _selectionToken.Token;
         _pending = null;
         _back = null;
-        _openingDate = null;
         _journal.Cancel();
         _trades.Cancel();
         Array.Clear(_ready);
@@ -305,11 +289,10 @@ public partial class FinancePage : Page
 
     private void ShowAccounts(Comparison comparison)
     {
-        _openingDate = comparison.Days.FirstOrDefault()?.Day;
         var accounts = SelectedAccounts;
         var note = _pricing ? _priceNote : accounts.Any(a => a.Sample == null) ? T("Incomplete") : T("NeedHistory");
         _overview.Overview(accounts, comparison, _pricing, note);
-        _wealth.Growth(accounts, comparison, _session!.Today, note, _pricing);
+        _wealth.Growth(accounts, comparison, note, _pricing);
         _ready[0] = _ready[2] = true;
         Display();
     }

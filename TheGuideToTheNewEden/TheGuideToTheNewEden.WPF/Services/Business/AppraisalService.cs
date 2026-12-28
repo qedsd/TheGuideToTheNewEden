@@ -8,6 +8,8 @@ using TheGuideToTheNewEden.Core.Models.Market;
 using MarketOrder = TheGuideToTheNewEden.Core.Models.Market.Order;
 using Statistic = TheGuideToTheNewEden.Core.Models.Market.Statistic;
 
+using TheGuideToTheNewEden.WPF.Helpers;
+
 namespace TheGuideToTheNewEden.WPF.Services.Business;
 
 /// <summary>
@@ -56,7 +58,7 @@ public sealed class AppraisalItem : INotifyPropertyChanged
     {
         try
         {
-            var bytes = await Http.GetByteArrayAsync($"https://images.evetech.net/types/{TypeId}/icon?size=64").ConfigureAwait(false);
+            var bytes = await Http.GetByteArrayAsync(GameImageHelper.BuildTypeImageUrl(TypeId)!).ConfigureAwait(false);
             using var stream = new MemoryStream(bytes);
             var bitmap = new BitmapImage();
             bitmap.BeginInit();

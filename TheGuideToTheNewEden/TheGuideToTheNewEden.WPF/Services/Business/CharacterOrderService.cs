@@ -11,7 +11,7 @@ namespace TheGuideToTheNewEden.WPF.Services.Business;
 /// </summary>
 public static class CharacterOrderService
 {
-    // 财务中心只需要原始挂单的托管金、归属和剩余数量，不做逐行地点解析。
+    // 财务只需要原始挂单的托管金、归属和剩余数量，不做逐行地点解析。
     internal static async Task<List<EVEStandard.Models.CharacterMarketOrder>?> ReadOrdersAsync(CharacterContext context) =>
         (await context.Api.Market.ListOpenOrdersFromCharacterAsync(context.Auth))?.Model;
 

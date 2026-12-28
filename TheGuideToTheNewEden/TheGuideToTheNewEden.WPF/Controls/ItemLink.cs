@@ -28,6 +28,13 @@ public static class ItemLink
 
     public static long GetTypeId(DependencyObject element) => (long)element.GetValue(TypeIdProperty);
 
+    public static readonly DependencyProperty BlueprintCopyProperty = DependencyProperty.RegisterAttached(
+        "BlueprintCopy", typeof(bool), typeof(ItemLink), new PropertyMetadata(false));
+
+    public static void SetBlueprintCopy(DependencyObject element, bool value) => element.SetValue(BlueprintCopyProperty, value);
+
+    public static bool GetBlueprintCopy(DependencyObject element) => (bool)element.GetValue(BlueprintCopyProperty);
+
     private static readonly Dictionary<TextBlock, TextDecorationCollection?> OriginalDecorations = new();
 
     private static void OnTypeIdChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -69,7 +76,7 @@ public static class ItemLink
 
         // 标记已处理：不再让外层（列表项 / 整卡）把它当成选中或打开
         e.Handled = true;
-        ItemDetailWindow.ShowItem((int)typeId);
+        ItemDetailWindow.ShowItem((int)typeId, blueprintCopy: GetBlueprintCopy(element));
     }
 
     /// <summary>悬停加下划线（不动颜色，避免覆盖各处的 DynamicResource 前景色）。</summary>

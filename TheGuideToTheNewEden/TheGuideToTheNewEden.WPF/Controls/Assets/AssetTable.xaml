@@ -64,7 +64,8 @@
                                 <Image ctl:AsyncImage.Source="{Binding Icon}" Width="34" Height="34" Margin="0,0,10,0" />
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource Cell}" Text="{Binding Type.Name}" FontWeight="SemiBold"
-                                        HorizontalAlignment="Left" ctl:ItemLink.TypeId="{Binding Type.Id}" />
+                                        HorizontalAlignment="Left" ctl:ItemLink.TypeId="{Binding Type.Id}"
+                                        ctl:ItemLink.BlueprintCopy="{Binding IsBlueprintCopy}" />
                                     <TextBlock Text="{Binding Subtitle}" HorizontalAlignment="Left" ctl:ItemLink.TypeId="{Binding AliasTypeId}">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource Sub}">

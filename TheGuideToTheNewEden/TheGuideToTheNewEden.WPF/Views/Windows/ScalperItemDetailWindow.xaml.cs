@@ -14,6 +14,8 @@ using TheGuideToTheNewEden.WPF.Services;
 using Wpf.Ui.Controls;
 using Statistic = TheGuideToTheNewEden.Core.Models.Market.Statistic;
 
+using TheGuideToTheNewEden.WPF.Helpers;
+
 namespace TheGuideToTheNewEden.WPF.Views.Windows;
 
 /// <summary>
@@ -107,7 +109,7 @@ public partial class ScalperItemDetailWindow : FluentWindow
     {
         try
         {
-            var bytes = await Http.GetByteArrayAsync($"https://images.evetech.net/types/{typeId}/icon?size=64").ConfigureAwait(false);
+            var bytes = await Http.GetByteArrayAsync(GameImageHelper.BuildTypeImageUrl(typeId)!).ConfigureAwait(false);
             using var stream = new MemoryStream(bytes);
             var bitmap = new BitmapImage();
             bitmap.BeginInit();

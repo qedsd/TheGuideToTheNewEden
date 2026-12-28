@@ -48,7 +48,7 @@
                     Width="48"
                     Height="48"
                     RenderOptions.BitmapScalingMode="HighQuality"
-                    Source="{Binding IconImage}"
+                    controls:AsyncImage.Source="{Binding IconUrl}"
                     Stretch="Uniform" />
             </Border>
             <StackPanel

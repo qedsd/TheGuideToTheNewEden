@@ -18,8 +18,8 @@
 
     <!--  菜单  -->
     <sys:String x:Key="Nav.Home">主页</sys:String>
-    <sys:String x:Key="Nav.PilotCenter">飞行员中心</sys:String>
-    <sys:String x:Key="Nav.Characters">角色</sys:String>
+    <sys:String x:Key="Nav.PilotCenter">角色</sys:String>
+    <sys:String x:Key="Nav.Characters">档案</sys:String>
     <sys:String x:Key="Nav.Business">商业</sys:String>
     <sys:String x:Key="Nav.Market">市场</sys:String>
     <sys:String x:Key="Nav.Order">订单</sys:String>
@@ -40,7 +40,7 @@
     <sys:String x:Key="Nav.Anomaly">战斗异常</sys:String>
     <sys:String x:Key="Nav.DED">死亡远征</sys:String>
     <sys:String x:Key="Nav.Incursion">入侵</sys:String>
-        <sys:String x:Key="Nav.Resources">资源</sys:String>
+    <sys:String x:Key="Nav.Resources">资源</sys:String>
     <sys:String x:Key="Home.Feature.ResourcesDesc">矿石 / 气云 / 冰带 / 遗迹 / 数据站点攻略</sys:String>
     <sys:String x:Key="AnomalyPage_TabAll">所有异常</sys:String>
     <sys:String x:Key="AnomalyPage_FactionSleeper">冬眠者</sys:String>
@@ -51,7 +51,7 @@
     <sys:String x:Key="ResourcesPage_Summary">共 {0} 个站点</sys:String>
     <sys:String x:Key="ResourcesPage_SearchSummary">搜索到 {0} 个站点</sys:String>
     <sys:String x:Key="ResourcesPage_AllCategories">全部类型</sys:String>
-<sys:String x:Key="Nav.Mission">任务攻略</sys:String>
+    <sys:String x:Key="Nav.Mission">任务攻略</sys:String>
     <sys:String x:Key="Nav.Wormhole">虫洞</sys:String>
     <sys:String x:Key="Nav.Links">快速链接</sys:String>
     <sys:String x:Key="Nav.Map">星图</sys:String>
@@ -1444,7 +1444,7 @@
     <sys:String x:Key="CombatLog_WindowOpacity">窗口不透明度</sys:String>
     <sys:String x:Key="CombatLog_WindowOpacityTip">1–100：只让窗口背板透明，文字与卡片始终实色；100 = 完全不透明（与频道预警小窗同一做法）。窗口可自由缩放，没有最小尺寸。</sys:String>
     <sys:String x:Key="CombatLog_Categories">显示分类</sys:String>
-        <sys:String x:Key="GameLogMonitorPage_GeneralTab">一般设置</sys:String>
+    <sys:String x:Key="GameLogMonitorPage_GeneralTab">一般设置</sys:String>
     <sys:String x:Key="GameLogMonitorPage_ScrollTabsLeft">向左滚动页签</sys:String>
     <sys:String x:Key="GameLogMonitorPage_ScrollTabsRight">向右滚动页签</sys:String>
     <sys:String x:Key="GameLogMonitorPage_GeneralTip">以下参数对「战斗日志」与「关键词日志」窗口共同生效；战斗专属的过期时间、状态变灰与分类开关在「战斗日志」页签里。</sys:String>
@@ -1493,7 +1493,7 @@
     <sys:String x:Key="GamePreviewPage_OpenSourceWindow">激活游戏窗口</sys:String>
     <sys:String x:Key="GamePreviewPage_ItemSetting">选中项设置</sys:String>
     <sys:String x:Key="GamePreviewPage_GlobalSetting">全局设置</sys:String>
-        <sys:String x:Key="GamePreviewPage_GroupWindow">预览窗口</sys:String>
+    <sys:String x:Key="GamePreviewPage_GroupWindow">预览窗口</sys:String>
     <sys:String x:Key="GamePreviewPage_GroupActions">操作</sys:String>
     <sys:String x:Key="GamePreviewPage_GroupHighlight">高亮边框</sys:String>
     <sys:String x:Key="GamePreviewPage_GroupDiscovery">客户端发现</sys:String>
@@ -3965,33 +3965,33 @@
     <sys:String x:Key="GamePreviewPage_GroupIntel">频道预警</sys:String>
     <sys:String x:Key="GamePreviewPage_ShowIntelAlert">在预览窗显示预警</sys:String>
     <sys:String x:Key="GamePreviewPage_ShowIntelAlertTip">预警以胶囊显示在角色名下方：「最近」是当前活跃预警里跳数最小的一条，「最新」是最近收到的一条；两条指向同一星系时合并成一枚。数据来自「频道预警」页中同名角色正在运行的预警。全局开关关闭时不显示。</sys:String>
-        <sys:String x:Key="GamePreviewPage_AlertOverlayFont">叠加层字体</sys:String>
+    <sys:String x:Key="GamePreviewPage_AlertOverlayFont">叠加层字体</sys:String>
     <sys:String x:Key="GamePreviewPage_AlertOverlayFontSize">叠加层字号</sys:String>
     <sys:String x:Key="GamePreviewPage_AlertOverlayFollowScale">叠加层跟随窗口缩放</sys:String>
     <sys:String x:Key="GamePreviewPage_AlertOverlayScaleFactor">叠加层缩放倍率</sys:String>
-                <sys:String x:Key="GamePreviewPage_IntelStatusGlobalOff">全局已关闭</sys:String>
+    <sys:String x:Key="GamePreviewPage_IntelStatusGlobalOff">全局已关闭</sys:String>
     <sys:String x:Key="GamePreviewPage_IntelStatusOff">已关闭</sys:String>
     <sys:String x:Key="GamePreviewPage_IntelStatusNoSession">未启动同名频道预警</sys:String>
     <sys:String x:Key="GamePreviewPage_IntelStatusReady">可显示预警</sys:String>
     <sys:String x:Key="GamePreviewPage_GroupCombat">战斗信息</sys:String>
-<sys:String x:Key="GamePreviewPage_GroupStrategicInfo">战略信息</sys:String>
+    <sys:String x:Key="GamePreviewPage_GroupStrategicInfo">战略信息</sys:String>
     <sys:String x:Key="GamePreviewPage_ShowCombatInfo">显示战斗信息</sys:String>
     <sys:String x:Key="GamePreviewPage_ShowCombatInfoTip">在角色名下方显示电子战 / 能量中和器 / 远程维修器 / 伤害等战斗信息胶囊；数值最多显示行数可调</sys:String>
-        <sys:String x:Key="GamePreviewPage_CombatStatusGlobalOff">全局已关闭</sys:String>
+    <sys:String x:Key="GamePreviewPage_CombatStatusGlobalOff">全局已关闭</sys:String>
     <sys:String x:Key="GamePreviewPage_CombatStatusOff">已关闭</sys:String>
     <sys:String x:Key="GamePreviewPage_CombatStatusNoFeed">未启动战斗日志</sys:String>
     <sys:String x:Key="GamePreviewPage_CombatStatusReady">可显示战斗信息</sys:String>
     <sys:String x:Key="GamePreviewPage_ShowCombatInfoGlobal">战斗信息（全局总开关）</sys:String>
     <sys:String x:Key="GamePreviewPage_ShowCombatInfoGlobalTip">关闭时覆盖所有单项设置；打开时由每项的"显示战斗信息"决定</sys:String>
-                        <sys:String x:Key="GamePreview_OverlayTagNearest">最近</sys:String>
+    <sys:String x:Key="GamePreview_OverlayTagNearest">最近</sys:String>
     <sys:String x:Key="GamePreview_OverlayTagLatest">最新</sys:String>
     <sys:String x:Key="GamePreview_OverlayTagBoth">最近/最新</sys:String>
-                    <sys:String x:Key="GamePreviewPage_ShowIntelAlertGlobal">显示预警叠加（全局）</sys:String>
+    <sys:String x:Key="GamePreviewPage_ShowIntelAlertGlobal">显示预警叠加（全局）</sys:String>
     <sys:String x:Key="GamePreviewPage_ShowIntelAlertGlobalTip">关闭后忽略所有单项设置；开启时由每个预览项的开关决定</sys:String>
     <sys:String x:Key="GamePreviewPage_IntelAlertNoSession">「{0}」未启动频道预警，预览窗不会显示预警跳数（可在「频道预警」页启动）</sys:String>
     <sys:String x:Key="GamePreviewPage_IntelAlertNoSessionMany">{0} 个角色未启动频道预警：{1}</sys:String>
 
-    <!-- Character assets -->
+    <!--  Character assets  -->
     <sys:String x:Key="Nav.IndustryAssets">资产</sys:String>
     <sys:String x:Key="Home.Feature.IndustryAssetsDesc">跨角色查找个人资产，查看存放位置、数量和卖单估值。</sys:String>
     <sys:String x:Key="Assets.Type">物品</sys:String>
@@ -4159,8 +4159,8 @@
     <sys:String x:Key="Assets.FallbackHelp">以下物品没有卖单，使用历史均价</sys:String>
     <sys:String x:Key="Assets.MissingHelp">以下物品没有卖单或历史报价，估值计零</sys:String>
 
-    <!-- Finance center -->
-    <sys:String x:Key="Nav.Finance">财务中心</sys:String>
+    <!--  Finance center  -->
+    <sys:String x:Key="Nav.Finance">财务</sys:String>
     <sys:String x:Key="Home.Feature.FinanceDesc">汇总多角色钱包、资产估值与财富变化，查询流水和市场成交。</sys:String>
     <sys:String x:Key="Finance.Overview">财务总览</sys:String>
     <sys:String x:Key="Finance.Flows">收支分析</sys:String>
@@ -4173,12 +4173,9 @@
     <sys:String x:Key="Finance.Rules">统计口径</sys:String>
     <sys:String x:Key="Finance.Tranquility">宁静</sys:String>
     <sys:String x:Key="Finance.Serenity">晨曦</sys:String>
-    <sys:String x:Key="Finance.NoPilots">请先在飞行员中心添加角色。</sys:String>
+    <sys:String x:Key="Finance.NoPilots">请先在档案中添加角色。</sys:String>
     <sys:String x:Key="Finance.All">全部角色</sys:String>
     <sys:String x:Key="Finance.PilotCount">{0} 个角色</sys:String>
-    <sys:String x:Key="Finance.Syncing">同步中…</sys:String>
-    <sys:String x:Key="Finance.Synced">已同步</sys:String>
-    <sys:String x:Key="Finance.Issues">{0} 项异常</sys:String>
     <sys:String x:Key="Finance.Estimating">正在读取资产与市场订单…</sys:String>
     <sys:String x:Key="Finance.Error">加载失败，请刷新重试。</sys:String>
     <sys:String x:Key="Finance.Incomplete">数据不完整，点击统计口径查看原因</sys:String>
@@ -4202,11 +4199,8 @@
     <sys:String x:Key="Finance.Distribution">角色财富分布</sys:String>
     <sys:String x:Key="Finance.RoleSummary">角色财务汇总</sys:String>
     <sys:String x:Key="Finance.Cash">可用余额</sys:String>
-    <sys:String x:Key="Finance.Liquid">可直接使用的 ISK</sys:String>
     <sys:String x:Key="Finance.Goods">物品估值</sys:String>
-    <sys:String x:Key="Finance.Appraisal">商业估价 · 卖单</sys:String>
     <sys:String x:Key="Finance.Orders">市场订单占用</sys:String>
-    <sys:String x:Key="Finance.Committed">托管金与在售物品</sys:String>
     <sys:String x:Key="Finance.Total">预估净资产</sys:String>
     <sys:String x:Key="Finance.Change">本期变化</sys:String>
     <sys:String x:Key="Finance.Pricing">估值口径</sys:String>
@@ -4223,9 +4217,7 @@
     <sys:String x:Key="Finance.Expense">总支出</sys:String>
     <sys:String x:Key="Finance.Net">净现金流</sys:String>
     <sys:String x:Key="Finance.DailyNet">日均净现金流</sys:String>
-    <sys:String x:Key="Finance.Average">日均 {0}</sys:String>
     <sys:String x:Key="Finance.Period">近 {0} 天</sys:String>
-    <sys:String x:Key="Finance.Excluded">已抵消内部转账</sys:String>
     <sys:String x:Key="Finance.In">收入</sys:String>
     <sys:String x:Key="Finance.Out">支出</sys:String>
     <sys:String x:Key="Finance.External">外部收支</sys:String>

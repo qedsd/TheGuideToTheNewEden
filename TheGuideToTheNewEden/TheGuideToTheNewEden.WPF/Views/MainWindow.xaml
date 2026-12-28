@@ -49,9 +49,12 @@
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
 
-                <ui:NavigationViewItem Content="{DynamicResource Nav.PilotCenter}">
+                <ui:NavigationViewItem Content="{DynamicResource Nav.PilotCenter}" Cursor="Hand">
                     <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="PeopleTeam24" FontSize="20" Foreground="#8B5CF6" />
+                        <ui:SymbolIcon
+                            FontSize="20"
+                            Foreground="#8B5CF6"
+                            Symbol="PeopleTeam24" />
                     </ui:NavigationViewItem.Icon>
                     <ui:NavigationViewItem.MenuItems>
                         <ui:NavigationViewItem
@@ -71,8 +74,8 @@
                             TargetPageType="{x:Type pages:AssetsPage}">
                             <ui:NavigationViewItem.Icon>
                                 <ui:ImageIcon
-                                    Width="20"
-                                    Height="20"
+                                    Width="16"
+                                    Height="16"
                                     Source="{StaticResource NavIcon.industryAssets}" />
                             </ui:NavigationViewItem.Icon>
                         </ui:NavigationViewItem>
@@ -81,7 +84,10 @@
                             NavigationCacheMode="Required"
                             TargetPageType="{x:Type pages:FinancePage}">
                             <ui:NavigationViewItem.Icon>
-                                <ui:ImageIcon Width="20" Height="20" Source="{StaticResource NavIcon.finance}" />
+                                <ui:ImageIcon
+                                    Width="18"
+                                    Height="18"
+                                    Source="{StaticResource NavIcon.finance}" />
                             </ui:NavigationViewItem.Icon>
                         </ui:NavigationViewItem>
                     </ui:NavigationViewItem.MenuItems>

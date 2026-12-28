@@ -22,14 +22,6 @@
                     <TabItem Header="{DynamicResource Finance.Trades}"/>
                 </TabControl>
             </DockPanel>
-            <DockPanel DockPanel.Dock="Bottom" Margin="2,8,0,0">
-                <ui:Button x:Name="Rules" DockPanel.Dock="Right" FontSize="12" Padding="8,2" Appearance="Transparent"
-                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Content="{DynamicResource Finance.Rules}"/>
-                <TextBlock x:Name="Status" DockPanel.Dock="Right" VerticalAlignment="Center" Cursor="Hand"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12"/>
-                <TextBlock x:Name="Scope" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12"/>
-            </DockPanel>
             <Grid>
                 <Grid x:Name="ViewsHost"/>
                 <TextBlock x:Name="Message" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center"

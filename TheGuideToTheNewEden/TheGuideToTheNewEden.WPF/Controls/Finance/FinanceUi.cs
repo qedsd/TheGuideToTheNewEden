@@ -83,8 +83,7 @@ internal static class FinanceUi
         return host;
     }
 
-    public static void Metric(Panel strip, string title, string value, Brush color, string? note = null,
-        string? tooltip = null, Action? action = null, bool busy = false)
+    public static void Metric(Panel strip, string title, string value, Brush color, string? tooltip = null, bool busy = false)
     {
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         var header = new DockPanel();
@@ -96,9 +95,9 @@ internal static class FinanceUi
             "Expense" or "ExternalOut" or "Cost" => Symbol.ArrowUpRight24,
             "Income" or "ExternalIn" or "Sales" => Symbol.ArrowDownLeft24,
             "Transfer" => Symbol.ArrowSwap24,
-            "DailyNet" => Symbol.Calendar24,
+            "DailyNet" => Symbol.DataTrending24,
             "Opening" or "Current" or "Total" => Symbol.BuildingBank24,
-            "Fills" => Symbol.TextBulletList24,
+            "Fills" => Symbol.DocumentBulletList24,
             "Rate" => Symbol.DataPie24,
             _ => Symbol.ArrowTrending24
         };
@@ -119,14 +118,12 @@ internal static class FinanceUi
             text.Foreground = color;
             panel.Children.Add(new Viewbox { Height = 34, HorizontalAlignment = HorizontalAlignment.Left, StretchDirection = StretchDirection.DownOnly, Child = text });
         }
-        if (note != null) panel.Children.Add(Label(note, 12, false, Sub));
         var border = new Border
         {
             BorderThickness = new Thickness(strip.Children.Count > 0 ? 1 : 0, 0, 0, 0),
             Padding = new(14, 0, 8, 0), Child = panel, ToolTip = tooltip
         };
         border.SetResourceReference(Border.BorderBrushProperty, Divider);
-        if (action != null) { border.Background = Brushes.Transparent; Click(border, action); }
         strip.Children.Add(border);
     }
 }

@@ -4,10 +4,9 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Text.RegularExpressions;
 using TheGuideToTheNewEden.Core.Services.DB;
+using TheGuideToTheNewEden.WPF.Helpers;
 using TheGuideToTheNewEden.WPF.Services;
 using TheGuideToTheNewEden.WPF.Services.Translation;
 
@@ -53,7 +52,7 @@ public sealed class ItemDetailViewModel : INotifyPropertyChanged
 {
     private static readonly Regex EnumUnitPattern = new(@"(\d+)=(.+?)(?=\s+\d+=|\s*$)", RegexOptions.Compiled);
 
-    public ItemDetailViewModel(int typeId)
+    public ItemDetailViewModel(int typeId, bool blueprintCopy = false)
     {
         TypeId = typeId;
         var info = TypeInfoService.GetTypeInfo(typeId);
@@ -65,7 +64,7 @@ public sealed class ItemDetailViewModel : INotifyPropertyChanged
         }
 
         Title = info.Name;
-        IconImage = LoadIcon(info.TypeID);
+        IconUrl = GameImageHelper.BuildCategorizedTypeImageUrl(info.TypeID, info.CategoryID, blueprintCopy);
         Description = ChatMarkupProtector.ToPlainText(info.Description);
         CategoryText = string.Join(" · ", new[] { info.CategoryName, info.GroupName }
             .Where(p => !string.IsNullOrWhiteSpace(p)));
@@ -97,7 +96,7 @@ public sealed class ItemDetailViewModel : INotifyPropertyChanged
     public bool Found { get; }
     public string Title { get; private set; } = string.Empty;
     /// <summary>物品图标（ESI 图片服务，异步加载；取不到时为空）。</summary>
-    public ImageSource? IconImage { get; private set; }
+    public string? IconUrl { get; }
     public string Description { get; private set; } = string.Empty;
     public string CategoryText { get; private set; } = string.Empty;
     public string MetaLevelText { get; private set; } = string.Empty;
@@ -238,24 +237,6 @@ public sealed class ItemDetailViewModel : INotifyPropertyChanged
             }
         }
         return string.Empty;
-    }
-
-    /// <summary>异步加载 64px 物品图标：不阻塞 UI，失败时返回 null（窗口显示空白占位）。</summary>
-    private static ImageSource? LoadIcon(int typeId)
-    {
-        try
-        {
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.UriSource = new Uri($"https://images.evetech.net/types/{typeId}/icon?size=64", UriKind.Absolute);
-            bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-            bitmap.EndInit();   // 默认 OnDemand：远程下载在后台进行
-            return bitmap;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
     }
 
     private static string FormatVolume(double value)

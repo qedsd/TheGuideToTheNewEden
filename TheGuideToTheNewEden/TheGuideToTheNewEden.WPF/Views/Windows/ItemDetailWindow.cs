@@ -16,14 +16,14 @@ public static class ItemDetailWindow
 
     /// <summary>打开（或复用）物品详情窗口；已经开着时只切换内容并激活。</summary>
     /// <param name="showMarketButton">是否显示底部「查看市场详情」按钮（从市场入口打开时传 false）。</param>
-    public static void ShowItem(int typeId, bool showMarketButton = true)
+    public static void ShowItem(int typeId, bool showMarketButton = true, bool blueprintCopy = false)
     {
         if (typeId <= 0)
         {
             return;
         }
 
-        var viewModel = new ItemDetailViewModel(typeId);
+        var viewModel = new ItemDetailViewModel(typeId, blueprintCopy);
 
         if (_window is { IsLoaded: true } existing && _view is not null)
         {

@@ -87,7 +87,7 @@ public static class HomeFeatureCatalog
 
     private static List<HomeFeature> Build() =>
     [
-        // ---------- 飞行员中心 ----------
+        // ---------- 角色 ----------
         new("characters", SymbolRegular.Person24, "characters", "Nav.Characters", "Nav.PilotCenter",
             "Home.Feature.CharactersDesc", HomeFeatureKind.Page, typeof(Views.Pages.Characters.CharactersShellPage)),
         new("industry-assets", SymbolRegular.Database24, "industryAssets", "Nav.IndustryAssets", "Nav.PilotCenter",

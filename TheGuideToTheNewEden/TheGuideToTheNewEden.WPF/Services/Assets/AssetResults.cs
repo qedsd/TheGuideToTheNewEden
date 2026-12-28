@@ -1,3 +1,4 @@
+using TheGuideToTheNewEden.WPF.Helpers;
 using TheGuideToTheNewEden.WPF.Services.Business;
 using Entry = TheGuideToTheNewEden.Core.Services.DB.AssetTypeService.Entry;
 
@@ -21,10 +22,11 @@ internal enum AssetView { Summary, Ships, Detail, Records, Contents, Analysis }
 
 // 明细和汇总共享同一个类型报价，按当前筛选下该类型的总量计算按量加权价。
 internal sealed class AssetRow(Entry type, long quantity, AssetQuote? quote, AssetLine? line,
-    AssetOwner[] owners, int count, int sites, ShipValue? ship = null, long copy = 1)
+    AssetOwner[] owners, int count, int sites, ShipValue? ship = null, long copy = 1, bool allBlueprintCopies = false)
 {
     public Entry Type => type;
-    public string? Icon => Helpers.GameImageHelper.BuildAssetImageUrl(type.Id, type.CategoryId);
+    public string Icon => GameImageHelper.BuildCategorizedTypeImageUrl(type.Id, type.CategoryId, IsBlueprintCopy);
+    public bool IsBlueprintCopy => line?.Item.BlueprintCopy ?? allBlueprintCopies;
     public long Quantity => quantity;
     public AssetLine? Line => line;
     public string? Alias => line?.Alias;
@@ -38,7 +40,7 @@ internal sealed class AssetRow(Entry type, long quantity, AssetQuote? quote, Ass
     public long Copies => ship == null ? 1 : line!.Item.Quantity;
     public long Copy => copy;
     public AssetRow ForCopy(long number) => number == copy ? this :
-        new(type, quantity, quote, line, owners, count, sites, ship, number);
+        new(type, quantity, quote, line, owners, count, sites, ship, number, allBlueprintCopies);
     public double? Value => ship == null ? Unit * Quantity : Unit + ship.Fitted + ship.Cargo;
     public AssetOwner[] Owners => owners;
     public AssetOwner[] Portraits => owners.Length <= 3 ? owners : owners[..3];
@@ -105,7 +107,9 @@ internal sealed record AssetResults(AssetRow[] Rows, long Quantity, int Types, d
 
     private static AssetRow Summary(List<AssetLine> members, long quantity, AssetQuote? quote) =>
         new(members[0].Type, quantity, quote, null, members.Select(m => m.Owner).DistinctBy(o => o.Id).ToArray(),
-            members.Count, members.Select(m => m.Place.Id).Distinct().Count());
+            members.Count, members.Select(m => m.Place.Id).Distinct().Count(),
+            allBlueprintCopies: members[0].Type.CategoryId == GameImageHelper.BlueprintCategoryId &&
+                members.All(m => m.Item.BlueprintCopy == true));
 
     private static AssetRow Detail(AssetLine line, AssetQuote? quote) =>
         new(line.Type, line.Item.Quantity, quote, line, [], 1, 1);

@@ -119,12 +119,10 @@ public partial class FinanceReport : UserControl
         var listed = Sum(a => a.Listed);
         var escrow = Sum(a => a.Escrow);
         var total = cash + goods + listed + escrow;
-        var change = comparison.Available ? total - comparison.Days[0].Value.Total : null;
-        Metric(Strip, "Cash", Compact(cash), Blue, T("Liquid"), Money(cash), () => Journal?.Invoke(new()));
-        Metric(Strip, "Goods", Compact(goods), Purple, T("Appraisal"), Money(goods), () => Rules?.Invoke(), busy);
-        Metric(Strip, "Orders", Compact(listed + escrow), Gold, T("Committed"), Money(listed + escrow), () => Rules?.Invoke(), busy);
-        Metric(Strip, "Total", Compact(total), Green, change.HasValue ? T("Change") + "  " + Compact(change, true) :
-            busy ? T("Appraisal") : note, Money(total), busy: busy);
+        Metric(Strip, "Cash", Compact(cash), Blue, Money(cash));
+        Metric(Strip, "Goods", Compact(goods), Purple, Money(goods), busy: busy);
+        Metric(Strip, "Orders", Compact(listed + escrow), Gold, Money(listed + escrow), busy: busy);
+        Metric(Strip, "Total", Compact(total), Green, Money(total), busy: busy);
         LeftAction.Content = Link(T("Pricing"), () => Rules?.Invoke());
         RightAction.Content = Label(T(busy ? "Balance" : "Share"), 12, false, Sub);
         if (total is { } all)
@@ -181,10 +179,10 @@ public partial class FinanceReport : UserControl
         Start("Daily", "Categories", "RoleFlows");
         var t = flow.Total;
         var period = flow.Days.Length;
-        Metric(Strip, "Income", Compact(t.Income), Green, F("Average", Compact(t.Income / period)), Money(t.Income), () => Journal?.Invoke(new(Direction: 1)));
-        Metric(Strip, "Expense", Compact(t.Expense), Red, F("Average", Compact(t.Expense / period)), Money(t.Expense), () => Journal?.Invoke(new(Direction: 2)));
-        Metric(Strip, "Net", Compact(t.Net, true), SignColor(t.Net) ?? Green, T("Excluded"), Money(t.Net));
-        Metric(Strip, "DailyNet", Compact(t.Net / period, true), Blue, F("Period", period), Money(t.Net / period));
+        Metric(Strip, "Income", Compact(t.Income), Green, Money(t.Income));
+        Metric(Strip, "Expense", Compact(t.Expense), Red, Money(t.Expense));
+        Metric(Strip, "Net", Compact(t.Net, true), SignColor(t.Net) ?? Green, Money(t.Net));
+        Metric(Strip, "DailyNet", Compact(t.Net / period, true), Blue, Money(t.Net / period));
         var key = new StackPanel { Orientation = Orientation.Horizontal };
         key.Children.Add(new TextBlock { Text = "● " + T("In") + "    ", Foreground = Green });
         key.Children.Add(new TextBlock { Text = "● " + T("Out"), Foreground = Red });
@@ -215,23 +213,21 @@ public partial class FinanceReport : UserControl
             new("Delta", p => Value(p).Delta, 1, p => Compact(Value(p).Delta, true), p => SignColor(Value(p).Delta)));
     }
 
-    internal void Growth(Account[] accounts, Comparison comparison, DateOnly today, string note, bool busy)
+    internal void Growth(Account[] accounts, Comparison comparison, string note, bool busy)
     {
         Start("Trend", "Contributions", "RoleGrowth");
         var days = comparison.Days;
         var start = days.FirstOrDefault();
         var end = days.LastOrDefault();
-        var elapsed = start == null ? 0 : today.DayNumber - start.Day.DayNumber;
         var current = accounts.All(a => a.Total.HasValue) ? accounts.Sum(a => a.Total) : null;
         var delta = current - start?.Value.Total;
         static decimal? Rate(decimal? amount, decimal? basis) => basis > 0 ? amount / basis : null;
         static string Percent(decimal? rate) => rate?.ToString("+0.0%;-0.0%;0%") ?? "—";
         var rate = Rate(delta, start?.Value.Total);
-        Metric(Strip, "Opening", Compact(start?.Value.Total), Blue, start?.Day.ToString("MM/dd") ?? "—", Money(start?.Value.Total));
-        Metric(Strip, "Current", Compact(current), Purple, today.ToString("MM/dd"), Money(current), busy: busy);
-        Metric(Strip, "Growth", Compact(delta, true), SignColor(delta) ?? Green,
-            elapsed > 0 ? F("Average", Compact(delta / elapsed, true)) : "—", Money(delta));
-        Metric(Strip, "Rate", Percent(rate), SignColor(rate) ?? Green, elapsed > 0 ? F("Period", elapsed) : "—");
+        Metric(Strip, "Opening", Compact(start?.Value.Total), Blue, Money(start?.Value.Total));
+        Metric(Strip, "Current", Compact(current), Purple, Money(current), busy: busy);
+        Metric(Strip, "Growth", Compact(delta, true), SignColor(delta) ?? Green, Money(delta));
+        Metric(Strip, "Rate", Percent(rate), SignColor(rate) ?? Green);
         RightAction.Content = Label("ISK", 12, false, Sub);
         void Trend(int index)
         {

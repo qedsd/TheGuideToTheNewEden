@@ -16,6 +16,7 @@
                 <Image ctl:AsyncImage.Source="{Binding Icon}" Width="48" Height="48" Margin="0,0,12,0" />
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding Type.Name}" ctl:ItemLink.TypeId="{Binding Type.Id}"
+                        ctl:ItemLink.BlueprintCopy="{Binding IsBlueprintCopy}"
                         HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" FontSize="20" FontWeight="SemiBold" />
                     <TextBlock x:Name="Identity" Style="{StaticResource Hint}" />
                 </StackPanel>

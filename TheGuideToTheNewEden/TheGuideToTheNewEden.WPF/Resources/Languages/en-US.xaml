@@ -11,8 +11,8 @@
 
     <!--  Menu  -->
     <sys:String x:Key="Nav.Home">Home</sys:String>
-    <sys:String x:Key="Nav.PilotCenter">Pilot Center</sys:String>
-    <sys:String x:Key="Nav.Characters">Characters</sys:String>
+    <sys:String x:Key="Nav.PilotCenter">Characters</sys:String>
+    <sys:String x:Key="Nav.Characters">Profiles</sys:String>
     <sys:String x:Key="Nav.Business">Business</sys:String>
     <sys:String x:Key="Nav.Market">Market</sys:String>
     <sys:String x:Key="Nav.Order">Order</sys:String>
@@ -4155,12 +4155,9 @@
     <sys:String x:Key="Finance.Rules">How it works</sys:String>
     <sys:String x:Key="Finance.Tranquility">Tranquility</sys:String>
     <sys:String x:Key="Finance.Serenity">Serenity</sys:String>
-    <sys:String x:Key="Finance.NoPilots">Add a pilot in Pilot Center to start.</sys:String>
+    <sys:String x:Key="Finance.NoPilots">Add a character in Profiles to start.</sys:String>
     <sys:String x:Key="Finance.All">All pilots</sys:String>
     <sys:String x:Key="Finance.PilotCount">{0} pilots</sys:String>
-    <sys:String x:Key="Finance.Syncing">Syncing…</sys:String>
-    <sys:String x:Key="Finance.Synced">Synced</sys:String>
-    <sys:String x:Key="Finance.Issues">{0} issues</sys:String>
     <sys:String x:Key="Finance.Estimating">Reading assets and orders…</sys:String>
     <sys:String x:Key="Finance.Error">Load failed. Refresh to retry.</sys:String>
     <sys:String x:Key="Finance.Incomplete">Incomplete data. See How it works.</sys:String>
@@ -4184,11 +4181,8 @@
     <sys:String x:Key="Finance.Distribution">Wealth by pilot</sys:String>
     <sys:String x:Key="Finance.RoleSummary">Pilot balances</sys:String>
     <sys:String x:Key="Finance.Cash">Available balance</sys:String>
-    <sys:String x:Key="Finance.Liquid">Liquid ISK</sys:String>
     <sys:String x:Key="Finance.Goods">Inventory</sys:String>
-    <sys:String x:Key="Finance.Appraisal">Appraisal · sell orders</sys:String>
     <sys:String x:Key="Finance.Orders">Open orders</sys:String>
-    <sys:String x:Key="Finance.Committed">Escrow and listed goods</sys:String>
     <sys:String x:Key="Finance.Total">Est. net worth</sys:String>
     <sys:String x:Key="Finance.Change">Change</sys:String>
     <sys:String x:Key="Finance.Pricing">Pricing</sys:String>
@@ -4205,9 +4199,7 @@
     <sys:String x:Key="Finance.Expense">Expenses</sys:String>
     <sys:String x:Key="Finance.Net">Net cash flow</sys:String>
     <sys:String x:Key="Finance.DailyNet">Daily net</sys:String>
-    <sys:String x:Key="Finance.Average">Daily avg. {0}</sys:String>
     <sys:String x:Key="Finance.Period">Last {0} days</sys:String>
-    <sys:String x:Key="Finance.Excluded">Excludes transfers</sys:String>
     <sys:String x:Key="Finance.In">Income</sys:String>
     <sys:String x:Key="Finance.Out">Expenses</sys:String>
     <sys:String x:Key="Finance.External">External</sys:String>
