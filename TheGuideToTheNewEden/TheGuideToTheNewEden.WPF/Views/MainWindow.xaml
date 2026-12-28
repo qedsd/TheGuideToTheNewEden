@@ -40,7 +40,7 @@
                 <ui:NavigationViewItem
                     Content="{DynamicResource Nav.Home}"
                     NavigationCacheMode="Required"
-                    TargetPageType="{x:Type pages:HomePage}">
+                    TargetPageType="{x:Type pages:HomePage}" Cursor="Hand">
                     <ui:NavigationViewItem.Icon>
                         <ui:ImageIcon
                             Width="20"

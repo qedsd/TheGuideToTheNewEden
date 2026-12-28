@@ -395,9 +395,9 @@ public sealed class ScalperPageViewModel : INotifyPropertyChanged
 
             ScalperItems = result.Items;
             OnPropertyChanged(nameof(HasResult));
-            if (result.Candidates == 0)
+            if (result.NoticeKey is { } noticeKey)
             {
-                PageNotifyService.Info(FindString("BusinessPage_PrescreenEmpty"));
+                PageNotifyService.Info(FindString(noticeKey));
                 return;
             }
 

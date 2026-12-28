@@ -994,6 +994,10 @@
     <sys:String x:Key="OrderPage_ShowInGame_Falied">Failed: make sure the esi-ui.open_window.v1 scope is granted</sys:String>
     <!--  Business - Scalper  -->
     <sys:String x:Key="BusinessPage_Scalper">Scalper</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperRiskTitle">Trading risks</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperRiskDelay">Market prices are delayed. The delay depends on how often CCP updates the data. Check prices and quantities in game before placing orders.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperRiskNullsec">For nullsec hauling, select the destination player structure directly. Avoid region or solar system markets.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperRiskTrading">Results are for reference only. Buying blindly will cost you ISK. Learn how the market works before attempting to trade.</sys:String>
     <sys:String x:Key="BusinessPage_ShoppingCart">Shopping Cart</sys:String>
     <sys:String x:Key="BusinessPage_HistoryShopping">History</sys:String>
     <sys:String x:Key="BusinessPage_BaseSetting">Base Setting</sys:String>
@@ -1143,7 +1147,20 @@
     <sys:String x:Key="BusinessPage_RiskAdjustedProfit">Risk-adjusted profit</sys:String>
     <sys:String x:Key="BusinessPage_ProfitPerVolumeAfterFees">Profit per m³ (after fees)</sys:String>
     <sys:String x:Key="BusinessPage_Prescreening">Static prescreen of order books…</sys:String>
-    <sys:String x:Key="BusinessPage_PrescreenEmpty">No candidates matched. Check the markets, items or pricing settings.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoSourceMatch">No target matches. The source market has no orders for the selected items. Check the market and item selection.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoDestinationMatch">No target matches. The destination market has no orders for the items found at the source.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperExcluded">Orders filtered out. All matching source items are on the exclusion list.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoVolume">Orders filtered out. The required orders have no remaining quantity. Refresh the orders.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperExpiredOrders">Orders filtered out. All orders with volume left have expired or fall below the remaining time limit. Check the stale order filter.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperOrdersFiltered">Orders filtered out. No valid orders remain. Check market overlap, price outliers and market group data.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoSourceSell">No sell orders to buy from. Check the purchase pricing method or choose a different source market.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoDestinationBuy">No buy orders to sell into. Check the sale pricing method or choose a different destination market.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperMissingOrders">No item has both a valid source sell order and a destination buy order. Check the pricing methods.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoProfit">No positive net profit. At current prices, none of the tradable items are profitable after taxes and fees.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperMixedRejections">Some items lack matching orders. The remaining items have no positive net profit after taxes and fees.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperMissingHistory">No item has sales history for both regions. Fetch orders again later.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoSales">Destination region sales are zero or unavailable for the selected period. Try a longer sales window.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoFill">Executable quantity is zero for every item. Check prices, order depth, minimum quantities and the sell time limit.</sys:String>
     <sys:String x:Key="BusinessPage_StaleOrderDays">Stale order filter (days)</sys:String>
     <sys:String x:Key="BusinessPage_MaxSellDays">Max acceptable sell-out days</sys:String>
     <sys:String x:Key="BusinessPage_PriceTrend">Price trend</sys:String>

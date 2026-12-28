@@ -1010,6 +1010,10 @@
     <sys:String x:Key="OrderPage_ShowInGame_Falied">操作失败：请确认已勾选 esi-ui.open_window.v1 权限</sys:String>
     <!--  商业-倒货  -->
     <sys:String x:Key="BusinessPage_Scalper">倒货</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperRiskTitle">倒货风险提示</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperRiskDelay">市场价格有延迟，具体时长取决于 CCP 的数据更新。下单前请在游戏内核实价格和数量。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperRiskNullsec">往 00 地区倒货时，请直接选择目标玩家建筑，不要选择星域或星系市场。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperRiskTrading">分析结果仅供参考。照着推荐无脑买入必亏！不熟悉市场交易规则的玩家，请勿尝试倒货。</sys:String>
     <sys:String x:Key="BusinessPage_ShoppingCart">购物车</sys:String>
     <sys:String x:Key="BusinessPage_HistoryShopping">记录</sys:String>
     <sys:String x:Key="BusinessPage_BaseSetting">基本设置</sys:String>
@@ -1155,7 +1159,20 @@
     <sys:String x:Key="BusinessPage_RiskAdjustedProfit">风险调整利润</sys:String>
     <sys:String x:Key="BusinessPage_ProfitPerVolumeAfterFees">利润/体积（税后）</sys:String>
     <sys:String x:Key="BusinessPage_Prescreening">订单簿静态预筛中…</sys:String>
-    <sys:String x:Key="BusinessPage_PrescreenEmpty">没有符合当前筛选条件的候选，请调整市场、物品或定价设置。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoSourceMatch">目标物品未命中。源市场没有所选物品的订单，请检查市场和物品选择。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoDestinationMatch">目标物品未命中。目的市场没有与源市场候选物品匹配的订单。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperExcluded">订单已被过滤。源市场命中的目标物品都在排除列表中。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoVolume">订单已被过滤。所需订单均无剩余数量，请重新获取订单。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperExpiredOrders">订单已被过滤。有余量的订单都已过期或剩余时间不足，请检查「过期订单剔除（天）」。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperOrdersFiltered">订单已被过滤。没有有效订单可用，请检查两地重复订单、异常价格和物品市场分类。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoSourceSell">源市场没有可买入的卖单，请检查买入定价方式或更换源市场。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoDestinationBuy">目的市场没有可供即时成交的买单，请检查卖出定价方式或更换目的市场。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperMissingOrders">没有物品同时具备源市场有效卖单和目的市场有效买单，请检查定价方式。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoProfit">没有净利润。按当前定价扣除税费后，可交易物品均亏损或持平。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperMixedRejections">部分物品缺少有效对手单，其余物品按当前定价扣除税费后均无正净利润。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperMissingHistory">没有物品同时取得两地的星域成交历史，请稍后重新获取订单。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoSales">所选统计期内，目的星域日销量均为零或缺少记录。请尝试延长统计天数。</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperNoFill">可成交量均为零。请检查定价数据、订单深度、最低成交量和卖出时限。</sys:String>
     <sys:String x:Key="BusinessPage_StaleOrderDays">过期订单剔除（天）</sys:String>
     <sys:String x:Key="BusinessPage_MaxSellDays">可接受卖完上限（天）</sys:String>
     <sys:String x:Key="BusinessPage_PriceTrend">价格趋势</sys:String>

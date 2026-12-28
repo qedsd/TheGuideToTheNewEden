@@ -24,6 +24,9 @@ public static class ScalperCalculator
         => source.Type == MarketLocationType.Region && destination.Type != MarketLocationType.Region
             || source.Type == MarketLocationType.SolarSystem && destination.Type == MarketLocationType.Structure;
 
+    internal static bool HasEnoughTime(MarketOrder order, TimeSpan minimum)
+        => order.RemainTimeSpan > TimeSpan.Zero && order.RemainTimeSpan >= minimum;
+
     /// <summary>
     /// 过滤已过期、剩余时间不足 <paramref name="staleOrderDays"/> 天或无余量的挂单，
     /// 再按物品和买卖方向分别过滤价格异常单（低于组内中位数的 1% 或高于 100 倍）。
@@ -37,7 +40,7 @@ public static class ScalperCalculator
 
         var staleLimit = staleOrderDays > 0 ? TimeSpan.FromDays(staleOrderDays) : TimeSpan.Zero;
         var groups = orders
-            .Where(p => p.VolumeRemain > 0 && p.RemainTimeSpan > TimeSpan.Zero && p.RemainTimeSpan >= staleLimit)
+            .Where(p => p.VolumeRemain > 0 && HasEnoughTime(p, staleLimit))
             .GroupBy(p => (p.TypeId, p.IsBuyOrder));
         var result = new List<MarketOrder>();
         foreach (var group in groups)
@@ -656,9 +659,22 @@ public static class ScalperCalculator
         }
     }
 
-    /// <summary>只排除按当前策略的最有利订单价格计算也无法盈利的候选。</summary>
-    public static List<ScalperItem>? Prescreen(List<ScalperItem> items, ScalperSetting setting)
+    [Flags]
+    internal enum Rejection
     {
+        None = 0,
+        MissingSourceSell = 1,
+        MissingDestinationBuy = 2,
+        NoProfit = 4,
+    }
+
+    /// <summary>主动成交必须有对手单，且最有利报价扣费后仍有利润。</summary>
+    public static List<ScalperItem>? Prescreen(List<ScalperItem> items, ScalperSetting setting)
+        => Prescreen(items, setting, out _);
+
+    internal static List<ScalperItem>? Prescreen(List<ScalperItem> items, ScalperSetting setting, out Rejection rejected)
+    {
+        rejected = Rejection.None;
         if (setting.IsHistoryBuyPrice || setting.IsHistorySellPrice)
         {
             return null;
@@ -675,12 +691,11 @@ public static class ScalperCalculator
             if (buyOrders is not { Count: > 0 } || sellOrders is not { Count: > 0 })
             {
                 // 挂单估价允许用历史兜底，主动吃单则必须有对手单。
-                if ((buyIsBuyOrders || buyOrders is { Count: > 0 })
-                    && (!sellIsBuyOrders || sellOrders is { Count: > 0 }))
-                {
-                    kept.Add(item);
-                }
-
+                var missing = Rejection.None;
+                if (!buyIsBuyOrders && buyOrders is not { Count: > 0 }) missing |= Rejection.MissingSourceSell;
+                if (sellIsBuyOrders && sellOrders is not { Count: > 0 }) missing |= Rejection.MissingDestinationBuy;
+                if (missing == Rejection.None) kept.Add(item);
+                rejected |= missing;
                 continue;
             }
 
@@ -691,6 +706,10 @@ public static class ScalperCalculator
             if (sell * setting.SellPriceScale * fees.Sell > buy * setting.BuyPriceScale * fees.Buy)
             {
                 kept.Add(item);
+            }
+            else
+            {
+                rejected |= Rejection.NoProfit;
             }
         }
 

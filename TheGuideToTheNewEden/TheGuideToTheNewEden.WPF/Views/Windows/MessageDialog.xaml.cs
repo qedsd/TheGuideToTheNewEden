@@ -53,12 +53,16 @@ public partial class MessageDialog : FluentWindow
     public static System.Windows.MessageBoxResult Show(System.Windows.Window? owner, string messageBoxText, string? caption, System.Windows.MessageBoxButton button, System.Windows.MessageBoxImage icon, System.Windows.MessageBoxResult defaultResult)
         => ShowCore(owner, messageBoxText, caption, button, icon);
 
+    public static void ShowBoldWarning(Window? owner, string message, string caption)
+        => ShowCore(owner, message, caption, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning, boldMessage: true);
+
     private static System.Windows.MessageBoxResult ShowCore(
         Window? owner,
         string messageBoxText,
         string? caption,
         System.Windows.MessageBoxButton button,
-        System.Windows.MessageBoxImage icon)
+        System.Windows.MessageBoxImage icon,
+        bool boldMessage = false)
     {
         owner ??= Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
 
@@ -76,6 +80,11 @@ public partial class MessageDialog : FluentWindow
             dialog.Owner = owner;
         }
 
+        if (boldMessage)
+        {
+            dialog.MessageText.FontWeight = FontWeights.Bold;
+            dialog.MessageText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
+        }
         dialog.Prepare();
         dialog.ShowDialog();
         return dialog._result;
@@ -128,19 +137,9 @@ public partial class MessageDialog : FluentWindow
     /// <summary>阶段 321/321b：按消息文本行数精确计算窗口高度（SizeToContent 在 FluentWindow 下不生效）。</summary>
     private void ApplyHeight()
     {
-        var typeface = new System.Windows.Media.Typeface(
-            MessageText.FontFamily, System.Windows.FontStyles.Normal, MessageText.FontWeight, System.Windows.FontStretches.Normal);
-        var formatted = new System.Windows.Media.FormattedText(
-            Message ?? string.Empty,
-            System.Globalization.CultureInfo.CurrentCulture,
-            System.Windows.FlowDirection.LeftToRight,
-            typeface,
-            MessageText.FontSize,
-            System.Windows.Media.Brushes.Black,
-            System.Windows.Media.VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        const double textWidth = 408; // 440 - 左右边距 16*2
-        var lines = Math.Max(1, (int)Math.Ceiling(formatted.Width / textWidth));
-        var messageHeight = lines * formatted.LineHeight * 1.4;
+        // 按正文实际宽度测量，计入显式换行、段间空行及自动折行。
+        MessageText.Measure(new Size(Width - 32, double.PositiveInfinity));
+        var messageHeight = Math.Ceiling(MessageText.DesiredSize.Height);
         var height = Math.Clamp(messageHeight + 160, 170, 560);
         // 阶段 321c：Wpf.Ui 的 ControlsDictionary 隐式样式把 FluentWindow 的 MinHeight 定为 320，
         // 只设 Height 会被钳回 320（用户端表现为"窗口固定 400 物理像素"）——

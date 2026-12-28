@@ -80,6 +80,11 @@ public sealed class ScalperAnalyseTool : ITool
             return new ToolResult("市场数据范围已变化，请重新分析。");
         }
 
+        if (result.NoticeKey is { } noticeKey)
+        {
+            return new ToolResult(LanguageService.Get(noticeKey));
+        }
+
         var filtered = SelectProfitable(result.Items, minProfit, minRoi);
         if (filtered.Count == 0)
         {

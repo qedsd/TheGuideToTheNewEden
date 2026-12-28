@@ -1,20 +1,17 @@
-using System.IO;
-using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using SkiaSharp;
 using TheGuideToTheNewEden.Core.Models.Market;
+using TheGuideToTheNewEden.WPF.Controls;
+using TheGuideToTheNewEden.WPF.Helpers;
 using TheGuideToTheNewEden.WPF.Services;
 using Wpf.Ui.Controls;
 using Statistic = TheGuideToTheNewEden.Core.Models.Market.Statistic;
-
-using TheGuideToTheNewEden.WPF.Helpers;
 
 namespace TheGuideToTheNewEden.WPF.Views.Windows;
 
@@ -24,8 +21,6 @@ namespace TheGuideToTheNewEden.WPF.Views.Windows;
 /// </summary>
 public partial class ScalperItemDetailWindow : FluentWindow
 {
-    private static readonly HttpClient Http = new();
-
     private readonly LineSeries<DateTimePoint> _srcHighest = NewLine("Highest");
     private readonly LineSeries<DateTimePoint> _srcAverage = NewLine("Average");
     private readonly LineSeries<DateTimePoint> _srcLowest = NewLine("Lowest");
@@ -120,27 +115,7 @@ public partial class ScalperItemDetailWindow : FluentWindow
         RefreshSourceCharts();
         RefreshDestinationCharts();
 
-        _ = LoadIconAsync(item.InvType.TypeID);
-    }
-
-    private async Task LoadIconAsync(int typeId)
-    {
-        try
-        {
-            var bytes = await Http.GetByteArrayAsync(GameImageHelper.BuildTypeImageUrl(typeId)!).ConfigureAwait(false);
-            using var stream = new MemoryStream(bytes);
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.StreamSource = stream;
-            bitmap.EndInit();
-            bitmap.Freeze();
-            TypeImage.Source = bitmap;
-        }
-        catch (Exception ex)
-        {
-            Core.Log.Error(ex);
-        }
+        AsyncImage.SetSource(TypeImage, GameImageHelper.BuildTypeImageUrl(item.InvType.TypeID));
     }
 
     private void OnSourceRangeChanged(object sender, SelectionChangedEventArgs e) => RefreshSourceCharts();

@@ -173,6 +173,50 @@ BusinessService.Current.AddToFilter([Type(1)]);
 Check((await Analyze(1, 2)).Single() == 2, "exclusion");
 BusinessService.Current.RemoveFromFilter([Type(1)]);
 Check((await Analyze(1)).Single() == 1, "remove exclusion after empty result");
+// Diagnose empty results without changing the pricing, filtering or history fallback rules.
+async Task Diagnose(string? expected, List<Order> source, List<Order> destination, int[]? selection = null, int rows = 0)
+{
+    var snapshot = new ScalperAnalysis(scope, [1, 2, 3, 4], source, destination);
+    var result = await snapshot.CalculateAsync(s, (selection ?? [1]).ToHashSet(), Fetch, null, default);
+    var key = expected == null ? null : "BusinessPage_Scalper" + expected;
+    Check(result.NoticeKey == key && result.Items.Count == rows,
+        $"Expected {key} ({rows} rows), got {result.NoticeKey} ({result.Items.Count} rows)");
+}
+
+s = Settings();
+var ask = OrderAt(100, 100);
+var bid = OrderAt(100, 150, true);
+var beforeScreen = fetched.Count;
+await Diagnose("NoSourceMatch", [ask], [bid], [2]);
+await Diagnose("NoDestinationMatch", [ask], [OrderAt(100, 150, true, id: 2)]);
+BusinessService.Current.AddToFilter([Type(1)]);
+await Diagnose("Excluded", [ask], [bid]);
+BusinessService.Current.RemoveFromFilter([Type(1)]);
+await Diagnose("NoVolume", [OrderAt(0, 100)], [bid]);
+await Diagnose("ExpiredOrders", [OrderAt(100, 100, days: 1)], [bid]);
+await Diagnose("ExpiredOrders", [ask], [OrderAt(100, 150, true, days: 1)]);
+var shared = OrderAt(100, 150, true);
+shared.OrderId = 42;
+await Diagnose("OrdersFiltered", [ask, shared], [shared]);
+await Diagnose("NoSourceSell", [bid], [bid]);
+await Diagnose("NoDestinationBuy", [ask], [ask]);
+await Diagnose("MissingOrders", [bid], [ask]);
+await Diagnose("NoProfit", [ask], [OrderAt(100, 100, true)]);
+s.SalesTaxRate = 10;
+await Diagnose("NoProfit", [ask], [OrderAt(100, 105, true)]);
+await Diagnose("MixedRejections", [ask, OrderAt(100, 100, id: 2)], [OrderAt(100, 90, true)], [1, 2]);
+Check(fetched.Count == beforeScreen, "empty prescreen should skip history");
+s = Settings();
+await Diagnose("MissingHistory", [OrderAt(100, 100, id: 4)], [OrderAt(100, 150, true, id: 4)], [4]);
+s.DestinationSalesDay = 3;
+await Diagnose("NoSales", [OrderAt(100, 100, id: 2)], [OrderAt(100, 150, true, id: 2)], [2]);
+await Diagnose("NoFill", [ask], [OrderAt(100, 150, true, 50)], rows: 1);
+await Diagnose("NoProfit", [ask], [OrderAt(1, 150, true), OrderAt(99, 80, true)], rows: 1);
+await Diagnose(null, [ask], [bid], rows: 1);
+s.SellPrice = Price.SellTop;
+await Diagnose(null, [ask], [], rows: 1);
+s = Settings();
+
 var localScope = scope with { FromType = MarketLocationType.SolarSystem, FromId = 30,
     ToType = MarketLocationType.Structure, ToId = 40, ToRegion = 10 };
 s.SourceMarketLocation = new() { Type = localScope.FromType, Id = localScope.FromId, RegionId = 10 };
