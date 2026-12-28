@@ -6,8 +6,8 @@ using TheGuideToTheNewEden.WPF.Services.Settings;
 namespace TheGuideToTheNewEden.WPF.Helpers;
 
 /// <summary>
-/// 物品/实体图片地址（与 WinUI 版 <c>GameImageConverter</c> 规则一致）：
-/// 国际服走 images.evetech.net（舰船与无人机用 render、其余用 icon），国服走 image.evepc.163.com。
+/// WPF 物品和实体的图片地址。
+/// 蓝图使用 EVE 图片服务的原件或拷贝图，其他图片按游戏服务器选择。
 /// </summary>
 public static class GameImageHelper
 {
@@ -28,13 +28,8 @@ public static class GameImageHelper
 
         try
         {
-            var type = InvTypeService.QueryType(typeId, local: false);
-            if (type == null) return FormatTypeImageUrl(typeId, 0, false, size, server);
-
-            var categoryId = DBService.MainDb.Queryable<InvGroup>()
-                .Where(group => group.GroupID == type.GroupID)
-                .Select(group => group.CategoryID)
-                .First();
+            var categoryId = InvTypeService.QueryCategoryId(typeId);
+            if (categoryId == 0) return FormatTypeImageUrl(typeId, 0, false, size, server);
             return TypeUrlCache.GetOrAdd(key, FormatTypeImageUrl(typeId, categoryId, false, size, server));
         }
         catch (Exception ex)

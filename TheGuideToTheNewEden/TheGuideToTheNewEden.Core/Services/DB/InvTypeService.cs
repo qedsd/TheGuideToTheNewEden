@@ -21,6 +21,19 @@ namespace TheGuideToTheNewEden.Core.Services.DB
             }
             return type;
         }
+        /// <summary>仅查询物品类别 ID，供图片等不需要完整物品数据的入口使用。</summary>
+        public static int QueryCategoryId(long typeId)
+        {
+            var groupId = DBService.MainDb.Queryable<InvType>()
+                .Where(type => type.TypeID == typeId)
+                .Select(type => type.GroupID)
+                .First();
+            return DBService.MainDb.Queryable<InvGroup>()
+                .Where(group => group.GroupID == groupId)
+                .Select(group => group.CategoryID)
+                .First();
+        }
+
         public static InvType QueryType(long id, bool local = true)
         {
             var type = DBService.MainDb.Queryable<InvType>().First(p => p.TypeID == id);
