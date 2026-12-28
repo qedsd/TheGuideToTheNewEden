@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using TheGuideToTheNewEden.Core.DBModels;
 using TheGuideToTheNewEden.Core.Models.Market;
@@ -14,9 +15,7 @@ namespace TheGuideToTheNewEden.WPF.Services.Business;
 /// </summary>
 public sealed class BusinessService
 {
-    private static BusinessService? _current;
-
-    public static BusinessService Current => _current ??= new BusinessService();
+    public static BusinessService Current { get; } = new();
 
     private BusinessService()
     {
@@ -24,7 +23,7 @@ public sealed class BusinessService
 
     // ---------- 倒货过滤清单 ----------
 
-    private readonly Dictionary<int, InvType> _filteredTypes = [];
+    private readonly ConcurrentDictionary<int, InvType> _filteredTypes = new();
 
     public void AddToFilter(IEnumerable<InvType> types)
     {
@@ -48,7 +47,7 @@ public sealed class BusinessService
         var changed = new List<InvType>();
         foreach (var type in types)
         {
-            if (_filteredTypes.Remove(type.TypeID))
+            if (_filteredTypes.TryRemove(type.TypeID, out _))
             {
                 changed.Add(type);
             }

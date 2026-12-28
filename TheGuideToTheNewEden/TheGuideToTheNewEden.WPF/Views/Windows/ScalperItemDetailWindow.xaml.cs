@@ -82,15 +82,33 @@ public partial class ScalperItemDetailWindow : FluentWindow
         RoiText.Text = item.ROI.ToString("N2");
         NetProfitText.Text = item.NetProfit.ToString("N2");
         TargetNetProfitText.Text = item.TargetNetProfit.ToString("N2");
-        HeatValueText.Text = item.HeatValue.ToString("N0");
+        HeatValueText.Text = item.HeatRatio.ToString("P0");
         PrincipalText.Text = item.Principal.ToString("N2");
         HistoryFluctuationText.Text = item.HistoryPriceFluctuation.ToString("N4");
         NowFluctuationText.Text = item.NowPriceFluctuation.ToString("N4");
         SaturationText.Text = item.Saturation.ToString("N2");
         VolumeText.Text = item.InvType.PackagedVolume.ToString("N2");
         TargetVolumeText.Text = item.TargetVolume.ToString("N2");
-        IskPerJumpText.Text = item.IskPerJump.ToString("N2");
+        IskPerJumpText.Text = item.Jumps > 0 ? item.IskPerJump.ToString("N2") : "—";
         IskPerVolumeText.Text = item.IskPerVolume.ToString("N2");
+
+        ExecutableQuantityText.Text = item.ExecutableQuantity.ToString("N0");
+        BuyAvgPriceText.Text = item.BuyAvgPrice.ToString("N2");
+        SellAvgPriceText.Text = item.SellAvgPrice.ToString("N2");
+        NetProfitAfterFeesText.Text = item.NetProfitAfterFees.ToString("N2");
+        TargetNetProfitAfterFeesText.Text = item.TargetNetProfitAfterFees.ToString("N2");
+        RoiAfterFeesText.Text = item.ROIAfterFees.ToString("N2");
+        FillRatioText.Text = item.FillRatio.ToString("P1");
+        CompetitionShareText.Text = item.CompetitionShare.ToString("P1");
+        DaysToSellText.Text = item.DaysToSell.ToString("N1");
+        ProfitPerHourText.Text = item.ProfitPerHour.ToString("N2");
+        RiskAdjustedProfitText.Text = item.RiskAdjustedProfit.ToString("N2");
+        ProfitPerVolumeAfterFeesText.Text = item.ProfitPerVolumeAfterFees.ToString("N2");
+        PriceTrendText.Text = item.PriceTrend.ToString("N2");
+        PriceCushionText.Text = item.PriceCushion.ToString("N2");
+        SalesCvText.Text = item.SalesCV.ToString("P1");
+        ConfidenceText.Text = item.Confidence.ToString("P1");
+        ScoreText.Text = item.Score.ToString("N2");
 
         SourceSellGrid.ItemsSource = item.SourceSellOrders ?? [];
         SourceBuyGrid.ItemsSource = item.SourceBuyOrders ?? [];

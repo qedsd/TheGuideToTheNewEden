@@ -24,6 +24,9 @@
             TargetType="TextBlock">
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
+        <DataTemplate x:Key="RegionalSalesHeader">
+            <TextBlock Text="{Binding}" ToolTip="{DynamicResource BusinessPage_Tip_RegionalSales}" />
+        </DataTemplate>
         <Style x:Key="ScalperFieldLabel" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -211,7 +214,7 @@
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Stretch"
                                 Background="Transparent"
-                                Header="{DynamicResource BusinessPage_SourceSales}">
+                                Header="{DynamicResource BusinessPage_SourceSales}" ToolTip="{DynamicResource BusinessPage_Tip_RegionalSales}">
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_SalesDay}" />
                                     <ui:NumberBox
@@ -244,7 +247,7 @@
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Stretch"
                                 Background="Transparent"
-                                Header="{DynamicResource BusinessPage_DestinationSales}">
+                                Header="{DynamicResource BusinessPage_DestinationSales}" ToolTip="{DynamicResource BusinessPage_Tip_RegionalSales}">
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_SalesDay}" />
                                     <ui:NumberBox
@@ -267,7 +270,7 @@
                                     <CheckBox
                                         Margin="0,4,0,0"
                                         Content="{DynamicResource BusinessPage_RemoveExtremum}"
-                                            ToolTip="{DynamicResource BusinessPage_Tip_DestinationSalesType}"
+                                            ToolTip="{DynamicResource BusinessPage_Tip_DestinationRemoveExtremum}"
                                         IsChecked="{Binding Setting.DestinationRemoveExtremum, Mode=TwoWay}" />
                                     <Slider
                                         Margin="0,8,0,0"
@@ -518,22 +521,22 @@
                                         Minimum="0"
                                             ToolTip="{DynamicResource BusinessPage_Tip_SuggestionIskPerVolume}"
                                         Value="{Binding Setting.SuggestionIskPerVolume, Mode=TwoWay}" />
-                                    <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_NetProfitAfterFees}" />
-                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_NetProfitAfterFees}" Value="{Binding Setting.SuggestionNetProfitAfterFees, Mode=TwoWay}" />
+                                    <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_TargetNetProfitAfterFees}" />
+                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_SuggestionNetProfitAfterFees}" Value="{Binding Setting.SuggestionNetProfitAfterFees, Mode=TwoWay}" />
                                     <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_ROIAfterFees}" />
-                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_ROIAfterFees}" Value="{Binding Setting.SuggestionROIAfterFees, Mode=TwoWay}" />
+                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_SuggestionROIAfterFees}" Value="{Binding Setting.SuggestionROIAfterFees, Mode=TwoWay}" />
                                     <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_FillRatio}" />
-                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_FillRatio}" Value="{Binding Setting.SuggestionFillRatio, Mode=TwoWay}" />
+                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_SuggestionFillRatio}" Value="{Binding Setting.SuggestionFillRatio, Mode=TwoWay}" />
                                     <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_CompetitionShare}" />
-                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_CompetitionShare}" Value="{Binding Setting.SuggestionCompetitionShare, Mode=TwoWay}" />
+                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_SuggestionCompetitionShare}" Value="{Binding Setting.SuggestionCompetitionShare, Mode=TwoWay}" />
                                     <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_DaysToSell}" />
-                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_DaysToSell}" Value="{Binding Setting.SuggestionDaysToSell, Mode=TwoWay}" />
+                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_SuggestionDaysToSell}" Value="{Binding Setting.SuggestionDaysToSell, Mode=TwoWay}" />
                                     <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_ProfitPerHour}" />
-                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_ProfitPerHour}" Value="{Binding Setting.SuggestionProfitPerHour, Mode=TwoWay}" />
+                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_SuggestionProfitPerHour}" Value="{Binding Setting.SuggestionProfitPerHour, Mode=TwoWay}" />
                                     <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_RiskAdjustedProfit}" />
-                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_RiskAdjustedProfit}" Value="{Binding Setting.SuggestionRiskAdjustedProfit, Mode=TwoWay}" />
+                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_SuggestionRiskAdjustedProfit}" Value="{Binding Setting.SuggestionRiskAdjustedProfit, Mode=TwoWay}" />
                                     <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_ProfitPerVolumeAfterFees}" />
-                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_ProfitPerVolumeAfterFees}" Value="{Binding Setting.SuggestionProfitPerVolumeAfterFees, Mode=TwoWay}" />
+                                    <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_SuggestionProfitPerVolumeAfterFees}" Value="{Binding Setting.SuggestionProfitPerVolumeAfterFees, Mode=TwoWay}" />
                                     <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_PriceTrend}" />
                                     <Slider Maximum="100" Minimum="0" ToolTip="{DynamicResource BusinessPage_Tip_PriceTrend}" Value="{Binding Setting.SuggestionPriceTrend, Mode=TwoWay}" />
                                     <TextBlock Style="{StaticResource ScalperFieldLabel}" Text="{DynamicResource BusinessPage_PriceCushion}" />
@@ -621,7 +624,8 @@
                     SelectionUnit="FullRow">
                     <ui:DataGrid.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Click="OnAddToCartClick" Header="{DynamicResource BusinessPage_AddToShoppingCart}" />
+                            <MenuItem Click="OnAddToCartClick" Header="{DynamicResource BusinessPage_ScalperCartExecutable}" />
+                            <MenuItem Click="OnAddTargetToCartClick" Header="{DynamicResource BusinessPage_ScalperCartTarget}" />
                             <MenuItem Click="OnOpenDetailClick" Header="{DynamicResource BusinessPage_OpenItemDetail}" />
                         </ContextMenu>
                     </ui:DataGrid.ContextMenu>
@@ -630,10 +634,15 @@
                             Binding="{Binding InvType.TypeName}"
                             ElementStyle="{StaticResource ScalperCellStyle}"
                             Header="{DynamicResource BusinessPage_Type}" />
-                        <DataGridTextColumn
-                            Binding="{Binding Suggestion, StringFormat={}{0:N2}}"
-                            ElementStyle="{StaticResource ScalperNumberCellStyle}"
-                            Header="{DynamicResource BusinessPage_Suggestion}" />
+                        <DataGridTemplateColumn Header="{DynamicResource BusinessPage_Suggestion}" SortMemberPath="Score">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource ScalperNumberCellStyle}"
+                                               Text="{Binding Score, StringFormat={}{0:N2}}"
+                                               ToolTip="{Binding ScoreDetail}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn
                             Binding="{Binding ROI, StringFormat={}{0:N2}}"
                             ElementStyle="{StaticResource ScalperNumberCellStyle}"
@@ -653,21 +662,27 @@
                         <DataGridTextColumn
                             Binding="{Binding SourceSales, StringFormat={}{0:N0}}"
                             ElementStyle="{StaticResource ScalperNumberCellStyle}"
+                            HeaderTemplate="{StaticResource RegionalSalesHeader}"
                             Header="{DynamicResource BusinessPage_SourceSales}" />
                         <DataGridTextColumn
                             Binding="{Binding DestinationSales, StringFormat={}{0:N0}}"
                             ElementStyle="{StaticResource ScalperNumberCellStyle}"
+                            HeaderTemplate="{StaticResource RegionalSalesHeader}"
                             Header="{DynamicResource BusinessPage_DestinationSales}" />
                         <DataGridTextColumn
                             Binding="{Binding TargetSales, StringFormat={}{0:N0}}"
                             ElementStyle="{StaticResource ScalperNumberCellStyle}"
                             Header="{DynamicResource BusinessPage_TargetSales}" />
                         <DataGridTextColumn
+                            Binding="{Binding ExecutableQuantity, StringFormat={}{0:N0}}"
+                            ElementStyle="{StaticResource ScalperNumberCellStyle}"
+                            Header="{DynamicResource BusinessPage_ExecutableQuantity}" />
+                        <DataGridTextColumn
                             Binding="{Binding NetProfit, StringFormat={}{0:N2}}"
                             ElementStyle="{StaticResource ScalperNumberCellStyle}"
                             Header="{DynamicResource BusinessPage_SingleNetProfit}" />
                         <DataGridTextColumn
-                            Binding="{Binding HeatValue}"
+                            Binding="{Binding HeatRatio, StringFormat={}{0:P0}}"
                             ElementStyle="{StaticResource ScalperNumberCellStyle}"
                             Header="{DynamicResource BusinessPage_HeatValue}" />
                         <DataGridTextColumn
@@ -690,10 +705,24 @@
                             Binding="{Binding TargetVolume, StringFormat={}{0:N0}}"
                             ElementStyle="{StaticResource ScalperNumberCellStyle}"
                             Header="{DynamicResource BusinessPage_TargetVolume}" />
-                        <DataGridTextColumn
-                            Binding="{Binding IskPerJump, StringFormat={}{0:N2}}"
-                            ElementStyle="{StaticResource ScalperNumberCellStyle}"
-                            Header="{DynamicResource BusinessPage_IskPerJump}" />
+                        <DataGridTemplateColumn Header="{DynamicResource BusinessPage_IskPerJump}" SortMemberPath="IskPerJump">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource ScalperNumberCellStyle}">
+                                                <Setter Property="Text" Value="{Binding IskPerJump, StringFormat={}{0:N2}}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Jumps}" Value="0">
+                                                        <Setter Property="Text" Value="—" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn
                             Binding="{Binding IskPerVolume, StringFormat={}{0:N2}}"
                             ElementStyle="{StaticResource ScalperNumberCellStyle}"
@@ -709,7 +738,7 @@
                     <DataGridTextColumn
                         Binding="{Binding TargetNetProfitAfterFees, StringFormat={}{0:N2}}"
                         ElementStyle="{StaticResource ScalperNumberCellStyle}"
-                        Header="{DynamicResource BusinessPage_NetProfitAfterFees}" />
+                        Header="{DynamicResource BusinessPage_TargetNetProfitAfterFees}" />
                     <DataGridTextColumn
                         Binding="{Binding ROIAfterFees, StringFormat={}{0:N2}}"
                         ElementStyle="{StaticResource ScalperNumberCellStyle}"
@@ -747,23 +776,13 @@
                         ElementStyle="{StaticResource ScalperNumberCellStyle}"
                         Header="{DynamicResource BusinessPage_PriceCushion}" />
                     <DataGridTextColumn
-                        Binding="{Binding SalesCV, StringFormat={}{0:N2}}"
+                        Binding="{Binding SalesCV, StringFormat={}{0:P1}}"
                         ElementStyle="{StaticResource ScalperNumberCellStyle}"
                         Header="{DynamicResource BusinessPage_SalesStability}" />
                     <DataGridTextColumn
                         Binding="{Binding Confidence, StringFormat={}{0:P0}}"
                         ElementStyle="{StaticResource ScalperNumberCellStyle}"
                         Header="{DynamicResource BusinessPage_Confidence}" />
-                    <DataGridTemplateColumn Width="100" Header="{DynamicResource BusinessPage_Score}">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock HorizontalAlignment="Right" FontFamily="Cascadia Code, Consolas"
-                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                           Text="{Binding Score, StringFormat={}{0:N1}}"
-                                           ToolTip="{Binding ScoreDetail}" />
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
                     </ui:DataGrid.Columns>
                 </ui:DataGrid>
         </Grid>

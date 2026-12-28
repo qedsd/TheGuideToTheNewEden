@@ -6,8 +6,6 @@ using TheGuideToTheNewEden.Core.DBModels;
 using TheGuideToTheNewEden.Core.Models.Market;
 using TheGuideToTheNewEden.WPF.Services;
 using TheGuideToTheNewEden.WPF.Services.Business;
-using TheGuideToTheNewEden.WPF.Services.Settings;
-using MarketOrder = TheGuideToTheNewEden.Core.Models.Market.Order;
 
 namespace TheGuideToTheNewEden.WPF.ViewModels.Business;
 
@@ -18,7 +16,7 @@ namespace TheGuideToTheNewEden.WPF.ViewModels.Business;
 public sealed class ScalperPageViewModel : INotifyPropertyChanged
 {
     private CancellationTokenSource? _cancellationTokenSource;
-    private int _typeCount;
+    private ScalperAnalysis? _analysis;
 
     // ---------- 基本设置 ----------
 
@@ -33,9 +31,6 @@ public sealed class ScalperPageViewModel : INotifyPropertyChanged
             OnPropertyChanged();
         }
     }
-
-    /// <summary>阶段 299：两侧价格口径都为订单簿口径时启用静态预筛（两阶段取数）。</summary>
-    public bool PrescreenEnabled => !Setting.IsHistoryBuyPrice && !Setting.IsHistorySellPrice;
 
     /// <summary>热力值阈值模式下拉索引（0=绝对 / 1=相对自身日均）。</summary>
     public int HeatThresholdModeIndex
@@ -53,7 +48,7 @@ public sealed class ScalperPageViewModel : INotifyPropertyChanged
     /// <summary>相对模式才显示"自身日均倍数"输入框。</summary>
     public bool ShowHeatRelativeFactor => Setting.HeatThresholdMode == Core.Models.Market.ScalperSetting.HeatThresholdKind.RelativeToAverage;
 
-    /// <summary>阶段 299：推荐权重预设（保守/均衡/激进），应用到全部 25 个权重并立即持久化。</summary>
+    /// <summary>阶段 299：推荐权重预设（保守/均衡/激进），应用到全部权重并立即持久化。</summary>
     public void ApplyWeightPreset(string kind)
     {
         var (conservative, balanced, aggressive) = PresetWeights();
@@ -335,6 +330,12 @@ public sealed class ScalperPageViewModel : INotifyPropertyChanged
             return false;
         }
 
+        if (ScalperCalculator.IsSameMarket(Setting.SourceMarketLocation, Setting.DestinationMarketLocation))
+        {
+            PageNotifyService.Error(FindString("BusinessPage_SameScalperMarket"));
+            return false;
+        }
+
         if (TargetMarketTypes.Count == 0)
         {
             PageNotifyService.Error(FindString("BusinessPage_UnselectedTargetType"));
@@ -346,215 +347,72 @@ public sealed class ScalperPageViewModel : INotifyPropertyChanged
 
     public void Cancel() => _cancellationTokenSource?.Cancel();
 
-    // ---------- 取订单 ----------
+    public Task GetOrdersAsync() => RunAnalysisAsync(refresh: true);
 
-    public async Task GetOrdersAsync()
+    public Task AnalyseAsync() => RunAnalysisAsync(refresh: false);
+
+    private async Task RunAnalysisAsync(bool refresh)
     {
-        if (!IsValid())
-        {
-            return;
-        }
-
-        SaveSetting();
-        _cancellationTokenSource = new CancellationTokenSource();
-        var token = _cancellationTokenSource.Token;
-
-        var ero = Core.Log.GetErrorCount();
-        var info = Core.Log.GetInfoCount();
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-
-        // 页面内等待态（阶段 292：只遮倒货页，不阻塞其它功能），可取消
-        BeginBusy(FindString("BusinessPage_GettingSourceMarketOrder"), canCancel: true);
-
-        try
-        {
-            List<MarketOrder>? allSourceOrders;
-            try
-            {
-                allSourceOrders = await GetOrdersOfAsync(Setting.SourceMarketLocation, token, FindString("BusinessPage_GettingSourceMarketOrder"));
-            }
-            catch (Exception ex)
-            {
-                Core.Log.Error(ex);
-                PageNotifyService.Error($"{FindString("BusinessPage_GettingSourceMarketOrderFalied")}：{ex.Message}");
-                return;
-            }
-
-            if (IsCancelled(token))
-            {
-                return;
-            }
-
-            UpdateBusy(FindString("BusinessPage_GettingTargetMarketOrder"));
-            List<MarketOrder>? allDestinationOrders;
-            try
-            {
-                allDestinationOrders = await GetOrdersOfAsync(Setting.DestinationMarketLocation, token, FindString("BusinessPage_GettingTargetMarketOrder"));
-            }
-            catch (Exception ex)
-            {
-                Core.Log.Error(ex);
-                PageNotifyService.Error($"{FindString("BusinessPage_GettingTargetMarketOrderFalied")}：{ex.Message}");
-                return;
-            }
-
-            if (IsCancelled(token))
-            {
-                return;
-            }
-
-            if (FilterTypes.Count > 0)
-            {
-                var filterIds = FilterTypes.Select(p => (long)p.TypeID).ToHashSet();
-                allSourceOrders = RemoveFilterTypes(allSourceOrders, filterIds);
-                allDestinationOrders = RemoveFilterTypes(allDestinationOrders, filterIds);
-            }
-
-            if (allSourceOrders is not { Count: > 0 } || allDestinationOrders is not { Count: > 0 })
-            {
-                PageNotifyService.Error(FindString("BusinessPage_GetOrderFailed"));
-                return;
-            }
-
-            var items = await Task.Run(() =>
-                ScalperCalculator.BuildItems(allSourceOrders, allDestinationOrders, TargetMarketTypes.ToHashSet(), Setting.StaleOrderDays));
-            // 阶段 299：两阶段取数——先用订单簿静态预筛，只对"税后价差为正"的候选拉历史
-            List<ScalperItem> prescreened;
-            if (PrescreenEnabled)
-            {
-                UpdateBusy(FindString("BusinessPage_Prescreening"));
-                prescreened = await Task.Run(() => ScalperCalculator.Prescreen(items, Setting));
-                if (prescreened is not { Count: > 0 })
-                {
-                    PageNotifyService.Error(FindString("BusinessPage_PrescreenEmpty"));
-                    return;
-                }
-            }
-            else
-            {
-                prescreened = items;
-            }
-
-            var typeIds = prescreened.Select(p => p.InvType.TypeID).Distinct().ToList();
-            _typeCount = typeIds.Count;
-
-            var sourceNoHistory = -1;
-            var destinationNoHistory = -1;
-            if (typeIds.Count > 0)
-            {
-                UpdateBusy(FindString("BusinessPage_GettingSourceMarketHistyory"));
-                var sourceHistory = await MarketOrderService.Current.GetHistoryBatchAsync(
-                    typeIds, Setting.SourceMarketLocation.RegionId, token,
-                    (done, _) => UpdateBusy($"{FindString("BusinessPage_GettingSourceMarketHistyory")}（{done}/{_typeCount}）"));
-                if (IsCancelled(token))
-                {
-                    return;
-                }
-
-                sourceNoHistory = typeIds.Count - sourceHistory.Count;
-
-                UpdateBusy(FindString("BusinessPage_GettingTargetMarketHistyory"));
-                var destinationHistory = await MarketOrderService.Current.GetHistoryBatchAsync(
-                    typeIds, Setting.DestinationMarketLocation.RegionId, token,
-                    (done, _) => UpdateBusy($"{FindString("BusinessPage_GettingTargetMarketHistyory")}（{done}/{_typeCount}）"));
-                if (IsCancelled(token))
-                {
-                    return;
-                }
-
-                destinationNoHistory = typeIds.Count - destinationHistory.Count;
-
-                UpdateBusy(FindString("BusinessPage_MatchinOorderHistory"));
-                prescreened = await Task.Run(() =>
-                {
-                    ScalperCalculator.SetHistory(prescreened, sourceHistory, destinationHistory);
-                    return prescreened.Where(p => p.SourceStatistics is { Count: > 0 } && p.DestinationStatistics is { Count: > 0 }).ToList();
-                });
-            }
-
-            ScalperItems = prescreened;
-            OnPropertyChanged(nameof(HasResult));
-            stopwatch.Stop();
-            PageNotifyService.Success(string.Format(
-                FindString("BusinessPage_GotOrder"),
-                ScalperItems.Count,
-                stopwatch.Elapsed.TotalMinutes.ToString("N2"),
-                Core.Log.GetErrorCount() - ero,
-                Core.Log.GetInfoCount() - info,
-                sourceNoHistory,
-                destinationNoHistory));
-            // 阶段 291：取完订单直接自动分析推荐（分析失败会走外层 catch）
-            UpdateBusy(FindString("BusinessPage_Analyzing"));
-            await RunAnalysisCoreAsync();
-        }
-        catch (Exception ex)
-        {
-            Core.Log.Error(ex);
-            PageNotifyService.Error(ex.Message);
-        }
-        finally
-        {
-                EndBusy();
-        }
-    }
-
-    private static List<MarketOrder>? RemoveFilterTypes(List<MarketOrder>? orders, HashSet<long> filterIds)
-    {
-        return orders?.Where(p => !filterIds.Contains(p.TypeId)).ToList();
-    }
-
-    private async Task<List<MarketOrder>?> GetOrdersOfAsync(MarketLocation location, CancellationToken token, string statusPrefix)
-    {
-        var skipStructure = MarketOrderSettingService.ScalperSikpStructureValue;
-        switch (location.Type)
-        {
-            case MarketLocationType.Region:
-                return await MarketOrderService.Current.GetAllRegionOrdersAsync(
-                    location.Id, skipStructure, token,
-                    (page, total) => UpdateBusy($"{statusPrefix}:{page}/{total}"));
-
-            case MarketLocationType.SolarSystem:
-                return await MarketOrderService.Current.GetSolarSystemOrdersAsync(
-                    (int)location.Id, skipStructure, token,
-                    (page, total) => UpdateBusy($"{statusPrefix}:{page}/{total}"));
-
-            case MarketLocationType.Structure:
-                return await MarketOrderService.Current.GetStructureOrdersAsync(location.Id, token);
-
-            default:
-                return null;
-        }
-    }
-
-    // ---------- 分析 ----------
-
-    /// <summary>分析推荐（不管理等待遮罩）；"获取订单"末尾会自动调用一次。</summary>
-    private async Task RunAnalysisCoreAsync()
-    {
-        var items = await Task.Run(() => ScalperCalculator.Calculate(ScalperItems.ToList(), Setting));
-        ScalperItems = items;
-        OnPropertyChanged(nameof(HasResult));
-        PageNotifyService.Success($"{FindString("BusinessPage_Analysed")}: {items.Count}");
-    }
-
-    public async Task AnalyseAsync()
-    {
-        if (ScalperItems.Count == 0)
+        if (IsBusy || !IsValid()) return;
+        if (!refresh && _analysis is null)
         {
             PageNotifyService.Error(FindString("BusinessPage_NoOrder"));
             return;
         }
 
-        if (!IsValid())
-        {
-            return;
-        }
-
         SaveSetting();
-        BeginBusy(FindString("BusinessPage_Analyzing"), canCancel: false);
+        var setting = Setting;
+        var scope = ScalperAnalysis.Scope.Current(setting);
+        var types = TargetMarketTypes.ToHashSet();
+        using var cancellation = new CancellationTokenSource();
+        _cancellationTokenSource = cancellation;
+        var token = cancellation.Token;
+        var errors = Core.Log.GetErrorCount();
+        var info = Core.Log.GetInfoCount();
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        BeginBusy(FindString("BusinessPage_Analyzing"), canCancel: true);
         try
         {
-            await RunAnalysisCoreAsync();
+            var reload = false;
+            // 旧市场结果不能留在新市场下供用户加入购物车。
+            ScalperItems = [];
+            OnPropertyChanged(nameof(HasResult));
+            if (refresh || _analysis is null || !_analysis.Covers(scope, types))
+            {
+                reload = true;
+                _analysis = null;
+                _analysis = await ScalperAnalysis.LoadAsync(scope, types, UpdateBusy, token);
+            }
+
+            var result = await _analysis.CalculateAsync(setting, types,
+                MarketOrderService.Current.GetHistoryBatchAsync, UpdateBusy, token);
+            token.ThrowIfCancellationRequested();
+            if (scope != ScalperAnalysis.Scope.Current(Setting))
+            {
+                PageNotifyService.Info(FindString("BusinessPage_ScalperScopeChanged"));
+                return;
+            }
+
+            ScalperItems = result.Items;
+            OnPropertyChanged(nameof(HasResult));
+            if (result.Candidates == 0)
+            {
+                PageNotifyService.Info(FindString("BusinessPage_PrescreenEmpty"));
+                return;
+            }
+
+            if (reload)
+            {
+                PageNotifyService.Success(string.Format(FindString("BusinessPage_GotOrder"),
+                    result.Matched, stopwatch.Elapsed.TotalMinutes.ToString("N2"),
+                    Core.Log.GetErrorCount() - errors, Core.Log.GetInfoCount() - info,
+                    result.MissingSource, result.MissingDestination));
+            }
+            PageNotifyService.Success($"{FindString("BusinessPage_Analysed")}: {ScalperItems.Count}");
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            PageNotifyService.Info(FindString("General_Canceld"));
         }
         catch (Exception ex)
         {
@@ -563,32 +421,27 @@ public sealed class ScalperPageViewModel : INotifyPropertyChanged
         }
         finally
         {
-                EndBusy();
+            _cancellationTokenSource = null;
+            EndBusy();
         }
-    }
-
-    private bool IsCancelled(CancellationToken token)
-    {
-        if (!token.IsCancellationRequested)
-        {
-            return false;
-        }
-
-        PageNotifyService.Info(FindString("General_Canceld"));
-        return true;
     }
 
     // ---------- 详情与购物车 ----------
 
-    /// <summary>把分析结果转成购物车条目。</summary>
-    public static List<ScalperShoppingItem> ToShoppingItems(IEnumerable<ScalperItem> items)
-        => items.Select(p => new ScalperShoppingItem(p)).ToList();
+    public static List<ScalperShoppingItem> ToShoppingItems(IEnumerable<ScalperItem> items, bool useExecutableQuantity = true)
+        => items.Where(p => (useExecutableQuantity ? p.ExecutableQuantity : p.TargetSales) > 0)
+            .Select(p => new ScalperShoppingItem(p, useExecutableQuantity)).ToList();
 
-    public void AddToCart(IEnumerable<ScalperItem> items)
+    public void AddToCart(IReadOnlyCollection<ScalperItem> items, bool useExecutableQuantity = true)
     {
-        foreach (var item in items)
+        var entries = ToShoppingItems(items, useExecutableQuantity);
+        foreach (var entry in entries)
         {
-            BusinessService.Current.ShoppingCart.Add(new ScalperShoppingItem(item));
+            BusinessService.Current.ShoppingCart.Add(entry);
+        }
+        if (entries.Count < items.Count)
+        {
+            PageNotifyService.Info(LanguageService.Format("BusinessPage_ScalperCartSkipped", items.Count - entries.Count));
         }
     }
 

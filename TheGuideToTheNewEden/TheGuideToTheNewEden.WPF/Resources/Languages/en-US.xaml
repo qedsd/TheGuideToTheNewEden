@@ -1012,6 +1012,7 @@
     <sys:String x:Key="BusinessPage_NoOrder">Please get the order first</sys:String>
     <sys:String x:Key="BusinessPage_GettingOrder">Getting order...</sys:String>
     <sys:String x:Key="BusinessPage_UnselectedSourceMarket">Please select the source market</sys:String>
+    <sys:String x:Key="BusinessPage_SameScalperMarket">Select different source and destination markets</sys:String>
     <sys:String x:Key="BusinessPage_UnselectedDestinationMarket">Please select the target market</sys:String>
     <sys:String x:Key="BusinessPage_UnselectedTargetType">Please select type</sys:String>
     <sys:String x:Key="BusinessPage_GettingSourceMarketOrder">Getting the source market order</sys:String>
@@ -1042,10 +1043,10 @@
     <sys:String x:Key="BusinessPage_HistoryAverage">Historical average price</sys:String>
     <sys:String x:Key="BusinessPage_HistoryLowest">Historical lowest price</sys:String>
     <sys:String x:Key="BusinessPage_HistoryMedian">Historical median price</sys:String>
-    <sys:String x:Key="BusinessPage_SourceSales">Daily Sales Volume Of Source Market</sys:String>
-    <sys:String x:Key="BusinessPage_DestinationSales">Daily Sales Volume Of Destination Market</sys:String>
-    <sys:String x:Key="BusinessPage_SourceSalesDay">Source market statistics days</sys:String>
-    <sys:String x:Key="BusinessPage_DestinationSalesDay">Destination market statistics days</sys:String>
+    <sys:String x:Key="BusinessPage_SourceSales">Source region daily volume</sys:String>
+    <sys:String x:Key="BusinessPage_DestinationSales">Destination region daily volume</sys:String>
+    <sys:String x:Key="BusinessPage_SourceSalesDay">Source region history days</sys:String>
+    <sys:String x:Key="BusinessPage_DestinationSalesDay">Destination region history days</sys:String>
     <sys:String x:Key="BusinessPage_SalesDay">Historical Days Of Statistics</sys:String>
     <sys:String x:Key="BusinessPage_SalesType">Calculation Mode For Sales Volume</sys:String>
     <sys:String x:Key="BusinessPage_HistoryHighestSalse">Historical highest sales volume</sys:String>
@@ -1053,7 +1054,7 @@
     <sys:String x:Key="BusinessPage_HistoryLowestSalse">Historical lowest sales volume</sys:String>
     <sys:String x:Key="BusinessPage_TargetSalesPercent">Target Sales As A Percentage Of The Market</sys:String>
     <sys:String x:Key="BusinessPage_TargetSales">Target Sales</sys:String>
-    <sys:String x:Key="BusinessPage_DaySales">Daily Sales Volume</sys:String>
+    <sys:String x:Key="BusinessPage_DaySales">Destination region daily volume</sys:String>
     <sys:String x:Key="BusinessPage_DestinationHistoryPriceFluctuation">Historical price fluctuations</sys:String>
     <sys:String x:Key="BusinessPage_HistoryPriceFluctuationDay">Days of historical prices</sys:String>
     <sys:String x:Key="BusinessPage_DestinationNowPriceFluctuationDay">Current price fluctuations</sys:String>
@@ -1062,20 +1063,20 @@
     <sys:String x:Key="BusinessPage_HeatValue">Thermal value</sys:String>
     <sys:String x:Key="BusinessPage_HeatValueDay">Days of historical prices</sys:String>
     <sys:String x:Key="BusinessPage_HeatValueThreshold">Sales threshold</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_BuyPrice">Buy price type: how the source buy price is derived - take sell orders (SellTop5/SellTop), walk the book by volume (SellAvailable), take buy orders (Buy*) or use history; default = average of the top 5% lowest sell orders. Drives net profit, ROI and how fill ratio is measured.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_BuyHistoryDay">Days of history when the buy side uses a history price type: more days = steadier but slower to react; suits long-cycle, low-volatility items.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_BuyPriceScale">Buy price scale: below 1 is conservative (assumes a lower cost, more realistic profit), above 1 aggressive (1 = no scaling). Applies to the buy price only.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SellPrice">Sell price type: how the destination sell price is derived - reference sell orders (Sell*), eat buy orders (Buy*, walks the order book and yields fill ratio), or history; default = average of the top 5% highest buy orders. Drives the sell price, after-fee profit and days-to-sell.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SellHistoryDay">Days of history when the sell side uses a history price type; same trade-off as the buy side.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_BuyPrice">Sell orders simulate an immediate purchase. Buy orders and historical prices estimate a posted bid. Volume pricing uses the target quantity.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_BuyHistoryDay">Historical buy prices use the last N complete UTC days. Older prices are excluded even when data is missing.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_BuyPriceScale">Buy price scale: below 1 estimates a lower cost, above 1 estimates a higher cost. Default: 1.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SellPrice">Buy orders simulate an immediate sale. Sell orders and historical prices estimate a posted ask. Volume pricing uses the target quantity.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SellHistoryDay">Historical sell prices use the last N complete UTC days. Older prices are excluded even when data is missing.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_SellPriceScale">Sell price scale: below 1 is conservative (understates the sell price), above 1 optimistic; 1 = no scaling. Applies to the sell price only.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SourceSalesDay">Days of history for source-market daily volume: estimates how fast you can accumulate stock. Longer windows are steadier but less sensitive to recent changes.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SourceSalesType">Source daily volume statistic: HistoryLowest = plan on the worst day (safest); HistoryHighest = assume every day is big (overestimates); HistoryAverage = middle ground.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SourceRemoveExtremum">When computing source daily volume, drop one lowest and one highest abnormal day to reduce distortion from promotions or events.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_DestinationSales">Destination-market daily volume: the demand ceiling for hauling; drives target sales (times your percent) and days-to-sell.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_DestinationSalesDay">Days of history for destination daily volume; longer = steadier, shorter = more responsive.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_DestinationSalesType">Destination daily volume statistic. Pick HistoryLowest for a conservative days-to-sell estimate.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_DestinationRemoveExtremum">Drop one lowest and one highest abnormal day when computing destination daily volume.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SalesPercent">Target sales = destination daily volume times this percent (default 20). Higher percent = more profit at stake but worse book depth and competition.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SourceSalesDay">Sales across the source region over the last N complete UTC days.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SourceSalesType">Use the lowest, highest or average daily volume across the source region.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SourceRemoveExtremum">Remove one high and one low when at least four days of source region sales are available.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_DestinationSales">ESI reports sales for the entire region, including when you select a system or structure. Adjust the target percentage to reflect local demand.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_DestinationSalesDay">Sales across the destination region over the last N complete UTC days.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_DestinationSalesType">Use the lowest, highest or average daily volume across the destination region to estimate target quantity.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_DestinationRemoveExtremum">Remove one high and one low when at least four days of destination region sales are available.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SalesPercent">Target quantity is daily volume across the destination region times this percentage, rounded up. Adjust the default 20% to local demand.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_HistoryPriceFluctuationDay">Window for historical price fluctuation = std dev of the average price divided by the mean in that window. Lower is steadier; feeds the risk metric.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_NowPriceFluctuationDay">Window of the reference average price for current fluctuation: the further the sell price is from this mean, the higher the risk.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_SaturationFluctuation">Sell-order saturation counts only orders within sell price times (1 plus/minus this range). Larger range = more competitors counted.</sys:String>
@@ -1091,20 +1092,20 @@
     </sys:String>
     <sys:String x:Key="BusinessPage_Tip_HeatValueDay">Days for the heat value. More days = a better view of lasting demand (see hot-day rule).</sys:String>
     <sys:String x:Key="BusinessPage_Tip_HeatValueThreshold">Threshold for a hot day: a day with volume at or above this counts +1. Tune per category (raise for consumables).</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SalesTaxRate">Sales tax charged on selling (%). Deducted from after-fee profit: sell x (1 - tax - broker) - buy x (1 + broker). Default 3.6%, enter per your skills.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_BrokerFeeRate">Broker fee per market transaction (%), charged once on buy and once on sell; roughly 1-3% at NPC stations, down to about 0.4% with standing discounts. Part of the after-fee cost.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SalesTaxRate">Sales tax applies to the executed sale value. Adjust the default 3.6% to your rate.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_BrokerFeeRate">Broker fees apply on each side that posts an order. Historical pricing assumes posted orders.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_CompetitionBandPercent">Price band for competitors: other players' sell orders within this percent of your price count toward competition share; larger = more conservative.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_RiskAversion">Risk aversion (default 1): risk-adjusted profit = after-fee profit - coefficient x history fluctuation x buy cost. Higher pushes volatile items down.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_SuggestionROI">Weight of ROI in the suggestion score: favors high return per ISK.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_SuggestionNetProfit">Weight of target net profit: favors big one-shot profits.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_SuggestionPrincipal">Weight of principal (inverted): lower capital ranks first, favoring cheap-to-run items.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SuggestionSales">Weight of target sales: favors high-demand items.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SuggestionHistoryPriceFluctuation">Weight of history fluctuation (currently inverted: higher volatility scores better). Set 0 and use risk-adjusted profit if you prefer stability.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SuggestionNowPriceFluctuation">Weight of current fluctuation (inverted). Set 0 if you want prices near their historical mean.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SuggestionSales">Higher weights favor items with higher daily volume in the destination region.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SuggestionHistoryPriceFluctuation">Higher weights favor lower historical price volatility.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SuggestionNowPriceFluctuation">Higher weights favor sell prices closer to the historical average.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_SuggestionSaturation">Weight of sell saturation: lower saturation (fewer competing orders) scores higher.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SuggestionHeatValue">Weight of heat value: reflects sustained demand in the destination market.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SuggestionHeatValue">Higher weights favor sustained demand across the destination region.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_SuggestionIskPerVolume">Weight of ISK per m3: favors small, high-value items (cargo efficiency).</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_SuggestionNetProfitAfterFees">Weight of after-fee net profit: the real take-home after taxes and fees - the bottom line.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_SuggestionNetProfitAfterFees">Higher weights favor total profit after fees at the executable quantity.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_SuggestionROIAfterFees">Weight of after-fee ROI: return per invested ISK including fees.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_SuggestionFillRatio">Weight of fill ratio: whether the order book can absorb your target volume; low = paper profit.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_SuggestionCompetitionShare">Weight of competition share: your slice of destination-market volume; higher is better.</sys:String>
@@ -1133,7 +1134,7 @@
     <sys:String x:Key="BusinessPage_RiskAversion">Risk aversion</sys:String>
     <sys:String x:Key="BusinessPage_BuyAvgPrice">Avg buy price</sys:String>
     <sys:String x:Key="BusinessPage_SellAvgPrice">Avg sell price</sys:String>
-    <sys:String x:Key="BusinessPage_NetProfitAfterFees">Net profit after fees</sys:String>
+    <sys:String x:Key="BusinessPage_NetProfitAfterFees">Profit per unit after fees</sys:String>
     <sys:String x:Key="BusinessPage_ROIAfterFees">ROI after fees</sys:String>
     <sys:String x:Key="BusinessPage_FillRatio">Fill ratio</sys:String>
     <sys:String x:Key="BusinessPage_CompetitionShare">Competition share</sys:String>
@@ -1142,7 +1143,7 @@
     <sys:String x:Key="BusinessPage_RiskAdjustedProfit">Risk-adjusted profit</sys:String>
     <sys:String x:Key="BusinessPage_ProfitPerVolumeAfterFees">Profit per m³ (after fees)</sys:String>
     <sys:String x:Key="BusinessPage_Prescreening">Static prescreen of order books…</sys:String>
-    <sys:String x:Key="BusinessPage_PrescreenEmpty">No candidate with a positive after-fee spread after prescreen; adjust markets or target items</sys:String>
+    <sys:String x:Key="BusinessPage_PrescreenEmpty">No candidates matched. Check the markets, items or pricing settings.</sys:String>
     <sys:String x:Key="BusinessPage_StaleOrderDays">Stale order filter (days)</sys:String>
     <sys:String x:Key="BusinessPage_MaxSellDays">Max acceptable sell-out days</sys:String>
     <sys:String x:Key="BusinessPage_PriceTrend">Price trend</sys:String>
@@ -1162,9 +1163,15 @@
     <sys:String x:Key="BusinessPage_Tip_PriceTrend">Linear-regression slope of destination average price (% per day, signed). Rising = bonus; falling items risk being undercut.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_PriceCushion">How far the current sell price sits above the historical average (%). Positive = cushioned; negative = already undercutting history.</sys:String>
     <sys:String x:Key="BusinessPage_Tip_SalesStability">Coefficient of variation of destination daily volume (std/mean). Lower = steadier demand, less risk.</sys:String>
-    <sys:String x:Key="BusinessPage_Tip_Confidence">Data confidence: destination history days over the stats window. Low-confidence items are down-weighted proportionally.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_Confidence">Distinct days with sales data in the destination region divided by the number of days in the selected window.</sys:String>
     <sys:String x:Key="BusinessPage_TypeVolume">Count</sys:String>
     <sys:String x:Key="BusinessPage_ScalperItemDetail">Item Detail</sys:String>
+    <sys:String x:Key="BusinessPage_ExecutableQuantity">Executable quantity</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperCartExecutable">Add executable quantity to cart</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperCartTarget">Add target quantity at reference prices</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperCartSkipped">Skipped {0} items with zero quantity.</sys:String>
+    <sys:String x:Key="BusinessPage_ScalperScopeChanged">Market scope changed. Run the analysis again.</sys:String>
+    <sys:String x:Key="BusinessPage_Tip_RegionalSales">ESI reports sales for the entire region, including when you select a system or structure. Adjust the target percentage to reflect local demand.</sys:String>
     <sys:String x:Key="BusinessPage_AddToShoppingCart">Add To Shopping Cart</sys:String>
     <sys:String x:Key="BusinessPage_AddSelectedToShoppingCart">Add selected items to shopping cart</sys:String>
     <sys:String x:Key="BusinessPage_CopyToGameOrder">Copy as game bulk purchase order</sys:String>

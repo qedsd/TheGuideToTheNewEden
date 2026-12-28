@@ -1,16 +1,14 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using MarketOrder = TheGuideToTheNewEden.Core.Models.Market.Order;
 using TheGuideToTheNewEden.Core.Models.Market;
 using TheGuideToTheNewEden.WPF.Services.Business;
-using TheGuideToTheNewEden.WPF.Services.Settings;
 
 namespace TheGuideToTheNewEden.WPF.Services.Assistant.Tools;
 
 /// <summary>
 /// 倒货分析（重型：全量取数 + 计算，需用户确认后执行）：返回按推荐度排序的 top-N 结果，供 AI 给出买入建议。
-/// 管线与 <see cref="ScalperPageViewModel"/> 一致：源/目的市场订单（并发分页）→ 全物品历史 → ScalperCalculator。
+/// 与倒货页共用订单预筛、历史匹配和成交模拟。
 /// </summary>
 public sealed class ScalperAnalyseTool : ITool
 {
@@ -19,7 +17,7 @@ public sealed class ScalperAnalyseTool : ITool
     public string DisplayNameKey => "AssistantTool_scalper_analyse";
 
     public string Description =>
-        "运行倒货分析（只读），按推荐度列出买入候选：净利润、回报率、本金、销量、热力。" +
+        "运行倒货分析（只读），按推荐度列出买入候选：税后整单利润、税后回报率、可成交数量、星域日销量、热力。" +
         "取数分钟级、大量 ESI 调用，需用户确认后执行；" +
         "返回的利润率、净利润、销量一律以工具数据为准，禁止自行计算。" +
         "适合「这价还能不能倒」。";
@@ -30,8 +28,8 @@ public sealed class ScalperAnalyseTool : ITool
         ["properties"] = new JsonObject
         {
             ["top"] = new JsonObject { ["type"] = "integer", ["description"] = "返回条数（默认 15，上限 30）" },
-            ["minProfitIsk"] = new JsonObject { ["type"] = "number", ["description"] = "最小净利润过滤（可选）" },
-            ["minRoi"] = new JsonObject { ["type"] = "number", ["description"] = "最小回报率（百分数，可选）" },
+            ["minProfitIsk"] = new JsonObject { ["type"] = "number", ["description"] = "最低税后整单利润（ISK，仅返回可成交且盈利的候选）" },
+            ["minRoi"] = new JsonObject { ["type"] = "number", ["description"] = "最低税后回报率（百分数，可选）" },
         },
     };
 
@@ -58,79 +56,52 @@ public sealed class ScalperAnalyseTool : ITool
             return new ToolResult("倒货设置不完整：请先在「商业 → 倒货」页配置源/目的市场与目标物品。");
         }
 
-        var skipStructure = MarketOrderSettingService.ScalperSikpStructureValue;
-
-        var sourceOrders = await GetOrdersOfLocationAsync(source, skipStructure, "获取源市场订单中", ctx, ct);
-        if (sourceOrders is null)
+        if (ScalperCalculator.IsSameMarket(source, destination))
         {
-            return new ToolResult("获取源市场订单失败（ESI 不可用或限流）。");
+            return new ToolResult("倒货的源市场和目的市场必须不同。");
         }
 
-        var destinationOrders = await GetOrdersOfLocationAsync(destination, skipStructure, "获取目的市场订单中", ctx, ct);
-        if (destinationOrders is null)
+        var scope = ScalperAnalysis.Scope.Current(setting);
+        ScalperAnalysis analysis;
+        try
         {
-            return new ToolResult("获取目的市场订单失败（ESI 不可用或限流）。");
+            analysis = await ScalperAnalysis.LoadAsync(scope, marketTypes, ctx.Progress, ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return new ToolResult(ex.Message);
         }
 
-        var items = ScalperCalculator.BuildItems(sourceOrders, destinationOrders, marketTypes);
-        if (items.Count == 0)
+        var result = await analysis.CalculateAsync(setting, marketTypes,
+            MarketOrderService.Current.GetHistoryBatchAsync, ctx.Progress, ct);
+        ct.ThrowIfCancellationRequested();
+        if (scope != ScalperAnalysis.Scope.Current(setting))
         {
-            return new ToolResult("没有可分析的物品（订单为空或目标物品未命中）。");
+            return new ToolResult("市场数据范围已变化，请重新分析。");
         }
 
-        var typeIds = items.Select(p => p.InvType.TypeID).Distinct().ToList();
-        ctx.Progress?.Invoke("获取源市场历史中");
-        var sourceHistory = await MarketOrderService.Current.GetHistoryBatchAsync(
-            typeIds, source.RegionId, ct, (done, total) => ctx.Progress?.Invoke($"获取源市场历史中 {done}/{total}"));
-        ctx.Progress?.Invoke("获取目的市场历史中");
-        var destinationHistory = await MarketOrderService.Current.GetHistoryBatchAsync(
-            typeIds, destination.RegionId, ct, (done, total) => ctx.Progress?.Invoke($"获取目的市场历史中 {done}/{total}"));
-
-        ScalperCalculator.SetHistory(items, sourceHistory, destinationHistory);
-        var results = ScalperCalculator.Calculate(items, setting);
-
-        var filtered = results
-            .Where(p => p.NetProfit >= minProfit && p.ROI >= minRoi)
-            .OrderByDescending(p => p.Suggestion)
-            .Take(top)
-            .ToList();
+        var filtered = SelectProfitable(result.Items, minProfit, minRoi);
         if (filtered.Count == 0)
         {
-            return new ToolResult($"分析完成但没有符合过滤条件（净利润 ≥ {ToolArgs.FormatIsk(minProfit)}、回报率 ≥ {minRoi}%）的候选。");
+            return new ToolResult($"没有符合条件的可成交盈利候选（税后整单利润 ≥ {ToolArgs.FormatIsk(minProfit)}、税后回报率 ≥ {minRoi}%）。");
         }
 
         var builder = new StringBuilder();
-        builder.AppendLine($"倒货分析（{source.Name} → {destination.Name}）· 命中 {results.Count} / 过滤后 {filtered.Count}，前 {top}:");
-        foreach (var item in filtered)
+        builder.AppendLine($"倒货分析（{source.Name} → {destination.Name}）· 命中 {result.Items.Count} / 过滤后 {filtered.Count}，前 {top} 条");
+        builder.AppendLine("日销量覆盖整个星域，星系或建筑的实际销量可能更低。");
+        foreach (var item in filtered.Take(top))
         {
             builder.AppendLine(
-                $"{item.InvType.TypeName} | 源买 {ToolArgs.FormatIsk(item.BuyPrice)} | 目的卖 {ToolArgs.FormatIsk(item.SellPrice)} | " +
-                $"净利润 {ToolArgs.FormatIsk(item.NetProfit)} | 回报率 {item.ROI:F1}% | 税后净利 {ToolArgs.FormatIsk(item.TargetNetProfitAfterFees)} | 税后回报 {item.ROIAfterFees:F1}% | " +
-                $"销量 {item.SourceSales:N0} | 热力 {item.HeatValue} | 推荐度 {item.Suggestion:F1}");
+                $"{item.InvType.TypeName} | 买入均价 {ToolArgs.FormatIsk(item.BuyAvgPrice)} | 卖出均价 {ToolArgs.FormatIsk(item.SellAvgPrice)} | " +
+                $"可成交量 {item.ExecutableQuantity:N0} / 目标 {item.TargetSales:N0} | 税后整单利润 {ToolArgs.FormatIsk(item.TargetNetProfitAfterFees)} | 税后回报率 {item.ROIAfterFees:F1}% | " +
+                $"源星域日销量 {item.SourceSales:N0} | 目的星域日销量 {item.DestinationSales:N0} | 热力 {item.HeatRatio:P0} | 推荐度 {item.Suggestion:F1}");
         }
 
         return new ToolResult(builder.ToString().TrimEnd(), ParamSummary: $"{source.Name} → {destination.Name} · {filtered.Count} 条");
     }
 
-    private static async Task<List<MarketOrder>?> GetOrdersOfLocationAsync(MarketLocation location, bool skipStructure, string prefix, ToolContext ctx, CancellationToken ct)
-    {
-        switch (location.Type)
-        {
-            case MarketLocationType.Region:
-                return await MarketOrderService.Current.GetAllRegionOrdersAsync(
-                    location.Id, skipStructure, ct,
-                    (page, total) => ctx.Progress?.Invoke($"{prefix} {page}/{total}"));
-
-            case MarketLocationType.SolarSystem:
-                return await MarketOrderService.Current.GetSolarSystemOrdersAsync(
-                    (int)location.Id, skipStructure, ct,
-                    (page, total) => ctx.Progress?.Invoke($"{prefix} {page}/{total}"));
-
-            case MarketLocationType.Structure:
-                return await MarketOrderService.Current.GetStructureOrdersAsync(location.Id, ct);
-
-            default:
-                return null;
-        }
-    }
+    internal static List<ScalperItem> SelectProfitable(IEnumerable<ScalperItem> items, double minProfit, double minRoi)
+        => items.Where(p => p.ExecutableQuantity > 0 && p.TargetNetProfitAfterFees > 0
+                && p.TargetNetProfitAfterFees >= minProfit && p.ROIAfterFees >= minRoi)
+            .OrderByDescending(p => p.Score).ToList();
 }

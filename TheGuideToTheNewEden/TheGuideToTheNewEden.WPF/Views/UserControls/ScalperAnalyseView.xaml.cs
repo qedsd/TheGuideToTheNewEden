@@ -78,7 +78,11 @@ public partial class ScalperAnalyseView : UserControl
         }
     }
 
-    private void OnAddToCartClick(object sender, RoutedEventArgs e)
+    private void OnAddToCartClick(object sender, RoutedEventArgs e) => AddToCart(true);
+
+    private void OnAddTargetToCartClick(object sender, RoutedEventArgs e) => AddToCart(false);
+
+    private void AddToCart(bool useExecutableQuantity)
     {
         if (Vm is not { } vm)
         {
@@ -91,7 +95,7 @@ public partial class ScalperAnalyseView : UserControl
             return;
         }
 
-        vm.AddToCart(items);
+        vm.AddToCart(items, useExecutableQuantity);
     }
 
 
