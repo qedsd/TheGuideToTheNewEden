@@ -36,7 +36,7 @@ internal static class AssetSnapshotService
     private static readonly SemaphoreSlim RefreshGate = new(1);
     private static string Key => $"assets_v1_{GameServerSelectorService.Value}";
 
-    private static async Task<bool> AuthenticateAsync(CharacterContext context, CancellationToken token)
+    internal static async Task<bool> AuthenticateAsync(CharacterContext context, CancellationToken token)
     {
         if (context.Character.IsTokenValid()) return true;
         // 多个过期角色同时刷新会并发写同一份授权文件。

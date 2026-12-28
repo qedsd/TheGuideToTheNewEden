@@ -11,6 +11,10 @@ namespace TheGuideToTheNewEden.WPF.Services.Business;
 /// </summary>
 public static class CharacterOrderService
 {
+    // 财务中心只需要原始挂单的托管金、归属和剩余数量，不做逐行地点解析。
+    internal static async Task<List<EVEStandard.Models.CharacterMarketOrder>?> ReadOrdersAsync(CharacterContext context) =>
+        (await context.Api.Market.ListOpenOrdersFromCharacterAsync(context.Auth))?.Model;
+
     /// <summary>个人未结订单（ESI 单次返回，无分页）。</summary>
     public static async Task<List<MarketOrder>?> GetCharacterOrdersAsync(CharacterContext context, CancellationToken cancellationToken = default)
     {
@@ -21,13 +25,13 @@ public static class CharacterOrderService
                 return null;
             }
 
-            var resp = await context.Api.Market.ListOpenOrdersFromCharacterAsync(context.Auth);
-            if (resp?.Model is null)
+            var model = await ReadOrdersAsync(context);
+            if (model is null)
             {
                 return null;
             }
 
-            var orders = resp.Model.Select(p => new MarketOrder(p)).ToList();
+            var orders = model.Select(p => new MarketOrder(p)).ToList();
             await MarketOrderService.EnrichOrdersAsync(orders, cancellationToken);
             return orders;
         }

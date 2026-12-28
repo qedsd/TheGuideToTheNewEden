@@ -1698,4 +1698,13 @@
             </DrawingGroup>
         </DrawingImage.Drawing>
     </DrawingImage>
+    <DrawingImage x:Key="NavIcon.finance">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z" />
+                <GeometryDrawing Brush="#079B81" Geometry="M1,8 L12,2 23,8 V9 H1 Z M2,19 H22 V21 H2 Z" />
+                <GeometryDrawing Brush="#0DB59D" Geometry="M4,10 H6.5 V18 H4 Z M10.75,10 H13.25 V18 H10.75 Z M17.5,10 H20 V18 H17.5 Z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
 </ResourceDictionary>

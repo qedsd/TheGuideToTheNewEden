@@ -1,0 +1,33 @@
+<UserControl x:Class="TheGuideToTheNewEden.WPF.Controls.Finance.FinanceTable"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <DockPanel x:Name="Pager" DockPanel.Dock="Bottom" Margin="12,5" Visibility="Collapsed">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="‹" Click="Prev" x:Name="Previous" Padding="10,1"/>
+                <TextBlock VerticalAlignment="Center" Margin="10,0" x:Name="PageNumber"/>
+                <Button Content="›" Click="Next" x:Name="Following" Padding="10,1"/>
+            </StackPanel>
+            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" x:Name="Count"/>
+        </DockPanel>
+        <Grid>
+            <DataGrid x:Name="Rows" Background="Transparent" BorderThickness="0" IsReadOnly="True"
+                HeadersVisibility="Column" RowHeight="44" GridLinesVisibility="Horizontal"
+                HorizontalGridLinesBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                ColumnHeaderStyle="{StaticResource FluentColumnHeaderStyle}" CellStyle="{StaticResource FluentDataGridCellStyle}"
+                AutoGenerateColumns="False" CanUserAddRows="False" CanUserReorderColumns="False"
+                ScrollViewer.CanContentScroll="True" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                ScrollViewer.HorizontalScrollBarVisibility="Auto" EnableRowVirtualization="True"
+                VirtualizingPanel.VirtualizationMode="Recycling" SelectionMode="Single" Sorting="Sort" PreviewKeyDown="OnKey">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow" BasedOn="{StaticResource FluentDataGridRowStyle}">
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <EventSetter Event="MouseLeftButtonUp" Handler="OpenRow"/>
+                    </Style>
+                </DataGrid.RowStyle>
+            </DataGrid>
+            <TextBlock x:Name="Empty" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,32,0,0"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="Collapsed"/>
+        </Grid>
+    </DockPanel>
+</UserControl>

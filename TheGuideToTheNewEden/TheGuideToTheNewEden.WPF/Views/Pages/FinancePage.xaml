@@ -1,0 +1,47 @@
+<Page x:Class="TheGuideToTheNewEden.WPF.Views.Pages.FinancePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:ctl="clr-namespace:TheGuideToTheNewEden.WPF.Controls"
+    ScrollViewer.CanContentScroll="False">
+    <Grid Margin="20,16,20,10">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <ui:Button x:Name="Back" Margin="0,0,6,0" Visibility="Collapsed" Icon="{ui:SymbolIcon ArrowLeft24}"
+                        Content="{DynamicResource Finance.Back}" />
+                    <ui:Button x:Name="Options" Icon="{ui:SymbolIcon Settings24}" Content="{DynamicResource Finance.Settings}"/>
+                    <ui:Button x:Name="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Margin="6,0,0,0"
+                        ToolTip="{DynamicResource Finance.Refresh}" />
+                </StackPanel>
+                <TabControl x:Name="Tabs" Background="Transparent" BorderThickness="0" Padding="0" VerticalAlignment="Top">
+                    <TabItem Header="{DynamicResource Finance.Overview}"/>
+                    <TabItem Header="{DynamicResource Finance.Flows}"/>
+                    <TabItem Header="{DynamicResource Finance.Wealth}"/>
+                    <TabItem Header="{DynamicResource Finance.Journal}"/>
+                    <TabItem Header="{DynamicResource Finance.Trades}"/>
+                </TabControl>
+            </DockPanel>
+            <DockPanel DockPanel.Dock="Bottom" Margin="2,8,0,0">
+                <ui:Button x:Name="Rules" DockPanel.Dock="Right" FontSize="12" Padding="8,2" Appearance="Transparent"
+                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Content="{DynamicResource Finance.Rules}"/>
+                <TextBlock x:Name="Status" DockPanel.Dock="Right" VerticalAlignment="Center" Cursor="Hand"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12"/>
+                <TextBlock x:Name="Scope" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12"/>
+            </DockPanel>
+            <Grid>
+                <Grid x:Name="ViewsHost"/>
+                <TextBlock x:Name="Message" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                <Border x:Name="Waiting" Visibility="Collapsed" Background="{DynamicResource SmokeFillColorDefaultBrush}">
+                    <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="8"
+                        Padding="24" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <ctl:SpinnerIcon FontSize="34" Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
+                            IsActive="{Binding IsVisible, ElementName=Waiting}"/>
+                    </Border>
+                </Border>
+            </Grid>
+        </DockPanel>
+    </Grid>
+</Page>

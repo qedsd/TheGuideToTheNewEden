@@ -72,6 +72,9 @@ internal sealed class AssetMarket
         return setting;
     }
 
+    internal bool HasResponse(int typeId) => _entries.TryGetValue(typeId, out var entry) &&
+        entry.Book != null && (entry.Book.Orders.Count > 0 || entry.HistoryTime.HasValue);
+
     public AssetQuote Price(int typeId, long quantity, AppraisalSetting settings) =>
         _entries.TryGetValue(typeId, out var entry) ? entry.Price(quantity, settings) : new(0, true, true);
 

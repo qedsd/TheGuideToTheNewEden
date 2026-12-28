@@ -35,11 +35,13 @@
 
 	<ItemGroup>
 		<PackageReference Include="WPF-UI" Version="4.3.0" />
+		<InternalsVisibleTo Include="FinanceProbe" />
 		<!--  托盘与系统通知：与 WinUI 版一致使用 H.NotifyIcon（WinUI 版为 H.NotifyIcon.WinUI）
 		      2.4.1 只带 net10.0-windows / net462 资产，net8 下会回退到 .NET Framework 资产（NU1701）；
 		      2.3.x（2.3.0 / 2.3.1）都带 net8.0-windows 资产，本项目取 2.3.0。  -->
 		<PackageReference Include="H.NotifyIcon.Wpf" Version="2.3.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+		<PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.0" />
 		<!--  邮件正文 HTML 渲染（替代 WebView2）  -->
 		<PackageReference Include="HtmlRenderer.WPF" Version="1.6.1" />
 		<!--  市场历史图表（替代 Syncfusion 图表）；SkiaSharp/HarfBuzz 由它传递  -->

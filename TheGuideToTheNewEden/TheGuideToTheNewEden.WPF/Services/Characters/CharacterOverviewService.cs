@@ -110,7 +110,7 @@ public static class CharacterOverviewService
 
         try
         {
-            overview.WalletBalance = (await context.Api.Wallet.GetCharacterWalletBalanceAsync(auth)).Model;
+            overview.WalletBalance = await CharacterWalletService.ReadBalanceAsync(context);
         }
         catch (Exception ex)
         {

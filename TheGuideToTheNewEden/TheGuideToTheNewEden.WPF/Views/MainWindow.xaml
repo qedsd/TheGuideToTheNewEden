@@ -76,6 +76,14 @@
                                     Source="{StaticResource NavIcon.industryAssets}" />
                             </ui:NavigationViewItem.Icon>
                         </ui:NavigationViewItem>
+                        <ui:NavigationViewItem
+                            Content="{DynamicResource Nav.Finance}"
+                            NavigationCacheMode="Required"
+                            TargetPageType="{x:Type pages:FinancePage}">
+                            <ui:NavigationViewItem.Icon>
+                                <ui:ImageIcon Width="20" Height="20" Source="{StaticResource NavIcon.finance}" />
+                            </ui:NavigationViewItem.Icon>
+                        </ui:NavigationViewItem>
                     </ui:NavigationViewItem.MenuItems>
                 </ui:NavigationViewItem>
 

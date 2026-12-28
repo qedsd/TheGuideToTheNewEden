@@ -249,7 +249,7 @@ public static class HomeWalletSummaryService
     }
 
     /// <summary>按 <c>ref_type</c> 归类（口径与 WinUI 的 WalletStatistic 逐条一致）。</summary>
-    private static string Classify(string? refType, bool positive)
+    internal static string Classify(string? refType, bool positive)
     {
         var type = (refType ?? string.Empty).ToLowerInvariant();
 
