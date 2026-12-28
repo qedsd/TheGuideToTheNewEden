@@ -19,6 +19,11 @@
   只重新生成清单/分片、不重新编译时：
     ./tools/packaging/make-update-package.ps1 -SkipPublish
 
+  ESI 应用凭据（ClientId / Callback / ClientSecret）不用改源码：在 updatepublisher 界面填写并保存到
+  本机 %LocalAppData%\TheGuideToTheNewEden\DevTools\update-publisher.json，再由它临时写一个三行文件用
+  -EsiLicenseFile 传进来即可。手动发布也可以自己准备三行文件（第 1 行 ClientId、第 2 行 Callback、
+  第 3 行 ClientSecret），不传则本次编译不内置凭据，运行时回退 Configs\ESILicense.txt。
+
 .EXAMPLE
   # 一键发布当前 csproj 版本
   ./tools/packaging/make-update-package.ps1
@@ -30,6 +35,10 @@
 .EXAMPLE
   # 用已有 exe 生成发布物（不编译）
   ./tools/packaging/make-update-package.ps1 -SkipPublish
+
+.EXAMPLE
+  # 从三行凭据文件发布（不经过 updatepublisher 界面）
+  ./tools/packaging/make-update-package.ps1 -EsiLicenseFile .\esi-license.txt
 #>
 [CmdletBinding()]
 param(
@@ -64,7 +73,10 @@ param(
 
     [string]$Notes = "",
 
-    [string]$NotesFile = ""
+    [string]$NotesFile = "",
+
+    # 三行 UTF-8 文件：第 1 行 ClientId、第 2 行 Callback、第 3 行 ClientSecret（通常由 updatepublisher 传入）
+    [string]$EsiLicenseFile = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -108,6 +120,26 @@ if ($MaxPartMB -lt 10 -or $MaxPartMB -gt 99) {
     throw "MaxPartMB 必须在 10..99 之间（Gitee 单附件上限 100 MB）。"
 }
 
+# ---------------------------------------------------------------- ESI 发布凭据
+# 三行：ClientId / Callback / ClientSecret。updatepublisher 会把本机配置里的三个值写到临时文件再传进来。
+# 凭据本身不会进入源码，也不会出现在 dotnet 命令行里（只通过进程环境变量以 Base64 传给 MSBuild）。
+$esiValues = $null
+if (-not [string]::IsNullOrWhiteSpace($EsiLicenseFile)) {
+    if (-not (Test-Path -LiteralPath $EsiLicenseFile -PathType Leaf)) {
+        throw "找不到 ESI 凭据文件：$EsiLicenseFile"
+    }
+
+    $esiLines = @(Get-Content -LiteralPath $EsiLicenseFile -Encoding UTF8 | ForEach-Object { $_.Trim() })
+    if ($esiLines.Count -lt 3 -or
+        [string]::IsNullOrWhiteSpace($esiLines[0]) -or
+        [string]::IsNullOrWhiteSpace($esiLines[1]) -or
+        [string]::IsNullOrWhiteSpace($esiLines[2])) {
+        throw "ESI 凭据文件必须按行提供 ClientId、Callback、ClientSecret，且三项都不能为空：$EsiLicenseFile"
+    }
+
+    $esiValues = @($esiLines[0], $esiLines[1], $esiLines[2])
+}
+
 # ---------------------------------------------------------------- 发布
 $published = $false
 if ([string]::IsNullOrWhiteSpace($ExePath) -and -not $SkipPublish) {
@@ -122,18 +154,60 @@ if ([string]::IsNullOrWhiteSpace($ExePath) -and -not $SkipPublish) {
     Write-Host "  配置：$PublishProfile"
     Write-Host "  输出：$DefaultPublishDir"
 
+    # 先清掉调用方环境里可能残留的旧值，避免在没有传 -EsiLicenseFile 时误把上一次的凭据编进 exe。
+    $esiEnvNames = @(
+        "THEGUIDE_ESI_CLIENT_ID_B64",
+        "THEGUIDE_ESI_CALLBACK_B64",
+        "THEGUIDE_ESI_CLIENT_SECRET_B64"
+    )
+    foreach ($esiEnvName in $esiEnvNames) {
+        [Environment]::SetEnvironmentVariable($esiEnvName, $null, [EnvironmentVariableTarget]::Process)
+    }
+
+    if ($null -ne $esiValues) {
+        $esiUtf8 = New-Object System.Text.UTF8Encoding($false)
+        $env:THEGUIDE_ESI_CLIENT_ID_B64 = [Convert]::ToBase64String($esiUtf8.GetBytes($esiValues[0]))
+        $env:THEGUIDE_ESI_CALLBACK_B64 = [Convert]::ToBase64String($esiUtf8.GetBytes($esiValues[1]))
+        $env:THEGUIDE_ESI_CLIENT_SECRET_B64 = [Convert]::ToBase64String($esiUtf8.GetBytes($esiValues[2]))
+        Write-Host "  ESI 凭据：已提供，本次编译内置（更新发布工具本机配置）"
+    }
+    else {
+        Write-Host "  ESI 凭据：未提供，本次编译不内置（运行时回退客户端本地 Configs\ESILicense.txt）"
+    }
+
     if (Test-Path -LiteralPath $DefaultPublishDir) {
         Remove-Item -LiteralPath $DefaultPublishDir -Recurse -Force
     }
 
     $publishDirArg = $DefaultPublishDir.TrimEnd('\') + '\'
-    & dotnet publish $ProjectPath `
-        -c Release `
-        "-p:PublishProfile=$PublishProfile" `
-        "-p:Version=$Version" `
-        "-p:PublishDir=$publishDirArg"
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet publish 失败（exit $LASTEXITCODE）。若程序正在运行，请先退出再重试。"
+    # 凭据通过进程环境变量传给 MSBuild。禁用 MSBuild 节点复用 / 常驻构建服务器，
+    # 否则复用的旧进程可能拿不到本次设置的环境变量，把上一次的凭据（或空值）编进 exe。
+    $previousDisableNodeReuse = $env:MSBUILDDISABLENODEREUSE
+    $publishExitCode = 1
+    try {
+        $env:MSBUILDDISABLENODEREUSE = "1"
+        & dotnet publish $ProjectPath `
+            -c Release `
+            --disable-build-servers `
+            "-p:PublishProfile=$PublishProfile" `
+            "-p:Version=$Version" `
+            "-p:PublishDir=$publishDirArg"
+        $publishExitCode = $LASTEXITCODE
+    }
+    finally {
+        # 不把本次发布用的环境变量留给同一终端里后续的普通 dotnet build。
+        if ([string]::IsNullOrEmpty($previousDisableNodeReuse)) {
+            Remove-Item Env:MSBUILDDISABLENODEREUSE -ErrorAction SilentlyContinue
+        }
+        else {
+            $env:MSBUILDDISABLENODEREUSE = $previousDisableNodeReuse
+        }
+        foreach ($esiEnvName in $esiEnvNames) {
+            [Environment]::SetEnvironmentVariable($esiEnvName, $null, [EnvironmentVariableTarget]::Process)
+        }
+    }
+    if ($publishExitCode -ne 0) {
+        throw "dotnet publish 失败（exit $publishExitCode）。若程序正在运行，请先退出再重试。"
     }
 
     $ExePath = $DefaultExePath
@@ -141,6 +215,10 @@ if ([string]::IsNullOrWhiteSpace($ExePath) -and -not $SkipPublish) {
 }
 elseif ([string]::IsNullOrWhiteSpace($ExePath)) {
     $ExePath = $DefaultExePath
+}
+
+if ($null -ne $esiValues -and -not $published) {
+    Write-Warning "这次没有重新编译（指定了已有 exe 或 -SkipPublish），ESI 凭据不会写入 exe；需要内置请去掉跳过编译后重新发布。"
 }
 
 if (-not (Test-Path -LiteralPath $ExePath)) {

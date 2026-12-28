@@ -1,0 +1,93 @@
+<UserControl x:Class="TheGuideToTheNewEden.WPF.Controls.Assets.AssetAnalysisWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:ctl="clr-namespace:TheGuideToTheNewEden.WPF.Controls">
+    <UserControl.Resources>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style x:Key="Data" TargetType="TextBlock">
+            <Setter Property="Margin" Value="10,0,4,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+        </Style>
+        <Style x:Key="Amount" TargetType="TextBlock" BasedOn="{StaticResource Data}">
+            <Setter Property="ToolTip" Value="{Binding Hint}" />
+        </Style>
+        <Style x:Key="OpenGroup" BasedOn="{StaticResource FluentDataGridRowStyle}" TargetType="DataGridRow">
+            <Setter Property="Cursor" Value="Hand" />
+            <EventSetter Event="MouseLeftButtonUp" Handler="SelectRow" />
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="18,8,18,16" TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <ui:Button x:Name="BackButton" DockPanel.Dock="Left" Appearance="Transparent" Click="Back" Padding="6,4" Icon="{ui:SymbolIcon ArrowLeft24}"
+                    ToolTip="{DynamicResource Assets.Analysis.Back}" />
+                <TextBlock x:Name="PathLabel" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0"
+                    TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+            </DockPanel>
+            <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" Padding="10,6">
+                <DockPanel>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button x:Name="Prev" Content="‹" Padding="8,2" Click="Previous" />
+                        <TextBlock x:Name="PageText" VerticalAlignment="Center" Margin="10,0" />
+                        <Button x:Name="Next" Content="›" Padding="8,2" Click="Following" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Label}" x:Name="DetailSummary" Margin="0,0,8,0"
+                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                </DockPanel>
+            </Border>
+            <DataGrid x:Name="Rows" IsReadOnly="True" AutoGenerateColumns="False" HeadersVisibility="Column" RowHeight="42"
+                Background="Transparent" BorderThickness="0" GridLinesVisibility="Horizontal" CanUserAddRows="False" CanUserReorderColumns="False"
+                HorizontalGridLinesBrush="{DynamicResource DividerStrokeColorDefaultBrush}" SelectionMode="Single"
+                ScrollViewer.CanContentScroll="True" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                ColumnHeaderStyle="{StaticResource FluentColumnHeaderStyle}" CellStyle="{StaticResource FluentDataGridCellStyle}"
+                Sorting="Sort" PreviewKeyDown="OnRowKey">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn x:Name="NameColumn" SortMemberPath="Name" Width="1.55*" MinWidth="168" CanUserSort="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource Data}" FontWeight="SemiBold"
+                                    HorizontalAlignment="Left" ctl:ItemLink.TypeId="{Binding TypeId}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn x:Name="ShareColumn" SortMemberPath="Percent" CanUserSort="True" MinWidth="100" Width="1*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center" Margin="10,0,10,0">
+                                    <TextBlock Text="{Binding Percent}" />
+                                    <ctl:RatioBar Height="4" Ratio="{Binding Share}" Margin="0,3,0,0"
+                                        BarBrush="{Binding Color}" TrackBrush="#1D8397A9" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn x:Name="TypesColumn" Header="{DynamicResource Assets.Types}" SortMemberPath="Types" MinWidth="90" Width="*"
+                        ElementStyle="{StaticResource Data}" Binding="{Binding Data.Types, StringFormat=N0}" />
+                    <DataGridTextColumn Header="{DynamicResource Assets.Quantity}" SortMemberPath="Quantity" MinWidth="95" Width="*"
+                        ElementStyle="{StaticResource Data}" Binding="{Binding Data.Quantity, StringFormat=N0}" />
+                    <DataGridTextColumn Header="{DynamicResource Assets.Value}" SortMemberPath="Value" MinWidth="115" Width="1.2*"
+                        ElementStyle="{StaticResource Amount}" Binding="{Binding ValueText}" />
+                    <DataGridTextColumn x:Name="UnitColumn" Header="{DynamicResource Assets.Unit}" SortMemberPath="Unit" MinWidth="100" Width="*"
+                        ElementStyle="{StaticResource Amount}" Binding="{Binding UnitText}" />
+                    <DataGridTextColumn Header="{DynamicResource Assets.Analysis.Volume}" SortMemberPath="Volume" Width="*" MinWidth="102"
+                        ElementStyle="{StaticResource Amount}" Binding="{Binding VolumeText}" />
+                    <DataGridTextColumn Header="ISK/m³" SortMemberPath="Density" MinWidth="105" Width="*"
+                        ElementStyle="{StaticResource Amount}" Binding="{Binding DensityText}" />
+                    <DataGridTextColumn x:Name="SizeColumn" Header="{DynamicResource Assets.Analysis.Size}" SortMemberPath="UnitVolume" MinWidth="110" Width="*"
+                        ElementStyle="{StaticResource Data}" Binding="{Binding Data.UnitVolume, TargetNullValue=—}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <TextBlock x:Name="Message" Style="{StaticResource Label}" HorizontalAlignment="Center" />
+    </Grid>
+</UserControl>

@@ -88,8 +88,12 @@ public static class HomeFeatureCatalog
     private static List<HomeFeature> Build() =>
     [
         // ---------- 角色 ----------
-        new("characters", SymbolRegular.Person24, "characters", "Nav.Characters", "Nav.Characters",
+        new("characters", SymbolRegular.Person24, "characters", "Nav.Characters", "Nav.PilotCenter",
             "Home.Feature.CharactersDesc", HomeFeatureKind.Page, typeof(Views.Pages.Characters.CharactersShellPage)),
+        new("industry-assets", SymbolRegular.Database24, "industryAssets", "Nav.IndustryAssets", "Nav.PilotCenter",
+            "Home.Feature.IndustryAssetsDesc", HomeFeatureKind.Page, typeof(Views.Pages.AssetsPage)),
+        new("finance", SymbolRegular.Wallet24, "finance", "Nav.Finance", "Nav.PilotCenter",
+            "Home.Feature.FinanceDesc", HomeFeatureKind.Page, typeof(Views.Pages.FinancePage)),
 
         // ---------- 商业 ----------
         new("market", SymbolRegular.ArrowTrending24, "market", "Nav.Market", "Nav.Business",

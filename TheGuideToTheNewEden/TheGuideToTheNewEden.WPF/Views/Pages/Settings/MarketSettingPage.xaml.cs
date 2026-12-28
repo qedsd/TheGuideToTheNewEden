@@ -60,6 +60,7 @@ public partial class MarketSettingPage : Page
             }
         }
 
+        MarketOrderSettingService.InvalidateCache();
         MessageDialog.Show(
             Application.Current.TryFindResource("MarketSettingPage_ClearCache_Done") as string ?? "已清除缓存订单信息",
             Application.Current.TryFindResource("SettingPage_Market") as string ?? "市场",

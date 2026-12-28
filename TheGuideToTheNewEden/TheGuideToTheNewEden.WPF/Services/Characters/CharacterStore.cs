@@ -82,6 +82,9 @@ public static class CharacterStore
             return true;
         }
 
+        // 缺少应用凭据时，启动日志已给出配置位置。避免每个角色的每项查询都重复抛异常。
+        if (!CharacterAuthService.CredentialsAvailable) return false;
+
         if (await character.RefreshTokenAsync())
         {
             Save();

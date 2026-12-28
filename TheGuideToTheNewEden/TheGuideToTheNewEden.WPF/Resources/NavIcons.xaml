@@ -1688,4 +1688,23 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
+    <DrawingImage x:Key="NavIcon.industryAssets">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#0078B9" Geometry="M2,14 L12,19 22,14 22,16.5 12,21.5 2,16.5 Z" />
+                <GeometryDrawing Brush="#11A7E0" Geometry="M2,9.5 L12,14.5 22,9.5 22,12 12,17 2,12 Z" />
+                <GeometryDrawing Brush="#0284C7" Geometry="M2,7 12,2 22,7 12,12 Z" />
+                <GeometryDrawing Brush="#73E3FB" Geometry="M6,7 12,4 18,7 12,10 Z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+    <DrawingImage x:Key="NavIcon.finance">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z" />
+                <GeometryDrawing Brush="#079B81" Geometry="M1,8 L12,2 23,8 V9 H1 Z M2,19 H22 V21 H2 Z" />
+                <GeometryDrawing Brush="#0DB59D" Geometry="M4,10 H6.5 V18 H4 Z M10.75,10 H13.25 V18 H10.75 Z M17.5,10 H20 V18 H17.5 Z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
 </ResourceDictionary>

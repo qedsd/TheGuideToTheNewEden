@@ -110,7 +110,7 @@ public partial class CharactersShellPage : Page, IManualAware
 
         foreach (var tab in _characterTabs.Values.ToList())
         {
-            Tabs.Items.Remove(tab);
+            RemoveCharacterTab(tab);
         }
 
         _characterTabs.Clear();
@@ -125,10 +125,15 @@ public partial class CharactersShellPage : Page, IManualAware
         if (_characterTabs.TryGetValue(card.CharacterId, out var existing))
         {
             Tabs.SelectedItem = existing;
+            if (Navigation.TakePendingAssets(card.CharacterId) &&
+                existing.Content is Frame { Content: CharacterWorkspacePage existingPage })
+                existingPage.SelectAssets();
             return;
         }
 
-        var tab = CreateTabItem(BuildCharacterHeader(card), BuildWorkspace(card));
+        var page = new CharacterWorkspacePage(card);
+        if (Navigation.TakePendingAssets(card.CharacterId)) page.SelectAssets();
+        var tab = CreateTabItem(BuildCharacterHeader(card), page);
 
         _characterTabs[card.CharacterId] = tab;
         Tabs.Items.Add(tab);
@@ -191,14 +196,19 @@ public partial class CharactersShellPage : Page, IManualAware
             return;
         }
 
-        Tabs.Items.Remove(tab);
+        RemoveCharacterTab(tab);
         Tabs.SelectedItem = Tabs.Items.Count > 0 ? Tabs.Items[0] : null;
     }
 
-    /// <summary>每个角色标签承载一个工作区（左侧信息栏 + 右侧子页）。</summary>
-    private static UIElement BuildWorkspace(CharacterCardViewModel card) =>
-        HostInFrame(new CharacterWorkspacePage(card));
+    private void RemoveCharacterTab(TabItem tab)
+    {
+        // 切换页签时允许估值继续，关闭工作区时才取消它。
+        if (tab.Content is Frame { Content: CharacterWorkspacePage workspace })
+            workspace.StopAssets();
+        Tabs.Items.Remove(tab);
+    }
 
+    /// <summary>每个角色标签承载一个工作区（左侧信息栏 + 右侧子页）。</summary>
     private static string FindString(string key) =>
         Application.Current?.TryFindResource(key) as string ?? key;
 }

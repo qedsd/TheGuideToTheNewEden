@@ -10,6 +10,8 @@ using TheGuideToTheNewEden.Core.Enums;
 using TheGuideToTheNewEden.WPF.Services.Characters;
 using TheGuideToTheNewEden.WPF.Services.Settings;
 
+using TheGuideToTheNewEden.WPF.Helpers;
+
 namespace TheGuideToTheNewEden.WPF.ViewModels.Characters;
 
 /// <summary>技能队列单条状态，语义与 WinUI <c>Core.Models.Character.SkillQueueItem</c> 一致。</summary>
@@ -365,7 +367,7 @@ public sealed class OverviewPageViewModel : INotifyPropertyChanged
 
     private async Task LoadShipLogoAsync(long typeId)
     {
-        ShipLogo = await LoadImageAsync(BuildImageUrl(typeId, ImageKind.Type));
+        ShipLogo = await LoadImageAsync(GameImageHelper.BuildTypeImageUrl(typeId));
     }
 
     /// <summary>下载并冻结图片：先在后台线程解码再 Freeze，避免跨线程访问 WIC 抛异常。</summary>
@@ -399,7 +401,6 @@ public sealed class OverviewPageViewModel : INotifyPropertyChanged
     {
         Corporation,
         Alliance,
-        Type,
     }
 
     /// <summary>图片地址与 WinUI <c>GameImageConverter</c> 规则一致（含静服域名）。</summary>
@@ -415,8 +416,7 @@ public sealed class OverviewPageViewModel : INotifyPropertyChanged
             var segment = kind switch
             {
                 ImageKind.Corporation => "corporations",
-                ImageKind.Alliance => "alliances",
-                _ => "types",
+                _ => "alliances",
             };
             return $"https://image.evepc.163.com/{segment}/{id}_{size}.png";
         }
@@ -424,28 +424,8 @@ public sealed class OverviewPageViewModel : INotifyPropertyChanged
         return kind switch
         {
             ImageKind.Corporation => $"https://images.evetech.net/corporations/{id}/logo?size={size}",
-            ImageKind.Alliance => $"https://images.evetech.net/alliances/{id}/logo?size={size}",
-            _ => BuildTypeImageUrl(id, size),
+            _ => $"https://images.evetech.net/alliances/{id}/logo?size={size}",
         };
-    }
-
-    /// <summary>舰船 / 无人机用 render，其它物品用 icon（与 WinUI 一致）。</summary>
-    private static string BuildTypeImageUrl(long typeId, int size)
-    {
-        try
-        {
-            var rootGroup = Core.Services.DB.InvMarketGroupService.QueryRootGroupOfType(typeId);
-            if (rootGroup is 4 or 157)
-            {
-                return $"https://images.evetech.net/types/{typeId}/render?size={size}";
-            }
-        }
-        catch (Exception ex)
-        {
-            Core.Log.Error(ex);
-        }
-
-        return $"https://images.evetech.net/types/{typeId}/icon?size={size}";
     }
 
     /// <summary>ESI 时间统一按 UTC 处理。</summary>

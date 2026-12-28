@@ -28,6 +28,7 @@
         </Style>
         <Style x:Key="DetailFieldLabel" TargetType="TextBlock">
             <Setter Property="Width" Value="120" />
+            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,4,8,0" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -86,16 +87,20 @@
                             <TextBlock x:Name="SellPriceText" Style="{StaticResource DetailFieldValue}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_SourceSales}" />
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_SourceSales}" ToolTip="{DynamicResource BusinessPage_Tip_RegionalSales}" />
                             <TextBlock x:Name="SourceSalesText" Style="{StaticResource DetailFieldValue}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_DestinationSales}" />
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_DestinationSales}" ToolTip="{DynamicResource BusinessPage_Tip_RegionalSales}" />
                             <TextBlock x:Name="DestinationSalesText" Style="{StaticResource DetailFieldValue}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_TargetSales}" />
                             <TextBlock x:Name="TargetSalesText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_ExecutableQuantity}" />
+                            <TextBlock x:Name="ExecutableQuantityText" Style="{StaticResource DetailFieldValue}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_ROIPercent}" />
@@ -144,70 +149,70 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_IskPerVolume}" />
                             <TextBlock x:Name="IskPerVolumeText" Style="{StaticResource DetailFieldValue}" />
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_BuyAvgPrice}" />
-                                <TextBlock x:Name="BuyAvgPriceText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_SellAvgPrice}" />
-                                <TextBlock x:Name="SellAvgPriceText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_NetProfitAfterFees}" />
-                                <TextBlock x:Name="NetProfitAfterFeesText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_TargetNetProfitAfterFees}" />
-                                <TextBlock x:Name="TargetNetProfitAfterFeesText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_ROIAfterFees}" />
-                                <TextBlock x:Name="RoiAfterFeesText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_FillRatio}" />
-                                <TextBlock x:Name="FillRatioText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_CompetitionShare}" />
-                                <TextBlock x:Name="CompetitionShareText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_DaysToSell}" />
-                                <TextBlock x:Name="DaysToSellText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_ProfitPerHour}" />
-                                <TextBlock x:Name="ProfitPerHourText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_RiskAdjustedProfit}" />
-                                <TextBlock x:Name="RiskAdjustedProfitText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_ProfitPerVolumeAfterFees}" />
-                                <TextBlock x:Name="ProfitPerVolumeAfterFeesText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_PriceTrend}" />
-                                <TextBlock x:Name="PriceTrendText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_PriceCushion}" />
-                                <TextBlock x:Name="PriceCushionText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_SalesStability}" />
-                                <TextBlock x:Name="SalesCvText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_Confidence}" />
-                                <TextBlock x:Name="ConfidenceText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_Score}" />
-                                <TextBlock x:Name="ScoreText" Style="{StaticResource DetailFieldValue}" />
-                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_BuyAvgPrice}" />
+                            <TextBlock x:Name="BuyAvgPriceText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_SellAvgPrice}" />
+                            <TextBlock x:Name="SellAvgPriceText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_NetProfitAfterFees}" />
+                            <TextBlock x:Name="NetProfitAfterFeesText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_TargetNetProfitAfterFees}" />
+                            <TextBlock x:Name="TargetNetProfitAfterFeesText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_ROIAfterFees}" />
+                            <TextBlock x:Name="RoiAfterFeesText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_FillRatio}" />
+                            <TextBlock x:Name="FillRatioText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_CompetitionShare}" />
+                            <TextBlock x:Name="CompetitionShareText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_DaysToSell}" />
+                            <TextBlock x:Name="DaysToSellText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_ProfitPerHour}" />
+                            <TextBlock x:Name="ProfitPerHourText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_RiskAdjustedProfit}" />
+                            <TextBlock x:Name="RiskAdjustedProfitText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_ProfitPerVolumeAfterFees}" />
+                            <TextBlock x:Name="ProfitPerVolumeAfterFeesText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_PriceTrend}" />
+                            <TextBlock x:Name="PriceTrendText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_PriceCushion}" />
+                            <TextBlock x:Name="PriceCushionText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_SalesStability}" />
+                            <TextBlock x:Name="SalesCvText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_Confidence}" />
+                            <TextBlock x:Name="ConfidenceText" Style="{StaticResource DetailFieldValue}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource DetailFieldLabel}" Text="{DynamicResource BusinessPage_Score}" />
+                            <TextBlock x:Name="ScoreText" Style="{StaticResource DetailFieldValue}" />
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>

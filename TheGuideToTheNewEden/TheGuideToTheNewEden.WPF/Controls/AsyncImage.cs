@@ -120,11 +120,12 @@ public static class AsyncImage
         }
 
         image.SetValue(UrlProperty, url);
+        // 虚拟化复用 Image 时立即清空上一行的位图。
+        image.Source = null;
         var hideOnFailure = GetHideOnFailure(image);
 
         if (string.IsNullOrWhiteSpace(url))
         {
-            image.Source = null;
             if (hideOnFailure)
             {
                 image.Visibility = Visibility.Collapsed;

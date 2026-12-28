@@ -4,9 +4,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="更新发布工具"
     Width="1040"
-    Height="860"
+    Height="1010"
     MinWidth="900"
-    MinHeight="700"
+    MinHeight="820"
     Closing="OnWindowClosing"
     FontFamily="Microsoft YaHei UI"
     FontSize="13"
@@ -64,6 +64,11 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -217,6 +222,65 @@
                 Grid.ColumnSpan="3"
                 Margin="0,6,0,0"
                 Content="跳过编译（直接用已有 exe / 指定 exe 重新生成分片和 update.json）" />
+
+            <TextBlock
+                Grid.Row="7"
+                Grid.Column="0"
+                Grid.ColumnSpan="4"
+                Margin="0,14,0,2"
+                FontWeight="SemiBold"
+                Text="ESI 应用凭据（仅保存在本机配置，发布时自动写入 exe，不改源码）" />
+
+            <TextBlock
+                Grid.Row="8"
+                Grid.Column="0"
+                Style="{StaticResource FormLabel}"
+                Text="Client ID" />
+            <TextBox
+                x:Name="EsiClientIdBox"
+                Grid.Row="8"
+                Grid.Column="1"
+                Grid.ColumnSpan="3"
+                Style="{StaticResource FormInput}"
+                ToolTip="EVE 开发者后台的 Client ID；发布时编译进本次 exe" />
+
+            <TextBlock
+                Grid.Row="9"
+                Grid.Column="0"
+                Style="{StaticResource FormLabel}"
+                Text="Callback URL" />
+            <TextBox
+                x:Name="EsiCallbackBox"
+                Grid.Row="9"
+                Grid.Column="1"
+                Grid.ColumnSpan="3"
+                Style="{StaticResource FormInput}"
+                ToolTip="必须与 EVE 开发者后台登记的回调地址完全一致（欧服为本机回环 http 地址，端口固定）" />
+
+            <TextBlock
+                Grid.Row="10"
+                Grid.Column="0"
+                Style="{StaticResource FormLabel}"
+                Text="Client Secret" />
+            <PasswordBox
+                x:Name="EsiClientSecretBox"
+                Grid.Row="10"
+                Grid.Column="1"
+                Grid.ColumnSpan="3"
+                Margin="0,4,8,4"
+                Padding="6,4"
+                VerticalContentAlignment="Center"
+                ToolTip="EVE 开发者后台的 Client Secret；只保存在本机 update-publisher.json，不会写入源码或日志" />
+
+            <TextBlock
+                Grid.Row="11"
+                Grid.Column="1"
+                Grid.ColumnSpan="3"
+                Margin="0,0,8,2"
+                FontSize="11"
+                Foreground="#777777"
+                Text="三项同填也可同空。保存在 %LocalAppData%\TheGuideToTheNewEden\DevTools\update-publisher.json；全空时本次编译不内置，运行时回退 Configs\ESILicense.txt。跳过编译不会写入 exe。"
+                TextWrapping="Wrap" />
         </Grid>
 
         <!--  更新内容  -->

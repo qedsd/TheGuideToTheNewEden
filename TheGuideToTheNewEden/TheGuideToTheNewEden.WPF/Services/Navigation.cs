@@ -163,13 +163,24 @@ public static class Navigation
     // ==================================================================
 
     private static long? _pendingCharacterId;
+    private static long? _pendingAssets;
+
+    internal static bool TakePendingAssets(long characterId)
+    {
+        if (_pendingAssets != characterId) return false;
+        _pendingAssets = null;
+        return true;
+    }
 
     /// <summary>角色壳页请求"打开某个角色的工作区标签"。</summary>
     public static event Action<long>? CharacterWorkspaceRequested;
 
     /// <summary>跳转到角色页并打开指定角色的工作区（同时把主窗口置前）。</summary>
-    public static void NavigateToCharacter(long characterId)
+    public static void NavigateToCharacter(long characterId) => NavigateToCharacter(characterId, false);
+
+    internal static void NavigateToCharacter(long characterId, bool assets)
     {
+        _pendingAssets = assets ? characterId : null;
         if (characterId <= 0)
         {
             return;

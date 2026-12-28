@@ -1,0 +1,35 @@
+<UserControl x:Class="TheGuideToTheNewEden.WPF.Controls.Assets.AssetRecordsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ctl="clr-namespace:TheGuideToTheNewEden.WPF.Controls"
+    xmlns:local="clr-namespace:TheGuideToTheNewEden.WPF.Controls.Assets">
+    <UserControl.Resources>
+        <Style TargetType="TextBlock" x:Key="Hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Resources>
+    <DockPanel TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+        <DockPanel Margin="22,10,22,18">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <Image ctl:AsyncImage.Source="{Binding Icon}" Width="48" Height="48" Margin="0,0,12,0" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Type.Name}" ctl:ItemLink.TypeId="{Binding Type.Id}"
+                        ctl:ItemLink.BlueprintCopy="{Binding IsBlueprintCopy}"
+                        HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock x:Name="Identity" Style="{StaticResource Hint}" />
+                </StackPanel>
+            </DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <CheckBox x:Name="Filtered" DockPanel.Dock="Right" Content="{DynamicResource Assets.OnlyFiltered}" Click="ToggleFilter" />
+                <TextBlock x:Name="Totals" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+            <StackPanel x:Name="Distribution" DockPanel.Dock="Top" Margin="0,0,0,14">
+                <Grid x:Name="Bar" Height="5" />
+                <WrapPanel x:Name="Legend" Margin="0,6,0,0" />
+            </StackPanel>
+            <local:AssetTable x:Name="Table" />
+        </DockPanel>
+    </DockPanel>
+</UserControl>

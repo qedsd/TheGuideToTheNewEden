@@ -95,8 +95,10 @@ public static class CoreInitializer
         GameServerChanged?.Invoke(null, EventArgs.Empty);
     }
 
+    internal static string EsiLicensePath => Path.Combine(SettingsService.DataPath, "Configs", "ESILicense.txt");
+
     /// <summary>
-    /// 灌入 ESI 授权所需配置：客户端凭据优先来自**发布内置常量**（<see cref="EsiLicenseRelease"/>），
+    /// 灌入 ESI 授权所需配置：客户端凭据优先来自**发布内置值**（<see cref="EsiLicenseRelease"/>，由 updatepublisher 在发布时注入），
     /// 未内置时回退 <c>Configs/ESILicense.txt</c>；权限范围来自 ESI 权限设置。
     /// 必须在首次访问 Core.Services.ESIService.Current 之前完成（SSO 实例在构造时读取 Config）。
     /// </summary>
@@ -114,8 +116,9 @@ public static class CoreInitializer
         }
         else
         {
-            // 没有内置、也没有可用的本地文件：不是崩溃，只是暂时无法发起新的授权。
-            Log.Warn("未找到可用的 ESI 凭据（发布内置为空，且 Configs/ESILicense.txt 不存在或不足 3 行），无法进行新的 ESI 授权");
+            // 切服或重新载入失败后，不能沿用上一次的应用凭据。
+            Config.ClientId = Config.ESICallback = Config.ClientSecret = string.Empty;
+            Log.Warn($"未找到可用的 ESI 应用凭据，无法添加角色或刷新令牌。请检查 {EsiLicensePath}");
         }
 
         Config.Scopes = ESIScopeService.Current.GetSelectedScopes().ToList();
@@ -127,7 +130,7 @@ public static class CoreInitializer
     /// <summary>
     /// 读取 ESI 凭据，顺序为 ClientId / Callback / ClientSecret。
     /// <para>
-    /// 优先级：**发布内置常量**（<see cref="EsiLicenseRelease"/>，发布版用）→
+    /// 优先级：**发布内置值**（<see cref="EsiLicenseRelease"/>，发布版由 updatepublisher 注入）→
     /// <c>Configs/ESILicense.txt</c>（开发/运维临时覆盖）→ 无。
     /// 内置值三项都填写后，终端用户无需任何配置文件；本地开发把内置值留空即可继续用文件。
     /// </para>
@@ -136,11 +139,11 @@ public static class CoreInitializer
     {
         if (EsiLicenseRelease.IsConfigured)
         {
-            source = "发布内置（EsiLicenseRelease.cs）";
+            source = "发布内置（updatepublisher）";
             return EsiLicenseRelease.Lines;
         }
 
-        var licenseFile = Path.Combine(SettingsService.DataPath, "Configs", "ESILicense.txt");
+        var licenseFile = EsiLicensePath;
         if (File.Exists(licenseFile))
         {
             try

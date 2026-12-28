@@ -1,56 +1,61 @@
 using TheGuideToTheNewEden.Core.DBModels;
 using TheGuideToTheNewEden.Core.Enums;
+using TheGuideToTheNewEden.Core.Services.DB;
 using TheGuideToTheNewEden.WPF.Services.Settings;
 
 namespace TheGuideToTheNewEden.WPF.Helpers;
 
 /// <summary>
-/// 物品/实体图片地址（与 WinUI 版 <c>GameImageConverter</c> 规则一致）：
-/// 国际服走 images.evetech.net（舰船与无人机用 render、其余用 icon），国服走 image.evepc.163.com。
+/// WPF 物品和实体的图片地址。
+/// 蓝图使用 EVE 图片服务的原件或拷贝图，其他图片按游戏服务器选择。
 /// </summary>
 public static class GameImageHelper
 {
-    /// <summary>
-    /// 物品图片地址缓存：图标地址只由 (服务器, 类型ID, 尺寸) 决定，永不变化。
-    /// 不缓存的话，击杀列表/星图舰船图标等高频路径每次都要查一次本地库（物品 → 市场分组），
-    /// 在后台线程与 UI 线程并发时会撞出 Microsoft.Data.Sqlite 的 Close() NRE（阶段 63 实机）。
-    /// </summary>
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(int Server, long TypeId, int Size), string?> TypeUrlCache = new();
+    internal const int BlueprintCategoryId = 9;
 
-    /// <summary>物品图片地址；ID 无效返回 null。</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(long TypeId, int Size, GameServerType Server), string> TypeUrlCache = new();
+
+    /// <summary>按物品类型选择图片。只有物品类型 ID 时，蓝图使用原件图。</summary>
     public static string? BuildTypeImageUrl(long typeId, int size = 64)
     {
-        if (typeId <= 0)
-        {
-            return null;
-        }
+        if (typeId <= 0) return null;
 
-        var server = (int)GameServerSelectorService.Value;
-        return TypeUrlCache.GetOrAdd((server, typeId, size), static key => BuildTypeImageUrlCore(key.TypeId, key.Size, (GameServerType)key.Server));
-    }
+        var server = GameServerSelectorService.Value;
+        if (!DBService.MainDbReady) return FormatTypeImageUrl(typeId, 0, false, size, server);
 
-    private static string? BuildTypeImageUrlCore(long typeId, int size, GameServerType server)
-    {
-        if (server == GameServerType.Serenity)
-        {
-            return $"https://image.evepc.163.com/types/{typeId}_{size}.png";
-        }
+        var key = (typeId, size, server);
+        if (TypeUrlCache.TryGetValue(key, out var cached)) return cached;
 
         try
         {
-            // 舰船（4）与无人机（157）用 render 更好看，其余用 icon（与 WinUI 一致）
-            var rootGroup = Core.Services.DB.InvMarketGroupService.QueryRootGroupOfType(typeId);
-            if (rootGroup is 4 or 157)
-            {
-                return $"https://images.evetech.net/types/{typeId}/render?size={size}";
-            }
+            var categoryId = InvTypeService.QueryCategoryId(typeId);
+            if (categoryId == 0) return FormatTypeImageUrl(typeId, 0, false, size, server);
+            return TypeUrlCache.GetOrAdd(key, FormatTypeImageUrl(typeId, categoryId, false, size, server));
         }
         catch (Exception ex)
         {
             Core.Log.Error(ex);
+            return FormatTypeImageUrl(typeId, 0, false, size, server);
+        }
+    }
+
+    /// <summary>调用方已有物品类别时，直接选择图片，无需查库。</summary>
+    internal static string BuildCategorizedTypeImageUrl(long typeId, int categoryId, bool blueprintCopy, int size = 64) =>
+        FormatTypeImageUrl(typeId, categoryId, blueprintCopy, size, GameServerSelectorService.Value);
+
+    private static string FormatTypeImageUrl(long typeId, int categoryId, bool blueprintCopy, int size, GameServerType server)
+    {
+        if (categoryId == BlueprintCategoryId)
+        {
+            var variation = blueprintCopy ? "bpc" : "bp";
+            return $"https://images.evetech.net/types/{typeId}/{variation}?size={size}";
         }
 
-        return $"https://images.evetech.net/types/{typeId}/icon?size={size}";
+        if (server == GameServerType.Serenity)
+            return $"https://image.evepc.163.com/types/{typeId}_{size}.png";
+
+        var kind = categoryId is 6 or 18 ? "render" : "icon";
+        return $"https://images.evetech.net/types/{typeId}/{kind}?size={size}";
     }
 
     /// <summary>角色头像地址（国服走 evepc 的 characters，其余走 evetech 的 portrait）。</summary>

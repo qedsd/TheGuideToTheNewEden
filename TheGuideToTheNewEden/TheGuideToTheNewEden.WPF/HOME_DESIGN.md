@@ -256,7 +256,7 @@ L1 完整清单（图标名**已逐个核验存在**，见 §10）：
 
 | id | 图标 | 标题键（复用） | 分组 | 动作 |
 |---|---|---|---|---|
-| `characters` | `Person24` | `Nav.Characters` | 角色 | Navigate `CharactersShellPage` |
+| `characters` | `Person24` | `Nav.Characters` | 档案 | Navigate `CharactersShellPage` |
 | `market` | `ArrowTrending24` | `Nav.Market` | 商业 | Navigate `MarketPage` |
 | `order` | `Receipt24` | `Nav.Order` | 商业 | Navigate `OrderPage` |
 | `scalper` | `ShoppingBag24` | `Nav.Scalper` | 商业 | Navigate `ScalperPage` |

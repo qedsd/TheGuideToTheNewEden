@@ -28,6 +28,9 @@ namespace TheGuideToTheNewEden.Core.Models.Market
         /// 目标销量
         /// </summary>
         public long TargetSales { get; set; }
+
+        /// <summary>两侧订单深度、最低成交量及卖出时限共同允许的数量。</summary>
+        public long ExecutableQuantity { get; set; }
         /// <summary>
         /// 推荐度
         /// </summary>

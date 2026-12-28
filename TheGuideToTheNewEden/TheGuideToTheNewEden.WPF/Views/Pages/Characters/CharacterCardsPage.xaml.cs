@@ -356,6 +356,13 @@ public partial class CharacterCardsPage : Page
 
         try
         {
+            if (!CharacterAuthService.CredentialsAvailable)
+            {
+                MessageDialog.Show(CharacterAuthService.MissingCredentialsMessage, FindString("Characters.Login"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             if (CharacterAuthService.IsSerenity)
             {
                 // 国服没有可用回调，走"登出 → 打开授权页 → 粘贴网址 → 校验"向导（与 WinUI 一致）
@@ -365,11 +372,6 @@ public partial class CharacterCardsPage : Page
                 };
                 wizard.ShowDialog();
                 reloadNeeded = wizard.Result is not null;
-            }
-            else if (!CharacterAuthService.CredentialsAvailable)
-            {
-                MessageDialog.Show(FindString("Characters.LoginFailed"), FindString("Characters.Login"), MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
             }
             else
             {

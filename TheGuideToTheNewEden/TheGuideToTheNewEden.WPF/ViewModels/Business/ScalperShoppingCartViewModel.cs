@@ -138,7 +138,7 @@ public sealed class ScalperShoppingCartViewModel : INotifyPropertyChanged
         ROI = Principal == 0 ? 0 : NetProfit / Principal * 100;
         Volume = Items.Sum(p => p.Volume);
         IskPerJump = Items.Average(p => p.IskPerJump);
-        IskPerVolume = Items.Average(p => p.IskPerVolume);
+        IskPerVolume = Volume > 0 ? NetProfit / Volume : 0;
         TypeCount = Items.Count;
         RebuildGameOrderBatches();
     }

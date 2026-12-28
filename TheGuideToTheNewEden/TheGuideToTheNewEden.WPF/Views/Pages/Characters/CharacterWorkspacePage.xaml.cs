@@ -15,12 +15,13 @@ public partial class CharacterWorkspacePage : Page, IManualAware
     private static readonly string[] SubManualIds =
     [
         "characters/overview", "characters/skills", "characters/clone", "characters/wallet",
-        "characters/mail", "characters/contract", "characters/industry",
+        "characters/mail", "characters/contract", "characters/industry", "industry/assets",
     ];
 
     private readonly CharacterWorkspaceViewModel _viewModel;
+    private readonly AssetsPage _assets;
 
-    /// <summary>F1：按当前子页签给出该子页的说明书（总览 / 技能 / 克隆 / 钱包 / 邮件 / 合同 / 工业）。</summary>
+    /// <summary>F1：按当前子页签给出该子页的说明书（总览 / 技能 / 克隆 / 钱包 / 邮件 / 合同 / 工业 / 资产）。</summary>
     public string? ManualId
     {
         get
@@ -37,14 +38,14 @@ public partial class CharacterWorkspacePage : Page, IManualAware
         _viewModel = new CharacterWorkspaceViewModel(card);
         DataContext = _viewModel;
 
-        BuildSubTabs();
+        var context = new CharacterContext(_viewModel.Card.Character);
+        _assets = new AssetsPage(context);
+        BuildSubTabs(context);
         Loaded += async (_, _) => await _viewModel.LoadAsync();
     }
 
-    private void BuildSubTabs()
+    private void BuildSubTabs(CharacterContext context)
     {
-        var context = new CharacterContext(_viewModel.Card.Character);
-
         SubTabs.Items.Add(CreateTab("Characters.Tab.Overview", new OverviewPage(context)));
         SubTabs.Items.Add(CreateTab("Characters.Tab.Skill", new SkillPage(context)));
         SubTabs.Items.Add(CreateTab("Characters.Tab.Clone", new ClonePage(context)));
@@ -52,7 +53,12 @@ public partial class CharacterWorkspacePage : Page, IManualAware
         SubTabs.Items.Add(CreateTab("Characters.Tab.Mail", new MailPage(context)));
         SubTabs.Items.Add(CreateTab("Characters.Tab.Contract", new ContractPage(context)));
         SubTabs.Items.Add(CreateTab("Characters.Tab.Industry", new IndustryPage(context)));
+        SubTabs.Items.Add(CreateTab("Nav.IndustryAssets", _assets));
     }
+
+    internal void SelectAssets() => SubTabs.SelectedIndex = Array.IndexOf(SubManualIds, "industry/assets");
+
+    internal void StopAssets() => _assets.Stop();
 
     private static TabItem CreateTab(string headerKey, object content)
     {

@@ -24,6 +24,9 @@ public static class CharacterAuthService
         !string.IsNullOrWhiteSpace(Core.Config.ClientId)
         && !string.IsNullOrWhiteSpace(Core.Config.ClientSecret);
 
+    public static string MissingCredentialsMessage =>
+        LanguageService.Format("Characters.MissingEsiCredentials", CoreInitializer.EsiLicensePath);
+
     public static bool IsSerenity => GameServerSelectorService.Value == GameServerType.Serenity;
 
     /// <summary>打开浏览器进入授权页（国服返回的地址需要用户手动复制 code）。</summary>
@@ -74,8 +77,8 @@ public static class CharacterAuthService
 
         if (!CredentialsAvailable)
         {
-            // 调用方在进入本方法前已单独提示过"缺少凭据"，这里只记日志。
-            Core.Log.Error("缺少 ESI 凭据（发布内置与 Configs/ESILicense.txt 均为空），无法发起授权");
+            LastFailure = MissingCredentialsMessage;
+            Core.Log.Error(LastFailure);
             return null;
         }
 

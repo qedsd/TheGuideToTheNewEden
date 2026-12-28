@@ -1,0 +1,23 @@
+<UserControl x:Class="TheGuideToTheNewEden.WPF.Controls.Assets.AssetStatisticsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:local="clr-namespace:TheGuideToTheNewEden.WPF.Controls.Assets">
+    <DockPanel TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+        <DockPanel Margin="20,12,20,16">
+            <WrapPanel DockPanel.Dock="Top">
+                <ui:Button x:Name="Unresolved" Click="SelectIssue" Margin="0,0,6,6" />
+                <ui:Button x:Name="History" Click="SelectIssue" Margin="0,0,6,6" />
+                <ui:Button x:Name="Missing" Click="SelectIssue" Margin="0,0,0,6" />
+            </WrapPanel>
+            <TextBlock x:Name="Description" DockPanel.Dock="Top" Margin="0,4,0,12" TextWrapping="Wrap"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                <ui:Button DockPanel.Dock="Right" Content="{DynamicResource Assets.Close}" Command="ApplicationCommands.Close" MinWidth="85" />
+                <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </DockPanel>
+            <local:AssetTable x:Name="Table" />
+        </DockPanel>
+    </DockPanel>
+</UserControl>

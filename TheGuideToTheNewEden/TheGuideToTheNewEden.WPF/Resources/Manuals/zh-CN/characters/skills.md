@@ -1,7 +1,7 @@
 ---
 id: characters/skills
 title: 角色 · 技能
-group: Nav.Characters
+group: Nav.PilotCenter
 page: Views/Pages/Characters/SkillPage.xaml
 tools: [character_skills]
 aliases: [技能, 技能点, 技能队列, 技能组, 训练, skills, skill points, skill queue]
@@ -14,7 +14,7 @@ updated: 2026-10-16
 看这个角色会什么、还在练什么：技能点总 / 未分配、训练队列的逐条进度，以及按技能组展开的已训练技能明细（支持搜索）。
 
 ## 在哪打开 {#where}
-- 左侧导航「**角色**」→ 点角色卡片进入工作区 → 子页签「**技能**」。
+- 左侧导航「**角色**」→「**档案**」→ 点角色卡片进入工作区 → 子页签「**技能**」。
 - 页面自上而下三块：「**技能点 / 未分配**」汇总卡（两栏并排）、标题「**技能队列**」的队列列表、标题「**技能**」的分组列表（右上角是搜索框）。
 
 ## 前置条件 {#prereq}
@@ -80,4 +80,4 @@ updated: 2026-10-16
 - **队列起止时间与总览页口径不同**：本页直接显示本地时间；总览页按游戏时间（UTC）显示、悬停为本地时间。
 
 ## 相关功能 {#related}
-- [角色](characters)　[角色 · 总览](characters/overview)　[角色 · 克隆](characters/clone)　[角色 · 钱包](characters/wallet)
+- [档案](characters)　[角色 · 总览](characters/overview)　[角色 · 克隆](characters/clone)　[角色 · 钱包](characters/wallet)

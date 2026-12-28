@@ -20,16 +20,45 @@ public static class AsyncImageCache
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
-    /// <summary>URL → 已冻结图片（null = 该地址取不到，不再重试）。</summary>
-    private static readonly ConcurrentDictionary<string, BitmapSource?> Cache = new();
+    private sealed record CacheEntry(BitmapSource? Bitmap, DateTimeOffset RetryAfter);
 
-    /// <summary>同一 URL 的并发请求合并为一次下载。</summary>
-    private static readonly ConcurrentDictionary<string, Task<BitmapSource?>> Pending = new();
+    private static readonly ConcurrentDictionary<string, CacheEntry> Cache = new();
+    private static readonly ConcurrentDictionary<string, Lazy<Task<BitmapSource?>>> Pending = new();
 
-    /// <summary>
-    /// 取图片并交付：命中缓存同步回调；否则启动（或复用）下载任务，完成后回调。
-    /// <paramref name="onLoaded"/> 在调用方线程（通常是 UI 线程）执行。
-    /// </summary>
+    private static bool TryRead(string url, out BitmapSource? bitmap)
+    {
+        if (Cache.TryGetValue(url, out var entry) &&
+            (entry.Bitmap != null || entry.RetryAfter > DateTimeOffset.UtcNow))
+        {
+            bitmap = entry.Bitmap;
+            return true;
+        }
+
+        bitmap = null;
+        return false;
+    }
+
+    private static Task<BitmapSource?> GetOrLoad(string url) =>
+        Pending.GetOrAdd(url, static key => new(() => LoadAndCacheAsync(key))).Value;
+
+    private static async Task<BitmapSource?> LoadAndCacheAsync(string url)
+    {
+        try
+        {
+            if (TryRead(url, out var cached))
+                return cached;
+
+            var bitmap = await DownloadAsync(url).ConfigureAwait(false);
+            Cache[url] = new(bitmap, DateTimeOffset.UtcNow.AddSeconds(30));
+            return bitmap;
+        }
+        finally
+        {
+            Pending.TryRemove(url, out _);
+        }
+    }
+
+    /// <summary>命中缓存时同步交付，否则下载后回到调用方的同步上下文交付。</summary>
     public static void Load(string? url, Action<BitmapSource?> onLoaded)
     {
         if (string.IsNullOrWhiteSpace(url))
@@ -38,47 +67,29 @@ public static class AsyncImageCache
             return;
         }
 
-        if (Cache.TryGetValue(url, out var cached))
+        if (TryRead(url, out var cached))
         {
             onLoaded(cached);
             return;
         }
 
-        Pending.GetOrAdd(url, DownloadAsync).ContinueWith(
-            t =>
-            {
-                Pending.TryRemove(url, out _);
-                var bitmap = t.Status == TaskStatus.RanToCompletion ? t.Result : null;
-                Cache[url] = bitmap;
-                onLoaded(bitmap);
-            },
+        _ = GetOrLoad(url).ContinueWith(
+            task => onLoaded(task.Status == TaskStatus.RanToCompletion ? task.Result : null),
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
             SynchronizationContext.Current is null ? TaskScheduler.Default : TaskScheduler.FromCurrentSynchronizationContext());
     }
 
-    /// <summary>
-    /// 同步取：仅命中缓存才有值；未命中返回 null 并后台预热（供无法 await / 无法刷新的转换器使用）。
-    /// </summary>
+    /// <summary>同步取图；未命中时后台预热。</summary>
     public static BitmapSource? TryGet(string? url)
     {
         if (string.IsNullOrWhiteSpace(url))
-        {
             return null;
-        }
 
-        if (Cache.TryGetValue(url, out var cached))
-        {
+        if (TryRead(url, out var cached))
             return cached;
-        }
 
-        _ = Pending.GetOrAdd(url, DownloadAsync).ContinueWith(
-            t =>
-            {
-                Pending.TryRemove(url, out _);
-                Cache[url] = t.Status == TaskStatus.RanToCompletion ? t.Result : null;
-            },
-            TaskScheduler.Default);
+        _ = GetOrLoad(url);
         return null;
     }
 

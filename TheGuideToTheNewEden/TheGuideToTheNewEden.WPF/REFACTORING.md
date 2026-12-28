@@ -9333,6 +9333,8 @@ Core 是 UI 无关的共享库，之前把中文当作**数据**用（既显示�
 
 ## 阶段 190：ESI 凭据编译期内置（发布前填写、开箱即用）（2026-10-26）
 
+> **阶段 400 已取代本节的“发布前手改源码”流程**：三个值改由 updatepublisher 的本机配置保存，发布时自动生成进 exe，不需要再改 `EsiLicenseRelease.cs`。以下为当时的实现记录。
+
 > 用户要求：`ESILicense.txt` 的内容要在**发布时写进代码**，终端用户打开即用；像 WinUI 3 版在
 > `ActivationService` 里预留那样，发布前手动填好再编译。
 
@@ -16738,3 +16740,27 @@ Core 的 `MapConfig`（`MapCanvasConfig` / `MapSovGroupConfig` / `MapDisplayConf
 - 因此 **结构名称一律走 `StructureService`，不要用 `IDNameService`**：`QueryStructureAsync(long id)` / `QueryStructureAsync(long id, long characterId)` 先查本地 `Configs/Structures.json`（ESI 解析缓存）与 `MarketStructures.json`（用户自建市场建筑），未命中再用该角色的授权调 `Universe.GetStructureInfoAsync` 并回写缓存（`characterId <= 0` 只查本地、不发 ESI，与 WinUI `-1` 同义）。**WPF 侧已于阶段 27 补齐**（同时修掉了 `Init()` 从未被调用、市场建筑列表不加载反被覆盖空的既有缺陷）。
 - 同理，任何"可能是建筑/结构 ID"的字段（如 `IndustryJob.FacilityId`、合同 `StartLocationId/EndLocationId`、`LocationId` 等）在解析成名称前，都要先判断是否落在地点/结构域，是则走 `StructureService` 而非 `IDNameService`。
 - 新增调用点时自查：这一列 ID 有可能 ≥ 1e12 吗？会 → `StructureService`；不会 → `IDNameService`。
+
+## 阶段 400：ESI 发布凭据改由 updatepublisher 本机配置注入（2026-12-25）
+
+> 用户反馈：WPF 打包前还要手动改 `EsiLicenseRelease.cs` 填三个 ESI 应用凭据，很麻烦。希望三个值存进 updatepublisher 的本地配置，发布时自动带进 exe。
+
+### 400.1 结果
+
+- `TheGuideToTheNewEden.DevTools.UpdatePublisher` 界面新增「ESI 应用凭据」：Client ID / Callback URL / Client Secret（密码框）。
+- 三值保存在 `%LocalAppData%\TheGuideToTheNewEden\DevTools\update-publisher.json` 的 `EsiClientId` / `EsiCallback` / `EsiClientSecret`；三项全填或全空，部分填写会被界面拦截。
+- `EsiLicenseRelease` 改为 `partial class`，源码只留 `IsConfigured` / `Lines`；字段由构建目标 `GenerateEsiLicenseRelease` 在 `obj\$(Configuration)\EsiRelease\EsiLicenseRelease.g.cs` 生成，普通 `dotnet build` 无环境变量时为空 → 回退 `Configs\ESILicense.txt`。
+- 发布链路：updatepublisher → 临时三行文件 → `make-update-package.ps1 -EsiLicenseFile` → 进程环境变量（Base64）→ MSBuild 目标生成源码 → 编译进单文件 exe；不写源码、不打日志，命令行里只有凭据文件路径。
+- 仅生成 / 指定 exe / `-SkipPublish` 不重新编译，界面和脚本都会提示凭据不会写入。
+
+### 400.2 注意
+
+- `EsiLicenseRelease.cs` 不再提交真实凭据；当前开发机的三项已迁移到上述本机 JSON，不需要再手改。
+- 传环境变量给 MSBuild 时脚本禁用 MSBuild 节点复用 / 常驻构建服务器（`--disable-build-servers` + `MSBUILDDISABLENODEREUSE=1`），避免复用旧进程拿不到本次凭据；发布结束后恢复 / 清空这些环境变量。
+- 生成路径固定 `obj\$(Configuration)\EsiRelease`（VS 设计时构建的 `IntermediateOutputPath` 可能为空，不能据此拼路径）；目标挂在 `CoreCompile` 上（WPF 的临时工程只直接调 `CoreCompile`，不走 `BeforeCompile`）。
+
+### 400.3 验证
+
+- `dotnet build` UpdatePublisher：**0 错误**；WPF Release：**0 错误**（仅既有警告）。
+- 注入测试值构建 → 反射读取 `EsiLicenseRelease` 三项与 `Lines` 全部一致；无环境变量构建 → `IsConfigured=False`、三项为空。
+- `make-update-package.ps1 -EsiLicenseFile` 全链路发布 → 发布出的 `TheGuideToTheNewEden.dll` 三项与 updatepublisher 本机配置一致；脚本返回后 3 个凭据环境变量已清空。

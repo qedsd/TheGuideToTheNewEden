@@ -1,0 +1,42 @@
+<UserControl x:Class="TheGuideToTheNewEden.WPF.Controls.Finance.FinanceLedger"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:local="clr-namespace:TheGuideToTheNewEden.WPF.Controls.Finance">
+    <UserControl.Resources>
+        <Style TargetType="Border" x:Key="Card">
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+        </Style>
+    </UserControl.Resources>
+    <DockPanel>
+        <Border Style="{StaticResource Card}" DockPanel.Dock="Top" Padding="2,12">
+            <UniformGrid x:Name="Strip" Rows="1" Columns="4"/>
+        </Border>
+        <Grid DockPanel.Dock="Top" Margin="0,12,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.95*"/>
+                <ColumnDefinition Width="*" MaxWidth="180"/>
+                <ColumnDefinition Width=".86*" MaxWidth="132"/>
+                <ColumnDefinition Width="*" MaxWidth="150"/>
+                <ColumnDefinition Width="1.11*" MaxWidth="210"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <ui:TextBox x:Name="Query" Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True" TextChanged="Change"/>
+            <ComboBox x:Name="Role" Grid.Column="1" Margin="8,0,0,0" SelectionChanged="Change"/>
+            <ComboBox x:Name="Period" Grid.Column="2" Margin="8,0,0,0" SelectionChanged="Change"/>
+            <ComboBox x:Name="Side" Grid.Column="3" Margin="8,0,0,0" SelectionChanged="Change"/>
+            <ComboBox x:Name="Category" Grid.Column="4" Margin="8,0,0,0" SelectionChanged="Change"/>
+            <Button Grid.Column="5" Margin="8,0,0,0" Content="{DynamicResource Finance.Reset}" Click="Reset"/>
+        </Grid>
+        <DockPanel DockPanel.Dock="Top" Height="32" Margin="0,0,0,8">
+            <TextBlock x:Name="Summary" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12"/>
+            <StackPanel x:Name="Tools" Orientation="Horizontal"/>
+        </DockPanel>
+        <Border Style="{StaticResource Card}">
+            <local:FinanceTable x:Name="Table"/>
+        </Border>
+    </DockPanel>
+</UserControl>

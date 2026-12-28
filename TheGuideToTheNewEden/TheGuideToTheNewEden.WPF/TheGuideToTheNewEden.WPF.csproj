@@ -22,24 +22,27 @@
 		<ApplicationIcon>Assets\app.ico</ApplicationIcon>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<!--  正式版：VersionSuffix 留空；测试版：alpha.1 / beta.1（构建时也可用 -p:VersionSuffix=... 覆盖）  -->
-		<VersionPrefix>4.0.2</VersionPrefix>
+		<VersionPrefix>4.1.0</VersionPrefix>
 		<VersionSuffix></VersionSuffix>
 		<Version Condition="'$(VersionSuffix)' == ''">$(VersionPrefix)</Version>
 		<Version Condition="'$(VersionSuffix)' != ''">$(VersionPrefix)-$(VersionSuffix)</Version>
 		<!--  Windows 程序集/文件版本只能使用数字；测试版递增 FileVersion，展示版本走 InformationalVersion  -->
-		<AssemblyVersion>4.0.2.0</AssemblyVersion>
-		<FileVersion>4.0.2.0</FileVersion>
+		<AssemblyVersion>4.1.0.0</AssemblyVersion>
+		<FileVersion>4.1.0.0</FileVersion>
 		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 		<EnableWindowsTargeting>true</EnableWindowsTargeting>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<PackageReference Include="WPF-UI" Version="4.3.0" />
+		<InternalsVisibleTo Include="FinanceProbe" />
+		<InternalsVisibleTo Include="ScalperProbe" />
 		<!--  托盘与系统通知：与 WinUI 版一致使用 H.NotifyIcon（WinUI 版为 H.NotifyIcon.WinUI）
 		      2.4.1 只带 net10.0-windows / net462 资产，net8 下会回退到 .NET Framework 资产（NU1701）；
 		      2.3.x（2.3.0 / 2.3.1）都带 net8.0-windows 资产，本项目取 2.3.0。  -->
 		<PackageReference Include="H.NotifyIcon.Wpf" Version="2.3.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+		<PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.0" />
 		<!--  邮件正文 HTML 渲染（替代 WebView2）  -->
 		<PackageReference Include="HtmlRenderer.WPF" Version="1.6.1" />
 		<!--  市场历史图表（替代 Syncfusion 图表）；SkiaSharp/HarfBuzz 由它传递  -->
@@ -143,6 +146,42 @@
 		<ItemGroup>
 			<ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
 			                       Condition="'%(ResolvedFileToPublish.FullPath)' == '$(_CoreProjectLog4NetConfigFullPath)'" />
+		</ItemGroup>
+	</Target>
+
+	<!--
+	  ESI 发布凭据（不在源码里写死）：
+	  tools\packaging\make-update-package.ps1 把 updatepublisher 本机配置里的 ClientId / Callback / ClientSecret
+	  按 Base64 放到环境变量 THEGUIDE_ESI_*_B64，再由下面的 target 生成 obj 下的 partial 类参与编译。
+	  没有这些环境变量（普通 dotnet build / CI）时生成空串，运行时回退 Configs\ESILicense.txt。
+	  每次都重写（内容相同则 WriteLinesToFile 不改时间戳），保证切换凭据或清空凭据后一定重新编译。
+	-->
+	<PropertyGroup>
+		<!-- 固定落在工程的 obj 下：VS 设计时构建里 IntermediateOutputPath 可能为空，不能据此拼路径。 -->
+		<_EsiReleaseGeneratedDir>$(MSBuildProjectDirectory)\obj\$(Configuration)\EsiRelease\</_EsiReleaseGeneratedDir>
+		<_EsiReleaseGeneratedFile>$(_EsiReleaseGeneratedDir)EsiLicenseRelease.g.cs</_EsiReleaseGeneratedFile>
+	</PropertyGroup>
+
+	<!-- 挂 CoreCompile：WPF 的临时工程（_CompileTemporaryAssembly）只直接调 CoreCompile，不走 BeforeCompile。 -->
+	<Target Name="GenerateEsiLicenseRelease" BeforeTargets="CoreCompile">
+		<MakeDir Directories="$(_EsiReleaseGeneratedDir)" />
+		<ItemGroup>
+			<_EsiReleaseSourceLine Include="// &lt;auto-generated&gt;" />
+			<_EsiReleaseSourceLine Include="// 由 GenerateEsiLicenseRelease 根据打包时传入的 ESI 凭据生成，请勿手工修改。" />
+			<_EsiReleaseSourceLine Include="namespace TheGuideToTheNewEden.WPF.Services%3B" />
+			<_EsiReleaseSourceLine Include="internal static partial class EsiLicenseRelease" />
+			<_EsiReleaseSourceLine Include="{" />
+			<_EsiReleaseSourceLine Include="    internal static readonly string ClientId = System.Text.Encoding.UTF8.GetString(System.Convert.FromBase64String(&quot;$(THEGUIDE_ESI_CLIENT_ID_B64)&quot;))%3B" />
+			<_EsiReleaseSourceLine Include="    internal static readonly string Callback = System.Text.Encoding.UTF8.GetString(System.Convert.FromBase64String(&quot;$(THEGUIDE_ESI_CALLBACK_B64)&quot;))%3B" />
+			<_EsiReleaseSourceLine Include="    internal static readonly string ClientSecret = System.Text.Encoding.UTF8.GetString(System.Convert.FromBase64String(&quot;$(THEGUIDE_ESI_CLIENT_SECRET_B64)&quot;))%3B" />
+			<_EsiReleaseSourceLine Include="}" />
+		</ItemGroup>
+		<WriteLinesToFile File="$(_EsiReleaseGeneratedFile)"
+		                  Lines="@(_EsiReleaseSourceLine)"
+		                  Overwrite="true"
+		                  WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<Compile Include="$(_EsiReleaseGeneratedFile)" />
 		</ItemGroup>
 	</Target>
 

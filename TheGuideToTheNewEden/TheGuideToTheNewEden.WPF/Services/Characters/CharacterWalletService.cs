@@ -54,7 +54,7 @@ public sealed class WalletTransactionRow
 /// 钱包流水与交易。ESI 分页返回，统一包装为 <see cref="PagedResult{T}"/>；
 /// 首页进缓存（短 TTL），翻页与强制刷新直接请求。
 /// </summary>
-public static class CharacterWalletService
+public static partial class CharacterWalletService
 {
     private const string JournalKey = "wallet.journal";
     private const string TransactionKey = "wallet.transaction";
@@ -78,7 +78,7 @@ public static class CharacterWalletService
 
         try
         {
-            return (await context.Api.Wallet.GetCharacterWalletBalanceAsync(context.Auth)).Model;
+            return await ReadBalanceAsync(context);
         }
         catch (Exception ex)
         {
@@ -104,7 +104,7 @@ public static class CharacterWalletService
 
         try
         {
-            var model = (await context.Api.Wallet.GetCharacterWalletJournalAsync(context.Auth, page)).Model ?? [];
+            var (model, pages) = await ReadJournalAsync(context, page);
             var rows = model.Select(p => new WalletJournalRow
             {
                 Id = p.Id,
@@ -120,7 +120,7 @@ public static class CharacterWalletService
             {
                 Page = page,
                 Items = rows,
-                HasNextPage = rows.Count > 0,
+                HasNextPage = pages > 0 ? page < pages : rows.Count > 0,
             };
 
             if (page == 1)
@@ -154,7 +154,7 @@ public static class CharacterWalletService
 
         try
         {
-            var model = (await context.Api.Wallet.GetCharacterWalletTransactionsAsync(context.Auth, 0L)).Model ?? [];
+            var model = await ReadTransactionsAsync(context, 0);
             var rows = model.Select(p => new WalletTransactionRow
             {
                 TransactionId = p.TransactionId,

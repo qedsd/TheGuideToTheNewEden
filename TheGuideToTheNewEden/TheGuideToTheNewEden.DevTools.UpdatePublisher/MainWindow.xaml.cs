@@ -82,6 +82,9 @@ public partial class MainWindow : Window
         MaxPartBox.Text = settings.MaxPartMB is >= 10 and <= 99 ? settings.MaxPartMB.ToString() : "90";
         SkipPublishCheck.IsChecked = settings.SkipPublish;
         NotesBox.Text = settings.Notes;
+        EsiClientIdBox.Text = settings.EsiClientId;
+        EsiCallbackBox.Text = settings.EsiCallback;
+        EsiClientSecretBox.Password = settings.EsiClientSecret;
     }
 
     private void SaveSettings()
@@ -102,6 +105,9 @@ public partial class MainWindow : Window
                 MaxPartMB = int.TryParse(MaxPartBox.Text.Trim(), out var max) ? max : 90,
                 SkipPublish = SkipPublishCheck.IsChecked == true,
                 Notes = NotesBox.Text,
+                EsiClientId = EsiClientIdBox.Text.Trim(),
+                EsiCallback = EsiCallbackBox.Text.Trim(),
+                EsiClientSecret = EsiClientSecretBox.Password.Trim(),
             };
             File.WriteAllText(
                 SettingsFile,
@@ -152,6 +158,25 @@ public partial class MainWindow : Window
             return;
         }
 
+        var esiClientId = EsiClientIdBox.Text.Trim();
+        var esiCallback = EsiCallbackBox.Text.Trim();
+        var esiClientSecret = EsiClientSecretBox.Password.Trim();
+        var esiFilledCount = (string.IsNullOrWhiteSpace(esiClientId) ? 0 : 1)
+                             + (string.IsNullOrWhiteSpace(esiCallback) ? 0 : 1)
+                             + (string.IsNullOrWhiteSpace(esiClientSecret) ? 0 : 1);
+        if (esiFilledCount is > 0 and < 3)
+        {
+            MessageBox.Show(
+                this,
+                "ESI 的 Client ID、Callback URL、Client Secret 必须三项同时填写（或全部留空）。",
+                "更新发布工具",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        var hasEsiLicense = esiFilledCount == 3;
+
         var customExe = ExePathBox.Text.Trim();
         if (!string.IsNullOrWhiteSpace(customExe))
         {
@@ -165,6 +190,7 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(tempDir);
         var notesPath = Path.Combine(tempDir, "notes.md");
         var wrapperPath = Path.Combine(tempDir, "run.ps1");
+        var esiLicensePath = Path.Combine(tempDir, "esi-license.txt");
 
         try
         {
@@ -201,6 +227,17 @@ public partial class MainWindow : Window
                 AppendArg(builder, "-NotesFile", notesPath);
             }
 
+            if (hasEsiLicense && !skipPublish)
+            {
+                // 三项值只写在临时文件里交给打包脚本，不进入更新发布工具的进程命令行；
+                // 脚本会再通过进程环境变量（Base64）传给 MSBuild，编译进本次发布的 exe。
+                File.WriteAllLines(
+                    esiLicensePath,
+                    new[] { esiClientId, esiCallback, esiClientSecret },
+                    new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+                AppendArg(builder, "-EsiLicenseFile", esiLicensePath);
+            }
+
             builder.AppendLine();
             builder.AppendLine("exit $LASTEXITCODE");
             File.WriteAllText(wrapperPath, builder.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
@@ -217,6 +254,16 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(VersionBox.Text))
             {
                 AppendLog($"[版本] {VersionBox.Text.Trim()}");
+            }
+            if (hasEsiLicense)
+            {
+                AppendLog(skipPublish
+                    ? "[ESI] 仅生成模式不会重新编译，已填写的凭据不会写入 exe。"
+                    : "[ESI] 已从本机配置传入三项凭据，本次发布会内置到 exe（不会写入源码）。");
+            }
+            else
+            {
+                AppendLog("[ESI] 未填写凭据：本次编译不内置，运行时回退 Configs\\ESILicense.txt。");
             }
 
             var startInfo = new ProcessStartInfo
@@ -501,4 +548,10 @@ public sealed class PublisherSettings
     public bool SkipPublish { get; set; }
 
     public string Notes { get; set; } = string.Empty;
+
+    public string EsiClientId { get; set; } = string.Empty;
+
+    public string EsiCallback { get; set; } = string.Empty;
+
+    public string EsiClientSecret { get; set; } = string.Empty;
 }

@@ -24,14 +24,13 @@ public sealed class OwnedBlueprint
 
 /// <summary>
 /// 角色侧工业数据（需要授权）：自有蓝图 ME/TE、在制任务产出、资产库存。
-/// 结果写入 <see cref="CharacterCache"/>（磁盘 + 内存，TTL 30 分钟）。
+/// 结果写入 <see cref="CharacterCache"/>（蓝图和任务缓存 30 分钟，资产复用 ESI 清单快照）。
 /// </summary>
 public static class CharacterIndustryDataService
 {
     private const string BlueprintsKey = "industry_blueprints";
     private const string JobOutputsKey = "industry_job_outputs";
     private const string JobDetailsKey = "industry_job_details";
-    private const string AssetsKey = "industry_assets";
     private const string SkillsKey = "industry_skills";
 
     private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(30);
@@ -266,49 +265,17 @@ public static class CharacterIndustryDataService
     /// <summary>
     /// 角色资产按物品聚合（TypeID → 件数），用于库存抵扣。需要 <c>esi-assets.read_assets.v1</c>。
     /// </summary>
-    public static async Task<Dictionary<int, long>?> GetAssetQuantitiesAsync(CharacterContext context, bool forceRefresh = false)
+    public static Task<Dictionary<int, long>?> GetAssetQuantitiesAsync(CharacterContext context, bool forceRefresh = false)
     {
-        if (!forceRefresh && CharacterCache.TryGet<Dictionary<int, long>>(context.CharacterId, AssetsKey, out var cached) && cached is not null)
+        return Task.Run(async () =>
         {
-            return cached;
-        }
-
-        if (!await context.EnsureTokenValidAsync())
-        {
-            return null;
-        }
-
-        try
-        {
-            var result = new Dictionary<int, long>();
-            int page = 1;
-            int maxPages = 1;
-            do
-            {
-                var response = await context.Api.Assets.GetCharacterAssetsAsync(context.Auth, page, null);
-                if (response?.Model != null)
-                {
-                    foreach (var asset in response.Model)
-                    {
-                        if (asset.TypeId <= 0 || asset.Quantity <= 0) continue;
-                        int typeId = (int)asset.TypeId;
-                        long quantity = asset.Quantity;
-                        result[typeId] = result.TryGetValue(typeId, out var existing) ? existing + quantity : quantity;
-                    }
-                }
-                maxPages = response?.MaxPages ?? 1;
-                page++;
-            }
-            while (page <= maxPages);
-
-            CharacterCache.Set(context.CharacterId, AssetsKey, result, Ttl);
-            return result;
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex);
-            return null;
-        }
+            var data = await Assets.AssetSnapshotService.LoadAsync(context, forceRefresh, CancellationToken.None);
+            if (data.Warning != null || data.Snapshot == null) return null;
+            var quantities = new Dictionary<int, long>();
+            foreach (var item in data.Snapshot.Items)
+                quantities[item.TypeId] = quantities.GetValueOrDefault(item.TypeId) + item.Quantity;
+            return quantities;
+        });
     }
 
     /// <summary>

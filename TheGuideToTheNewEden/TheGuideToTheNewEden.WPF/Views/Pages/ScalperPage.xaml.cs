@@ -1,4 +1,7 @@
+using System.Windows;
 using System.Windows.Controls;
+using TheGuideToTheNewEden.WPF.Services;
+using TheGuideToTheNewEden.WPF.Views.Windows;
 using TheGuideToTheNewEden.WPF.ViewModels.Business;
 
 namespace TheGuideToTheNewEden.WPF.Views.Pages;
@@ -42,6 +45,18 @@ public partial class ScalperPage : Page, IManualAware
     {
         _analyseViewModel.Init();
         _cartViewModel.Init();
+
+        const string noticeShown = "Scalper.RiskNoticeShown";
+        if (!SettingsService.GetBool(noticeShown))
+        {
+            MessageDialog.ShowBoldWarning(Window.GetWindow(this),
+                string.Join(Environment.NewLine + Environment.NewLine,
+                    LanguageService.Get("BusinessPage_ScalperRiskDelay"),
+                    LanguageService.Get("BusinessPage_ScalperRiskNullsec"),
+                    LanguageService.Get("BusinessPage_ScalperRiskTrading")),
+                LanguageService.Get("BusinessPage_ScalperRiskTitle"));
+            SettingsService.SetBool(noticeShown, true);
+        }
     }
 
     private void OnUnloaded(object sender, System.Windows.RoutedEventArgs e)
